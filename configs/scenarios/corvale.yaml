@@ -3,6 +3,7 @@
   "id": "corvale",
   "fictional": true,
   "population": 60,
+  "interactive_actions": ["bulletin", "rumeur", "fermer_marche"],
   "clock": {"days": 14, "tick_minutes": 60, "decision_hours": [8, 16], "timezone": "simulee"},
   "districts": {
     "quartier_haut": {"households": 15, "dispensary_trust": 0.70},

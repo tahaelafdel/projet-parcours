@@ -1,0 +1,193 @@
+import json
+from collections import Counter, defaultdict, deque
+from dataclasses import asdict
+from pathlib import Path
+from typing import TextIO
+from uuid import uuid4
+
+from ..simulation.baseline import Baseline
+
+
+class Live:
+    def __init__(self, sim: Baseline, recording: TextIO | None):
+        self.sim = sim
+        self.recording = recording
+        self.id = str(uuid4())
+        self.revision = 0
+        self.paused = True
+        self.speed = 1
+        self.end = sim.data["clock"]["days"] * 24
+        self.allowed = sim.data.get("interactive_actions", []) if not sim.sir else []
+        self.decisions = {}
+        self.memories = defaultdict(lambda: deque(maxlen=4))
+        self.activity = deque(maxlen=12)
+        self.curve = []
+        self.pending = set()
+        self.map = {
+            "locations": {k: [v.x, v.y] for k, v in sim.world.locations.items()},
+            "links": [
+                [a, b]
+                for a, neighbors in sorted(sim.world.links.items())
+                for b in sorted(neighbors)
+                if a < b
+            ],
+            "public": list(sim.data["places"]),
+        }
+        self.frame = self.capture([])
+
+    def capture(self, pulses):
+        sim = self.sim
+        residents = {}
+        narratives = Counter()
+        for key, r in sim.world.residents.items():
+            cause = r.beliefs["cause_presumee"]
+            severity = r.beliefs["gravite_percue"]
+            gesture = r.beliefs["geste_preconise"]
+            if cause != "inconnue" and severity != "inconnue" and gesture != "indecis":
+                narratives[cause, severity, gesture] += 1
+            residents[key] = asdict(r) | {
+                "provider": "rules",
+                "decision": self.decisions.get(key),
+                "memories": list(self.memories.get(key, ())),
+            }
+        point = sim.curve_point() | {
+            "consensus": max(narratives.values(), default=0) / len(residents)
+        }
+        if self.curve and self.curve[-1]["tick"] == point["tick"]:
+            self.curve[-1] = point
+        else:
+            self.curve.append(point)
+        frame = {
+            "session": self.id,
+            "revision": self.revision,
+            "tick": sim.clock.tick,
+            "mode": "live",
+            "paused": self.paused,
+            "speed": self.speed,
+            "finished": sim.clock.tick >= self.end,
+            "market_closed": sim.market_closed,
+            "map": self.map,
+            "agents": residents,
+            "curve": list(self.curve),
+            "pulses": pulses,
+            "activity": list(self.activity),
+            "allowed": self.allowed,
+        }
+        if self.recording:
+            self.recording.write(json.dumps(frame, ensure_ascii=False) + "\n")
+            self.recording.flush()
+        return frame
+
+    def update(self, advance=False):
+        sim = self.sim
+        pulses = []
+        if advance:
+            for action in sorted(self.pending):
+                if action == "fermer_marche":
+                    sim.market_closed = True
+                    self.activity.appendleft(
+                        {"kind": "command", "source": action, "tick": sim.clock.tick}
+                    )
+                    continue
+                entry = {
+                    "id": f"{action}_manuel_{sim.clock.tick}",
+                    "claim": "puits" if action == "rumeur" else "contact_rapproche",
+                    "audience": "sceptique" if action == "rumeur" else "ville",
+                }
+                self.observe(sim.broadcast(entry), pulses)
+            self.pending.clear()
+            reasons = {}
+            self.observe(sim.step(reasons.__setitem__), pulses, reasons)
+        self.revision += 1
+        self.frame = self.capture(pulses)
+
+    def observe(self, events, pulses, reasons=None):
+        for event in events:
+            key = event.agent_id
+            item = {
+                "kind": event.kind,
+                "tick": event.tick,
+                "agent": key,
+                **event.payload,
+            }
+            if event.kind == "contact" and len(pulses) < 160:
+                residents = self.sim.world.residents
+                other = event.payload["with"]
+                if {residents[key].state, residents[other].state} == {"I", "S"}:
+                    pulses.append({"kind": "contact", "agent": key, "other": other})
+            if event.kind == "decision":
+                self.decisions[key] = item | {"reason": reasons[key]}
+            elif event.kind in {"message", "belief", "exposure"}:
+                pulses.append({"kind": event.kind, "agent": key})
+                if event.kind == "message":
+                    self.memories[key].appendleft(item)
+                self.activity.appendleft(item)
+
+    def command(self, name: str, value: int | None):
+        if name in {"bulletin", "rumeur", "fermer_marche"}:
+            if name not in self.allowed or self.frame["finished"]:
+                raise ValueError("Action indisponible dans ce scénario")
+            if name == "fermer_marche" and self.sim.market_closed:
+                raise ValueError("Le marché est déjà fermé")
+            self.pending.add(name)
+        elif name == "pause":
+            self.paused = not self.paused
+            self.update()
+        elif name == "speed" and value in (1, 2, 4):
+            self.speed = value
+            self.update()
+        else:
+            raise ValueError("Commande inconnue ou vitesse invalide")
+
+
+class Replay:
+    def __init__(self, path: Path):
+        self.path = path
+        with path.open(encoding="utf-8") as stream:
+            self.frames = [json.loads(line) for line in stream]
+        if not self.frames:
+            raise ValueError("Enregistrement vide")
+        self.index = 0
+        self.revision = 0
+        self.paused = True
+        self.speed = 1
+
+    @property
+    def frame(self):
+        return self.frames[self.index] | {
+            "revision": self.revision,
+            "mode": "replay",
+            "paused": self.paused,
+            "speed": self.speed,
+            "allowed": [],
+            "finished": self.index == len(self.frames) - 1,
+        }
+
+    def update(self, advance=False):
+        if advance:
+            self.index += 1
+        self.revision += 1
+
+    def command(self, name: str, value: int | None):
+        if name == "pause":
+            self.paused = not self.paused
+        elif name == "speed" and value in (1, 2, 4):
+            self.speed = value
+        else:
+            raise ValueError("Commandes de scénario indisponibles en lecture")
+        self.update()
+
+
+def packet(current, previous=None):
+    if previous is None:
+        return {"type": "snapshot", **current}
+    return {
+        "type": "delta",
+        "base_revision": previous["revision"],
+        **{k: v for k, v in current.items() if k not in {"map", "agents", "curve"}},
+        "agents": {
+            k: v for k, v in current["agents"].items() if previous["agents"].get(k) != v
+        },
+        "curve_from": max(0, len(previous["curve"]) - 1),
+        "curve": current["curve"][max(0, len(previous["curve"]) - 1) :],
+    }

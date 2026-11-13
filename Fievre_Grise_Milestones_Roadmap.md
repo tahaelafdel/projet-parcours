@@ -201,18 +201,18 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Exporter une carte avec les mêmes identifiants de lieux côté Python et Godot.
-- [ ] Dessiner la ville et ses lieux principaux en Godot 4 ; distinguer information visuelle et règles physiques.
-- [ ] Créer une passerelle FastAPI avec WebSocket : snapshots, deltas, courbes, état de connexion.
-- [ ] Interdire à Godot de modifier directement l'état sanitaire ou les croyances : envoyer des **commandes** au backend.
-- [ ] Montrer les déplacements, états S/E/I/R, horloge simulée et nombre d'agents en direct.
-- [ ] Ajouter courbes épidémiques et indicateur de consensus dans un HUD synchronisé avec les données.
-- [ ] Ajouter l'**inspecteur d'agent** : profil, rôle, état, dernière décision, justification, souvenirs consultables, sources.
-- [ ] Ajouter actions « annoncer bulletin », « injecter rumeur », « fermer marché » (seulement si autorisées par le scénario).
-- [ ] Afficher les messages visibles et les changements de croyance distinctement des contacts infectieux.
-- [ ] Faire fonctionner la scène en mode live **et** en mode replay avec le même format de flux.
-- [ ] Ajouter pause, vitesse de lecture, sélection et filtrage de quartier si possible.
-- [ ] Tester reconnexion WebSocket et synchronisation après perte temporaire du réseau.
+- [x] Exporter une carte avec les mêmes identifiants de lieux côté Python et Godot.
+- [x] Dessiner la ville et ses lieux principaux en Godot 4 ; distinguer information visuelle et règles physiques.
+- [x] Créer une passerelle FastAPI avec WebSocket : snapshots, deltas, courbes, état de connexion.
+- [x] Interdire à Godot de modifier directement l'état sanitaire ou les croyances : envoyer des **commandes** au backend.
+- [x] Montrer les déplacements, états S/E/I/R, horloge simulée et nombre d'agents en direct.
+- [x] Ajouter courbes épidémiques et indicateur de consensus dans un HUD synchronisé avec les données.
+- [x] Ajouter l'**inspecteur d'agent** : profil, rôle, état, dernière décision, justification, souvenirs consultables, sources.
+- [x] Ajouter actions « annoncer bulletin », « injecter rumeur », « fermer marché » (seulement si autorisées par le scénario).
+- [x] Afficher les messages visibles et les changements de croyance distinctement des contacts infectieux.
+- [x] Faire fonctionner la scène en mode live **et** en mode replay avec le même format de flux.
+- [x] Ajouter pause, vitesse de lecture, sélection et filtrage de quartier si possible.
+- [x] Tester reconnexion WebSocket et synchronisation après perte temporaire du réseau.
 
 **Livrables :** `apps/godot/`, `backend/api/`, captures de démonstration.  
 **Critère de passage :** un observateur peut sélectionner un agent, injecter un événement et comprendre son effet sur une carte et au moins une courbe.

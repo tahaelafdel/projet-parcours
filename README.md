@@ -41,6 +41,10 @@ Chaque commande écrit `courbe.csv`, `trajectoire.csv`, `evenements.jsonl` et `r
 
 La baseline peut conserver ses événements dans SQLite avec `--database`. Un publieur séparé les envoie dans Kafka et un consommateur les valide avant de mettre à jour sa projection. Le guide décrit les commandes, les schémas et le test de coupure du broker. [Guide des événements et de la reprise](docs/events_m03.md).
 
+## Carte et visualisation M04
+
+Lancer `python -B -m backend.api` dans l'environnement du projet puis `godot --path apps/godot` dans un autre terminal. Le bouton **Démarrer** lance l'horloge. Les commandes, la lecture d'un enregistrement et le test de reconnexion sont décrits dans [le guide Godot de Corvale](docs/visualisation_m04.md).
+
 ## Bilan M00
 
 **13 novembre 2026 — M00 : 14 tâches validées sur 14.** Les six hypothèses ont chacune une variation indépendante, une mesure, un témoin et une règle de comparaison. Un exemple et un contre-exemple d'émergence sont vérifiés sur des données artificielles. Le budget de temps initial est désormais fondé sur un pilote local avec deux tailles de Gemma 3.

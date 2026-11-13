@@ -1,7 +1,7 @@
 """Baseline déterministe de Corvale avec événements en temps simulé."""
 
 from collections import Counter, defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from hashlib import sha256
 from itertools import combinations
@@ -33,22 +33,28 @@ class Event:
     payload: dict[str, object]
 
 
-def decision(resident: Resident) -> str:
+def decision_reason(resident: Resident) -> tuple[str, str]:
     if (
         resident.severe
         and resident.state == State.INFECTIOUS
         and resident.routine != "dispensaire"
     ):
-        return "dispensaire"
+        return "dispensaire", "État infectieux et symptômes marqués dans la simulation."
     if resident.beliefs["cause_presumee"] == "contact_rapproche":
         if (
             resident.profile in ("parent", "vulnerable")
             or resident.beliefs.get("aide") == "oui"
         ):
-            return "isoler"
+            return (
+                "isoler",
+                "Contacts rapprochés retenus et profil ou aide favorable à l’isolement.",
+            )
         if resident.profile != "commercant" or resident.trust >= 0.60:
-            return "reduire"
-    return "maintenir"
+            return (
+                "reduire",
+                "Contacts rapprochés retenus et réduction compatible avec la routine.",
+            )
+    return "maintenir", "Aucun critère de changement de routine n’est rempli."
 
 
 class Baseline:
@@ -61,6 +67,7 @@ class Baseline:
             raise ValueError("La baseline de Corvale exige des pas horaires")
         self.disease = self.data["disease"]
         self.sir = scenario.run.epidemic_model == "sir_constant"
+        self.market_closed = False
         initial = self.disease["initial_infectious"]
         if (
             len(set(initial)) != len(initial)
@@ -84,72 +91,72 @@ class Baseline:
         return Random(int.from_bytes(key, "big")).random()
 
     def communications(self, day: int, minute: int) -> Iterator[Event]:
-        tick = self.clock.tick
         for entry in self.data["events"]:
-            if (entry["day"], entry["hour"] * 60) != (day, minute):
-                continue
-            audience = entry["audience"]
+            if (entry["day"], entry["hour"] * 60) == (day, minute):
+                yield from self.broadcast(entry)
+
+    def broadcast(self, entry: dict) -> Iterator[Event]:
+        tick = self.clock.tick
+        audience = entry["audience"]
+        recipients = sorted(
+            r.id
+            for r in self.world.residents.values()
+            if audience in ("ville", r.profile)
+        )
+        if entry.get("claim") == "puits":
             recipients = sorted(
-                r.id
-                for r in self.world.residents.values()
-                if audience in ("ville", r.profile)
+                set(recipients).union(*(self.world.social[r] for r in recipients))
             )
-            if entry["id"] == "rumeur_puits":
-                recipients = sorted(
-                    set(recipients).union(*(self.world.social[r] for r in recipients))
+        for resident_id in recipients:
+            resident = self.world.residents[resident_id]
+            yield Event(
+                tick,
+                "message",
+                resident_id,
+                {
+                    "source": entry["id"],
+                    "claim": entry.get("claim"),
+                    "aid": entry.get("aid"),
+                },
+            )
+            updates = {}
+            if "aid" in entry:
+                updates["aide"] = "oui" if entry["aid"] else "non"
+            if (
+                entry.get("claim") == "puits"
+                and resident.trust < 0.60
+                and resident.profile != "sceptique"
+            ):
+                updates.update(
+                    cause_presumee="puits",
+                    gravite_percue="moderee",
+                    geste_preconise="reduire",
                 )
-            for resident_id in recipients:
-                resident = self.world.residents[resident_id]
+            if (
+                entry.get("claim") == "contact_rapproche"
+                and resident.trust >= 0.50
+                and resident.profile != "sceptique"
+            ):
+                updates.update(
+                    cause_presumee="contact_rapproche",
+                    gravite_percue="moderee",
+                    geste_preconise="reduire",
+                )
+            changes = {k: v for k, v in updates.items() if resident.beliefs.get(k) != v}
+            if changes:
+                resident.beliefs.update(changes)
                 yield Event(
                     tick,
-                    "message",
+                    "belief",
                     resident_id,
                     {
                         "source": entry["id"],
-                        "claim": entry.get("claim"),
-                        "aid": entry.get("aid"),
+                        "changes": changes,
+                        "trust": resident.trust,
+                        "cause_accurate": resident.beliefs["cause_presumee"]
+                        == self.data["beliefs"]["cause_truth"],
                     },
                 )
-                updates = {}
-                if "aid" in entry:
-                    updates["aide"] = "oui" if entry["aid"] else "non"
-                if (
-                    entry.get("claim") == "puits"
-                    and resident.trust < 0.60
-                    and resident.profile != "sceptique"
-                ):
-                    updates.update(
-                        cause_presumee="puits",
-                        gravite_percue="moderee",
-                        geste_preconise="reduire",
-                    )
-                if (
-                    entry.get("claim") == "contact_rapproche"
-                    and resident.trust >= 0.50
-                    and resident.profile != "sceptique"
-                ):
-                    updates.update(
-                        cause_presumee="contact_rapproche",
-                        gravite_percue="moderee",
-                        geste_preconise="reduire",
-                    )
-                changes = {
-                    k: v for k, v in updates.items() if resident.beliefs.get(k) != v
-                }
-                if changes:
-                    resident.beliefs.update(changes)
-                    yield Event(
-                        tick,
-                        "belief",
-                        resident_id,
-                        {
-                            "source": entry["id"],
-                            "changes": changes,
-                            "trust": resident.trust,
-                            "cause_accurate": resident.beliefs["cause_presumee"]
-                            == self.data["beliefs"]["cause_truth"],
-                        },
-                    )
 
     def destination(self, resident: Resident, minute: int) -> str:
         if self.sir:
@@ -170,6 +177,8 @@ class Baseline:
                 if 9 * 60 <= minute < 11 * 60
                 else resident.home
             )
+        if resident.routine == "marche" and self.market_closed:
+            return resident.home
         hours = self.data["places"].get(resident.routine, {}).get("open_hours")
         return (
             resident.routine
@@ -265,7 +274,9 @@ class Baseline:
                     {"from": original, "to": next_state, "severe": resident.severe},
                 )
 
-    def step(self) -> Iterator[Event]:
+    def step(
+        self, on_decision: Callable[[str, str], None] | None = None
+    ) -> Iterator[Event]:
         tick = self.clock.tick
         day, minute = divmod(tick * self.clock.tick_minutes, 1440)
         if not self.sir:
@@ -274,7 +285,9 @@ class Baseline:
                 if minute in {
                     hour * 60 for hour in self.data["clock"]["decision_hours"]
                 }:
-                    resident.action = decision(resident)
+                    resident.action, reason = decision_reason(resident)
+                    if on_decision:
+                        on_decision(resident.id, reason)
                     resident.beliefs["intention_precaution"] = (
                         resident.action
                         if resident.action != "dispensaire"
