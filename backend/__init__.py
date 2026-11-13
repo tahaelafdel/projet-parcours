@@ -1,0 +1,1 @@
+"""Socle de FIÈVRE GRISE."""

@@ -1,0 +1,31 @@
+{
+  "version": "1.0.1",
+  "base": "corvale.yaml",
+  "seeds": [4207, 7301, 16033, 26171, 58757],
+  "substreams": ["maladie", "contacts", "comportements", "echantillonnage_decisions"],
+  "conditions": {
+    "A": {"policy": "rules", "mode": "sync", "retrieval": true},
+    "B": {"policy": "hybrid", "mode": "sync", "retrieval": true},
+    "A_bulletin_tot": {"inherits": "A", "bulletin_day": 2},
+    "A_aide": {"inherits": "A", "merchant_aid": true},
+    "B_sans_retrieval": {"inherits": "B", "retrieval": false},
+    "B_async": {"inherits": "B", "mode": "async"},
+    "B_tout_grand": {"inherits": "B", "policy": "all_large"},
+    "SIR": {"inherits": "A", "epidemic_model": "sir_constant"}
+  },
+  "hypotheses": {
+    "H1": {"control": "A", "treatment": "A_bulletin_tot", "factor": "bulletin_day"},
+    "H2": {"control": "A", "treatment": "A_aide", "factor": "merchant_aid"},
+    "H3": {"control": "A", "treatment": "B", "factor": "policy"},
+    "H4": {"control": "B_sans_retrieval", "treatment": "B", "factor": "retrieval"},
+    "H5": {"control": "B", "treatment": "B_async", "factor": "mode"},
+    "H6": {"control": "B_tout_grand", "treatment": "B", "factor": "policy"}
+  },
+  "minimum": ["A", "B"],
+  "max_llm_attempts_per_agent_day": 2,
+  "max_input_tokens_per_attempt": 1024,
+  "max_output_tokens_per_attempt": 128,
+  "initial_authorized_experiment_calls": 0,
+  "wall_clock_cap_seconds": 8100,
+  "budget_evidence": "../../docs/mesures_m00/README.md"
+}

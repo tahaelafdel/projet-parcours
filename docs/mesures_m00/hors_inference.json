@@ -1,0 +1,61 @@
+{
+  "runs": [
+    {
+      "seed": 4207,
+      "seconds": 34.05409449999934,
+      "run_id": "924b3d6e-7efc-4fff-9369-20159ebebba0",
+      "inference_calls": 0
+    },
+    {
+      "seed": 7301,
+      "seconds": 34.76384170000074,
+      "run_id": "49d6dde8-c3e3-4e4f-abae-8df654801541",
+      "inference_calls": 0
+    },
+    {
+      "seed": 16033,
+      "seconds": 34.149481799999194,
+      "run_id": "d5c9b58d-580e-4192-9e77-8162ab49dbd5",
+      "inference_calls": 0
+    }
+  ],
+  "source_sha256": {
+    "app.py": "fd9461162b4ac3a7bb4d0a411034e5cd12937d57c2943d3786ae722e77581713",
+    "corpus.py": "68def5ec3f832e43da8b5cb5585c9cd66b85927f563308907436c213fb2b0a69",
+    "dialogue.py": "f75012855ffc36d09009a8437672ab3be077435ac55b8a87aa24101afc81e6ad",
+    "engine.py": "3a18eb77196d672879064f27b6913dfe7679b2a1f11cc5dcf89c5c8806214c7a",
+    "evaluate_rag.py": "a9859803e7dc019d071f98207353d38d92d4bb6feedf130395cc6e64534fa8ea",
+    "experiment.py": "cd7e82a6b7431f7fdca7e0d310a058abd18bf473bd3eb1a132d218539b5516a2",
+    "import_run.py": "6dc74e36fac01aeebeaf01dd84bb7d736d358a583b55a76e4b1e4472bcffc385",
+    "models.py": "28f114d02a1f5d4f02533207bd5c4111656913f6b0f87811ecae1952fa14dd52",
+    "narrative.py": "b1177eb120b319bae0a2b91e23ea47a0477d3d55469c8c173dda6b36eaed99e0",
+    "openjev.py": "7e757f8d0c33521d2ebd8ba0e15af33c0bb6907f5a3aed24e895b6e492995882",
+    "providers.py": "51d1b45c5730f51318326d19386f7b59ddaf8d44458780dcdbb44cd98c49ce29",
+    "quality.py": "3a4361b47cc491e3d6aaa2216d708464d29fa17183e8192832eaa272a2f1d07d",
+    "storage.py": "8e9a50bed6671d6ac2ada0dbf9a3c903266dc36f939fd174bb6b9e753de28874",
+    "transport.py": "2e33e2e83f9a2a94447a7cf19f245ddbae0a4f3a5eb10deafc4b003d6a00a533",
+    "world.py": "a45bd27671a8708d2b899e09aae757f642a71d4dfd09e07f499e8bf084fffd37",
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "config_template": {
+    "experience": "lab",
+    "world_layout": "district",
+    "population": 60,
+    "mode": "sync",
+    "policy": "rules",
+    "llm_provider": "default",
+    "start_hour": 0,
+    "duration_hours": 336,
+    "tick_seconds": 0.5,
+    "alert_hour": 81,
+    "decision_interval": 8,
+    "memory_enabled": true,
+    "communication_enabled": true,
+    "max_calls": 0,
+    "max_tokens": 60000,
+    "max_output_tokens": 256,
+    "max_parallel": 2
+  },
+  "pacing": false,
+  "transport": "memory"
+}

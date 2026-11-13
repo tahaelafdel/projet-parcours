@@ -1,0 +1,21 @@
+name: Vérification du socle
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  python:
+    strategy:
+      matrix:
+        python: ['3.11', '3.12']
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.lock
+      - run: python -m ruff check backend tests
+      - run: python -m ruff format --check backend tests
+      - run: python -B -m unittest discover -s tests -v
+      - run: python -B -m backend smoke --config configs/runs/smoke.yaml

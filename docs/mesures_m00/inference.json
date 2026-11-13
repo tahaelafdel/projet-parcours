@@ -1,0 +1,810 @@
+{
+  "models": {
+    "1b": {
+      "ready_seconds": 57.37674650000008,
+      "cold": {
+        "seconds": 0.9075645000002623,
+        "input_tokens": 76,
+        "output_tokens": 9,
+        "prompt_ms": 443.166,
+        "generation_ms": 432.384,
+        "stress": false,
+        "wave": 0,
+        "index": 0
+      },
+      "samples": [
+        {
+          "seconds": 9.231794199999968,
+          "input_tokens": 1024,
+          "output_tokens": 128,
+          "prompt_ms": 4909.255,
+          "generation_ms": 4313.085,
+          "stress": true,
+          "wave": 1,
+          "index": 0
+        },
+        {
+          "seconds": 0.9332916000003024,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 434.349,
+          "generation_ms": 470.101,
+          "stress": false,
+          "wave": 1,
+          "index": 1
+        },
+        {
+          "seconds": 0.9551211999996667,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 459.583,
+          "generation_ms": 463.482,
+          "stress": false,
+          "wave": 1,
+          "index": 2
+        },
+        {
+          "seconds": 0.9167249000001902,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 433.755,
+          "generation_ms": 451.52,
+          "stress": false,
+          "wave": 1,
+          "index": 3
+        },
+        {
+          "seconds": 0.8540531000007832,
+          "input_tokens": 77,
+          "output_tokens": 8,
+          "prompt_ms": 447.739,
+          "generation_ms": 397.051,
+          "stress": false,
+          "wave": 1,
+          "index": 4
+        },
+        {
+          "seconds": 0.9096411000000444,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 443.494,
+          "generation_ms": 457.363,
+          "stress": false,
+          "wave": 1,
+          "index": 5
+        },
+        {
+          "seconds": 0.8987269999997807,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 435.369,
+          "generation_ms": 451.7,
+          "stress": false,
+          "wave": 1,
+          "index": 6
+        },
+        {
+          "seconds": 0.8588151000003563,
+          "input_tokens": 75,
+          "output_tokens": 8,
+          "prompt_ms": 439.043,
+          "generation_ms": 388.849,
+          "stress": false,
+          "wave": 1,
+          "index": 7
+        },
+        {
+          "seconds": 0.9383404999998675,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 442.737,
+          "generation_ms": 463.001,
+          "stress": false,
+          "wave": 1,
+          "index": 8
+        },
+        {
+          "seconds": 0.9254431999997905,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 452.514,
+          "generation_ms": 453.357,
+          "stress": false,
+          "wave": 1,
+          "index": 9
+        },
+        {
+          "seconds": 0.8835276999998314,
+          "input_tokens": 78,
+          "output_tokens": 8,
+          "prompt_ms": 461.856,
+          "generation_ms": 412.927,
+          "stress": false,
+          "wave": 1,
+          "index": 10
+        },
+        {
+          "seconds": 0.9287127999996301,
+          "input_tokens": 77,
+          "output_tokens": 9,
+          "prompt_ms": 441.447,
+          "generation_ms": 457.827,
+          "stress": false,
+          "wave": 1,
+          "index": 11
+        },
+        {
+          "seconds": 9.07381659999919,
+          "input_tokens": 1024,
+          "output_tokens": 128,
+          "prompt_ms": 4892.936,
+          "generation_ms": 4171.098,
+          "stress": true,
+          "wave": 2,
+          "index": 0
+        },
+        {
+          "seconds": 0.8206394000008004,
+          "input_tokens": 75,
+          "output_tokens": 8,
+          "prompt_ms": 438.808,
+          "generation_ms": 373.258,
+          "stress": false,
+          "wave": 2,
+          "index": 1
+        },
+        {
+          "seconds": 0.9061005999992631,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 447.513,
+          "generation_ms": 437.01,
+          "stress": false,
+          "wave": 2,
+          "index": 2
+        },
+        {
+          "seconds": 0.8825099000005139,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 429.22,
+          "generation_ms": 444.236,
+          "stress": false,
+          "wave": 2,
+          "index": 3
+        },
+        {
+          "seconds": 0.8176242999998067,
+          "input_tokens": 77,
+          "output_tokens": 8,
+          "prompt_ms": 441.747,
+          "generation_ms": 366.965,
+          "stress": false,
+          "wave": 2,
+          "index": 4
+        },
+        {
+          "seconds": 0.8177940999994462,
+          "input_tokens": 76,
+          "output_tokens": 8,
+          "prompt_ms": 438.395,
+          "generation_ms": 370.743,
+          "stress": false,
+          "wave": 2,
+          "index": 5
+        },
+        {
+          "seconds": 0.8577734000000419,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 429.385,
+          "generation_ms": 419.475,
+          "stress": false,
+          "wave": 2,
+          "index": 6
+        },
+        {
+          "seconds": 0.8246956000002683,
+          "input_tokens": 75,
+          "output_tokens": 8,
+          "prompt_ms": 443.502,
+          "generation_ms": 369.184,
+          "stress": false,
+          "wave": 2,
+          "index": 7
+        },
+        {
+          "seconds": 0.8862907999991876,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 452.517,
+          "generation_ms": 422.696,
+          "stress": false,
+          "wave": 2,
+          "index": 8
+        },
+        {
+          "seconds": 0.883577200000218,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 429.283,
+          "generation_ms": 421.676,
+          "stress": false,
+          "wave": 2,
+          "index": 9
+        },
+        {
+          "seconds": 0.8660380000001169,
+          "input_tokens": 78,
+          "output_tokens": 9,
+          "prompt_ms": 439.936,
+          "generation_ms": 416.846,
+          "stress": false,
+          "wave": 2,
+          "index": 10
+        },
+        {
+          "seconds": 0.8720107999997708,
+          "input_tokens": 77,
+          "output_tokens": 9,
+          "prompt_ms": 440.817,
+          "generation_ms": 419.111,
+          "stress": false,
+          "wave": 2,
+          "index": 11
+        },
+        {
+          "seconds": 9.17338860000018,
+          "input_tokens": 1024,
+          "output_tokens": 128,
+          "prompt_ms": 4933.264,
+          "generation_ms": 4211.854,
+          "stress": true,
+          "wave": 3,
+          "index": 0
+        },
+        {
+          "seconds": 0.7935891999995874,
+          "input_tokens": 75,
+          "output_tokens": 8,
+          "prompt_ms": 422.722,
+          "generation_ms": 362.12,
+          "stress": false,
+          "wave": 3,
+          "index": 1
+        },
+        {
+          "seconds": 0.8648278000000573,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 437.699,
+          "generation_ms": 418.31,
+          "stress": false,
+          "wave": 3,
+          "index": 2
+        },
+        {
+          "seconds": 0.8752610000001368,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 436.687,
+          "generation_ms": 417.73,
+          "stress": false,
+          "wave": 3,
+          "index": 3
+        },
+        {
+          "seconds": 0.8145360999997138,
+          "input_tokens": 77,
+          "output_tokens": 8,
+          "prompt_ms": 442.938,
+          "generation_ms": 362.572,
+          "stress": false,
+          "wave": 3,
+          "index": 4
+        },
+        {
+          "seconds": 0.8000265999999101,
+          "input_tokens": 76,
+          "output_tokens": 8,
+          "prompt_ms": 431.698,
+          "generation_ms": 359.57,
+          "stress": false,
+          "wave": 3,
+          "index": 5
+        },
+        {
+          "seconds": 0.8595024999995076,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 435.153,
+          "generation_ms": 415.312,
+          "stress": false,
+          "wave": 3,
+          "index": 6
+        },
+        {
+          "seconds": 0.8255673000003299,
+          "input_tokens": 75,
+          "output_tokens": 8,
+          "prompt_ms": 432.838,
+          "generation_ms": 360.973,
+          "stress": false,
+          "wave": 3,
+          "index": 7
+        },
+        {
+          "seconds": 0.8598227000002225,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 432.592,
+          "generation_ms": 415.164,
+          "stress": false,
+          "wave": 3,
+          "index": 8
+        },
+        {
+          "seconds": 0.8560261000002356,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 431.125,
+          "generation_ms": 416.198,
+          "stress": false,
+          "wave": 3,
+          "index": 9
+        },
+        {
+          "seconds": 0.8226933999994799,
+          "input_tokens": 78,
+          "output_tokens": 8,
+          "prompt_ms": 454.842,
+          "generation_ms": 359.691,
+          "stress": false,
+          "wave": 3,
+          "index": 10
+        },
+        {
+          "seconds": 0.837674500000503,
+          "input_tokens": 77,
+          "output_tokens": 9,
+          "prompt_ms": 434.502,
+          "generation_ms": 394.181,
+          "stress": false,
+          "wave": 3,
+          "index": 11
+        },
+        {
+          "seconds": 9.050912499999868,
+          "input_tokens": 1024,
+          "output_tokens": 128,
+          "prompt_ms": 4889.048,
+          "generation_ms": 4152.596,
+          "stress": true,
+          "wave": 4,
+          "index": 0
+        },
+        {
+          "seconds": 0.8612192999999024,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 432.155,
+          "generation_ms": 420.576,
+          "stress": false,
+          "wave": 4,
+          "index": 1
+        },
+        {
+          "seconds": 0.8654838000002201,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 432.828,
+          "generation_ms": 423.895,
+          "stress": false,
+          "wave": 4,
+          "index": 2
+        },
+        {
+          "seconds": 0.8607603000000381,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 435.514,
+          "generation_ms": 416.544,
+          "stress": false,
+          "wave": 4,
+          "index": 3
+        },
+        {
+          "seconds": 0.8124060999998619,
+          "input_tokens": 77,
+          "output_tokens": 8,
+          "prompt_ms": 443.441,
+          "generation_ms": 360.343,
+          "stress": false,
+          "wave": 4,
+          "index": 4
+        },
+        {
+          "seconds": 0.8723512999995364,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 433.67,
+          "generation_ms": 414.635,
+          "stress": false,
+          "wave": 4,
+          "index": 5
+        },
+        {
+          "seconds": 0.8678320999997595,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 436.868,
+          "generation_ms": 422.446,
+          "stress": false,
+          "wave": 4,
+          "index": 6
+        },
+        {
+          "seconds": 0.8623651000007158,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 435.509,
+          "generation_ms": 418.274,
+          "stress": false,
+          "wave": 4,
+          "index": 7
+        },
+        {
+          "seconds": 0.8417496000001847,
+          "input_tokens": 75,
+          "output_tokens": 9,
+          "prompt_ms": 427.49,
+          "generation_ms": 405.064,
+          "stress": false,
+          "wave": 4,
+          "index": 8
+        },
+        {
+          "seconds": 0.859144500000184,
+          "input_tokens": 76,
+          "output_tokens": 9,
+          "prompt_ms": 437.417,
+          "generation_ms": 409.09,
+          "stress": false,
+          "wave": 4,
+          "index": 9
+        },
+        {
+          "seconds": 0.9177643000002718,
+          "input_tokens": 78,
+          "output_tokens": 9,
+          "prompt_ms": 464.104,
+          "generation_ms": 444.842,
+          "stress": false,
+          "wave": 4,
+          "index": 10
+        },
+        {
+          "seconds": 0.8790471000002071,
+          "input_tokens": 77,
+          "output_tokens": 9,
+          "prompt_ms": 443.456,
+          "generation_ms": 426.515,
+          "stress": false,
+          "wave": 4,
+          "index": 11
+        }
+      ],
+      "warm_count_per_wave": 12,
+      "flags": [
+        "-ngl",
+        "0",
+        "-t",
+        "6",
+        "-tb",
+        "8",
+        "-c",
+        "1280",
+        "-np",
+        "1",
+        "--offline",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18891",
+        "--no-ui",
+        "--no-warmup",
+        "--cache-ram",
+        "0"
+      ],
+      "build": "b1-ac4cdde",
+      "peak_working_set_bytes": 1078247424,
+      "p95_seconds": 9.07381659999919
+    },
+    "4b": {
+      "ready_seconds": 2.7438681999992696,
+      "cold": {
+        "seconds": 1.879968700000063,
+        "input_tokens": 77,
+        "output_tokens": 8,
+        "prompt_ms": 889.789,
+        "generation_ms": 959.664,
+        "stress": false,
+        "wave": 0,
+        "index": 0
+      },
+      "samples": [
+        {
+          "seconds": 24.417703699999947,
+          "input_tokens": 1024,
+          "output_tokens": 128,
+          "prompt_ms": 10550.13,
+          "generation_ms": 13856.971,
+          "stress": true,
+          "wave": 1,
+          "index": 0
+        },
+        {
+          "seconds": 1.979225199999746,
+          "input_tokens": 76,
+          "output_tokens": 10,
+          "prompt_ms": 881.3,
+          "generation_ms": 1089.254,
+          "stress": false,
+          "wave": 1,
+          "index": 1
+        },
+        {
+          "seconds": 1.937405900000158,
+          "input_tokens": 76,
+          "output_tokens": 10,
+          "prompt_ms": 847.702,
+          "generation_ms": 1059.092,
+          "stress": false,
+          "wave": 1,
+          "index": 2
+        },
+        {
+          "seconds": 1.975275299999339,
+          "input_tokens": 77,
+          "output_tokens": 10,
+          "prompt_ms": 893.299,
+          "generation_ms": 1072.599,
+          "stress": false,
+          "wave": 1,
+          "index": 3
+        },
+        {
+          "seconds": 1.7202852000000348,
+          "input_tokens": 78,
+          "output_tokens": 8,
+          "prompt_ms": 881.655,
+          "generation_ms": 830.058,
+          "stress": false,
+          "wave": 1,
+          "index": 4
+        },
+        {
+          "seconds": 1.96417030000066,
+          "input_tokens": 77,
+          "output_tokens": 10,
+          "prompt_ms": 884.64,
+          "generation_ms": 1069.363,
+          "stress": false,
+          "wave": 1,
+          "index": 5
+        },
+        {
+          "seconds": 24.1411035000001,
+          "input_tokens": 1024,
+          "output_tokens": 128,
+          "prompt_ms": 10481.277,
+          "generation_ms": 13651.104,
+          "stress": true,
+          "wave": 2,
+          "index": 0
+        },
+        {
+          "seconds": 1.757411300000058,
+          "input_tokens": 76,
+          "output_tokens": 8,
+          "prompt_ms": 880.456,
+          "generation_ms": 844.209,
+          "stress": false,
+          "wave": 2,
+          "index": 1
+        },
+        {
+          "seconds": 1.9276530999995884,
+          "input_tokens": 76,
+          "output_tokens": 10,
+          "prompt_ms": 859.178,
+          "generation_ms": 1059.298,
+          "stress": false,
+          "wave": 2,
+          "index": 2
+        },
+        {
+          "seconds": 1.9469828000001144,
+          "input_tokens": 77,
+          "output_tokens": 10,
+          "prompt_ms": 890.382,
+          "generation_ms": 1048.394,
+          "stress": false,
+          "wave": 2,
+          "index": 3
+        },
+        {
+          "seconds": 1.77705639999931,
+          "input_tokens": 78,
+          "output_tokens": 8,
+          "prompt_ms": 902.466,
+          "generation_ms": 842.319,
+          "stress": false,
+          "wave": 2,
+          "index": 4
+        },
+        {
+          "seconds": 1.9124743999991551,
+          "input_tokens": 77,
+          "output_tokens": 10,
+          "prompt_ms": 863.798,
+          "generation_ms": 1039.896,
+          "stress": false,
+          "wave": 2,
+          "index": 5
+        },
+        {
+          "seconds": 24.976498600000014,
+          "input_tokens": 1024,
+          "output_tokens": 128,
+          "prompt_ms": 10938.2,
+          "generation_ms": 14029.376,
+          "stress": true,
+          "wave": 3,
+          "index": 0
+        },
+        {
+          "seconds": 1.9852104999999938,
+          "input_tokens": 76,
+          "output_tokens": 10,
+          "prompt_ms": 846.338,
+          "generation_ms": 1119.457,
+          "stress": false,
+          "wave": 3,
+          "index": 1
+        },
+        {
+          "seconds": 1.8969796000001224,
+          "input_tokens": 76,
+          "output_tokens": 10,
+          "prompt_ms": 848.196,
+          "generation_ms": 1039.805,
+          "stress": false,
+          "wave": 3,
+          "index": 2
+        },
+        {
+          "seconds": 1.9596104000002015,
+          "input_tokens": 77,
+          "output_tokens": 10,
+          "prompt_ms": 873.064,
+          "generation_ms": 1077.616,
+          "stress": false,
+          "wave": 3,
+          "index": 3
+        },
+        {
+          "seconds": 1.7415605999995023,
+          "input_tokens": 78,
+          "output_tokens": 8,
+          "prompt_ms": 900.607,
+          "generation_ms": 814.261,
+          "stress": false,
+          "wave": 3,
+          "index": 4
+        },
+        {
+          "seconds": 1.9189337000007072,
+          "input_tokens": 77,
+          "output_tokens": 10,
+          "prompt_ms": 867.95,
+          "generation_ms": 1042.408,
+          "stress": false,
+          "wave": 3,
+          "index": 5
+        },
+        {
+          "seconds": 24.5611514000002,
+          "input_tokens": 1024,
+          "output_tokens": 128,
+          "prompt_ms": 10895.547,
+          "generation_ms": 13635.892,
+          "stress": true,
+          "wave": 4,
+          "index": 0
+        },
+        {
+          "seconds": 1.9121531000000687,
+          "input_tokens": 76,
+          "output_tokens": 10,
+          "prompt_ms": 859.626,
+          "generation_ms": 1043.679,
+          "stress": false,
+          "wave": 4,
+          "index": 1
+        },
+        {
+          "seconds": 1.9476102999997238,
+          "input_tokens": 76,
+          "output_tokens": 10,
+          "prompt_ms": 856.21,
+          "generation_ms": 1068.461,
+          "stress": false,
+          "wave": 4,
+          "index": 2
+        },
+        {
+          "seconds": 1.9639861000005112,
+          "input_tokens": 77,
+          "output_tokens": 10,
+          "prompt_ms": 894.782,
+          "generation_ms": 1037.099,
+          "stress": false,
+          "wave": 4,
+          "index": 3
+        },
+        {
+          "seconds": 1.6955387999996674,
+          "input_tokens": 78,
+          "output_tokens": 8,
+          "prompt_ms": 871.958,
+          "generation_ms": 814.606,
+          "stress": false,
+          "wave": 4,
+          "index": 4
+        },
+        {
+          "seconds": 1.9967978000004223,
+          "input_tokens": 77,
+          "output_tokens": 10,
+          "prompt_ms": 895.978,
+          "generation_ms": 1066.985,
+          "stress": false,
+          "wave": 4,
+          "index": 5
+        }
+      ],
+      "warm_count_per_wave": 6,
+      "flags": [
+        "-ngl",
+        "0",
+        "-t",
+        "6",
+        "-tb",
+        "8",
+        "-c",
+        "1280",
+        "-np",
+        "1",
+        "--offline",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18892",
+        "--no-ui",
+        "--no-warmup",
+        "--cache-ram",
+        "0"
+      ],
+      "build": "b1-ac4cdde",
+      "peak_working_set_bytes": 4547624960,
+      "p95_seconds": 24.5611514000002
+    }
+  },
+  "wave_seconds": [
+    53.856843800000206,
+    52.60167320000073,
+    53.3063745999998,
+    53.14726410000003
+  ]
+}
