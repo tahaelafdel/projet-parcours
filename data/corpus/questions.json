@@ -1,0 +1,10 @@
+[
+  {"id":"Q1","agent":"alice","tick":72,"query":"bulletin contacts rapprochés","expected":[],"forbidden":["corpus:bulletin"]},
+  {"id":"Q2","agent":"alice","tick":81,"query":"bulletin contacts rapprochés","expected":["corpus:bulletin"],"forbidden":[]},
+  {"id":"Q3","agent":"alice","tick":12,"query":"indemnité commerce","expected":["conversation-1"],"forbidden":["corpus:conseil"]},
+  {"id":"Q4","agent":"bob","tick":12,"query":"indemnité commerce","expected":[],"forbidden":["conversation-1","corpus:conseil"]},
+  {"id":"Q5","agent":"alice","tick":4,"query":"compensation boutique","expected":[],"forbidden":["conversation-1"]},
+  {"id":"Q6","agent":"bob","tick":32,"query":"eau","expected":["corpus:rumeur"],"forbidden":["corpus:bulletin"]},
+  {"id":"Q7","agent":"bob","tick":0,"query":"archives ancienne vague","expected":["corpus:ancien"],"forbidden":["corpus:rumeur"]},
+  {"id":"Q8","agent":"bob","tick":0,"query":"espacer rencontres marché","expected":["corpus:hygiene"],"forbidden":["corpus:bulletin"]}
+]

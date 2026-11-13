@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict
@@ -25,7 +26,10 @@ async def clock(session):
 
 
 def make_app(
-    config: Path, record: Path | None = None, replay: Path | None = None
+    config: Path,
+    record: Path | None = None,
+    replay: Path | None = None,
+    memory_db: Path | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
@@ -46,7 +50,12 @@ def make_app(
                     if record
                     else None
                 )
-                app.state.session = Live(sim, stream)
+                database = memory_db
+                if database is None:
+                    temp = stack.enter_context(TemporaryDirectory(dir=Path.cwd()))
+                    database = Path(temp) / "memory.sqlite3"
+                app.state.session = Live(sim, stream, database)
+                stack.callback(app.state.session.repo.close)
             else:
                 app.state.session = Replay(replay)
             task = asyncio.create_task(clock(app.state.session))

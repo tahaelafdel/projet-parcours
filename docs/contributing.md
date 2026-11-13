@@ -11,7 +11,7 @@ Le dépôt partage `main`. Créer une branche `mNN/sujet` à partir de `main` po
 | M02 | Corvale et baseline à règles | Validé |
 | M03 | Kafka, stockage et événements | Validé |
 | M04 | Godot et passerelle | Validé |
-| M05 | Mémoire et RAG | À faire |
+| M05 | Mémoire et RAG | Validé |
 | M06 | Deux LLM locaux et dialogues | À faire |
 | M07 | OpenJEV et décisions hybrides | À faire |
 | M08 | Ordonnancement sync et async | À faire |

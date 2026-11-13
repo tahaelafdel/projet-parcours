@@ -45,6 +45,10 @@ La baseline peut conserver ses événements dans SQLite avec `--database`. Un pu
 
 Lancer `python -B -m backend.api` dans l'environnement du projet puis `godot --path apps/godot` dans un autre terminal. Le bouton **Démarrer** lance l'horloge. Les commandes, la lecture d'un enregistrement et le test de reconnexion sont décrits dans [le guide Godot de Corvale](docs/visualisation_m04.md).
 
+## Mémoire et recherche M05
+
+L'inspecteur affiche les réceptions et synthèses datées. Le serveur garde ces données dans `results/memory.sqlite3`. [Fonctionnement et évaluation de la mémoire](docs/memoire_m05.md).
+
 ## Bilan M00
 
 **13 novembre 2026 — M00 : 14 tâches validées sur 14.** Les six hypothèses ont chacune une variation indépendante, une mesure, un témoin et une règle de comparaison. Un exemple et un contre-exemple d'émergence sont vérifiés sur des données artificielles. Le budget de temps initial est désormais fondé sur un pilote local avec deux tailles de Gemma 3.

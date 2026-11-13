@@ -225,19 +225,19 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Implémenter les 5 couches logiques : mémoire de travail, épisodique, sémantique/réflexive, documentaire RAG, relations.
-- [ ] Créer le **corpus fictif versionné** : bulletins du dispensaire, consignes d'hygiène, décisions du conseil, rumeurs, souvenirs d'une ancienne épidémie.
-- [ ] Séparer le `ground_truth` du monde des informations publiques et des croyances des habitants.
-- [ ] Enregistrer, par mémoire/document : `source_event_id`, auteur/source, `created_sim_at`, `available_from`, `received_sim_at`, `agent_id/scope`, version et fiabilité attribuée par l'agent.
-- [ ] Stocker mémoire et corpus dans SQLite ; activer FTS5 ; tester `sqlite-vec` **ou** une indexation vectorielle locale contrôlée.
-- [ ] Choisir un modèle d'embeddings local avec version fixée (à benchmarker selon matériel).
-- [ ] Implémenter recherche hybride (lexicale + sémantique + importance/récence) **après filtrage d'accès et de temps**.
-- [ ] Créer `MemoryRepository` pour empêcher l'accès à une mémoire privée d'un autre résident.
-- [ ] Prévoir résumé/synthèse des épisodes à intervalles explicites ; conserver les événements originaux et la provenance.
-- [ ] Garantir qu'un document publié au jour 4 ne peut pas influencer une décision datée du jour 3.
-- [ ] Écrire un jeu de questions RAG annotées : document attendu, mémoire attendue, document interdit (futur/non reçu).
-- [ ] Évaluer manuellement pertinence, précision des sources, rappel pertinent et cas de fuite d'information sur un échantillon défini.
-- [ ] Tester le rappel d'une conversation vieille de plusieurs jours simulés et son effet sur une décision ultérieure.
+- [x] Implémenter les 5 couches logiques : mémoire de travail, épisodique, sémantique/réflexive, documentaire RAG, relations.
+- [x] Créer le **corpus fictif versionné** : bulletins du dispensaire, consignes d'hygiène, décisions du conseil, rumeurs, souvenirs d'une ancienne épidémie.
+- [x] Séparer le `ground_truth` du monde des informations publiques et des croyances des habitants.
+- [x] Enregistrer, par mémoire/document : `source_event_id`, auteur/source, `created_sim_at`, `available_from`, `received_sim_at`, `agent_id/scope`, version et fiabilité attribuée par l'agent.
+- [x] Stocker mémoire et corpus dans SQLite ; activer FTS5 ; tester `sqlite-vec` **ou** une indexation vectorielle locale contrôlée.
+- [x] Choisir un modèle d'embeddings local avec version fixée (à benchmarker selon matériel).
+- [x] Implémenter recherche hybride (lexicale + sémantique + importance/récence) **après filtrage d'accès et de temps**.
+- [x] Créer `MemoryRepository` pour empêcher l'accès à une mémoire privée d'un autre résident.
+- [x] Prévoir résumé/synthèse des épisodes à intervalles explicites ; conserver les événements originaux et la provenance.
+- [x] Garantir qu'un document publié au jour 4 ne peut pas influencer une décision datée du jour 3.
+- [x] Écrire un jeu de questions RAG annotées : document attendu, mémoire attendue, document interdit (futur/non reçu).
+- [x] Évaluer manuellement pertinence, précision des sources, rappel pertinent et cas de fuite d'information sur un échantillon défini.
+- [x] Tester le rappel d'une conversation vieille de plusieurs jours simulés et son effet sur une décision ultérieure.
 
 **Livrables :** `backend/memory/`, `data/corpus/`, `tests/test_temporal_retrieval.py`, rapport d'évaluation RAG.  
 **Critère de passage :** chaque souvenir montré dans l'inspecteur possède une source et une date ; aucune fuite de futur ou de mémoire privée dans les tests.

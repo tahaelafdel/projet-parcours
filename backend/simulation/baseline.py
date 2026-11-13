@@ -275,7 +275,9 @@ class Baseline:
                 )
 
     def step(
-        self, on_decision: Callable[[str, str], None] | None = None
+        self,
+        on_decision: Callable[[str, str], None] | None = None,
+        recall: Callable[[Resident], tuple[str, str] | None] | None = None,
     ) -> Iterator[Event]:
         tick = self.clock.tick
         day, minute = divmod(tick * self.clock.tick_minutes, 1440)
@@ -286,6 +288,10 @@ class Baseline:
                     hour * 60 for hour in self.data["clock"]["decision_hours"]
                 }:
                     resident.action, reason = decision_reason(resident)
+                    if recall and resident.action == "maintenir":
+                        recalled = recall(resident)
+                        if recalled:
+                            resident.action, reason = recalled
                     if on_decision:
                         on_decision(resident.id, reason)
                     resident.beliefs["intention_precaution"] = (

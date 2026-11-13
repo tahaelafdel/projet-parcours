@@ -68,6 +68,12 @@ class M04(unittest.TestCase):
                     self.assertTrue(
                         any(a["memories"] for a in fresh["agents"].values())
                     )
+                    for agent in fresh["agents"].values():
+                        for memory in agent["memories"]:
+                            self.assertTrue(
+                                memory["source"] and memory["source_event_id"]
+                            )
+                            self.assertLessEqual(memory["tick"], fresh["tick"])
                     client.post(
                         "/commands", json={"action": "pause"}
                     ).raise_for_status()

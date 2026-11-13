@@ -1,15 +1,17 @@
 import json
-from collections import Counter, defaultdict, deque
+from collections import Counter, deque
 from dataclasses import asdict
 from pathlib import Path
 from typing import TextIO
 from uuid import uuid4
 
 from ..simulation.baseline import Baseline
+from ..memory.repository import MemoryRepository
+from ..memory.session import ResidentMemory
 
 
 class Live:
-    def __init__(self, sim: Baseline, recording: TextIO | None):
+    def __init__(self, sim: Baseline, recording: TextIO | None, database: Path):
         self.sim = sim
         self.recording = recording
         self.id = str(uuid4())
@@ -19,7 +21,8 @@ class Live:
         self.end = sim.data["clock"]["days"] * 24
         self.allowed = sim.data.get("interactive_actions", []) if not sim.sir else []
         self.decisions = {}
-        self.memories = defaultdict(lambda: deque(maxlen=4))
+        self.repo = MemoryRepository(database, self.id)
+        self.memories = ResidentMemory(self.repo, sim)
         self.activity = deque(maxlen=12)
         self.curve = []
         self.pending = set()
@@ -48,7 +51,7 @@ class Live:
             residents[key] = asdict(r) | {
                 "provider": "rules",
                 "decision": self.decisions.get(key),
-                "memories": list(self.memories.get(key, ())),
+                "memories": self.memories.inspect(key, sim.clock.tick),
             }
         point = sim.curve_point() | {
             "consensus": max(narratives.values(), default=0) / len(residents)
@@ -97,7 +100,10 @@ class Live:
                 self.observe(sim.broadcast(entry), pulses)
             self.pending.clear()
             reasons = {}
-            self.observe(sim.step(reasons.__setitem__), pulses, reasons)
+            self.observe(
+                sim.step(reasons.__setitem__, self.memories.recall), pulses, reasons
+            )
+            self.memories.summarize(sim.clock.tick)
         self.revision += 1
         self.frame = self.capture(pulses)
 
@@ -120,7 +126,7 @@ class Live:
             elif event.kind in {"message", "belief", "exposure"}:
                 pulses.append({"kind": event.kind, "agent": key})
                 if event.kind == "message":
-                    self.memories[key].appendleft(item)
+                    item["source_event_id"] = self.memories.receive(event)
                 self.activity.appendleft(item)
 
     def command(self, name: str, value: int | None):

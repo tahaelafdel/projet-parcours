@@ -262,7 +262,7 @@ func refresh() -> void:
 			text += "\nPremière décision en attente.\n"
 		text += "\nMessages reçus et sources\n"
 		for memory in agent.memories:
-			text += "%d h · %s\n" % [memory.tick, str(memory.source).replace("_", " ")]
+			text += "%d h · %s\nSource : %s\n" % [memory.tick, memory.get("title", "Message reçu"), str(memory.source).replace("_", " ")]
 		inspector.text = text
 	var feed := ""
 	var labels := {"message": "Message", "belief": "Croyance", "exposure": "Exposition", "command": "Intervention"}

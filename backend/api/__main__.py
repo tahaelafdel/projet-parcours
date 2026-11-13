@@ -16,11 +16,14 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--record", type=Path)
     parser.add_argument("--replay", type=Path)
+    parser.add_argument(
+        "--memory-db", type=Path, default=Path("results/memory.sqlite3")
+    )
     args = parser.parse_args()
     if args.record and args.replay:
         parser.error("Choisir l'enregistrement ou la lecture")
     uvicorn.run(
-        make_app(args.config, args.record, args.replay),
+        make_app(args.config, args.record, args.replay, args.memory_db),
         host="127.0.0.1",
         port=args.port,
         ws_max_size=4096,

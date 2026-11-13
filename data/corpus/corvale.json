@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "scope": "public_fictif",
+  "documents": [
+    {
+      "id": "bulletin",
+      "title": "Bulletin du dispensaire",
+      "text": "Les contacts rapprochés sont la cause retenue par le dispensaire fictif.",
+      "hour": 81,
+      "source": "dispensaire",
+      "trust": 0.9
+    },
+    {
+      "id": "hygiene",
+      "title": "Consignes d’hygiène",
+      "text": "Espacer les rencontres au marché et éviter les rassemblements.",
+      "hour": 0,
+      "source": "dispensaire",
+      "trust": 0.8
+    },
+    {
+      "id": "conseil",
+      "title": "Décision du conseil",
+      "text": "Le conseil examine une indemnité pour les boutiques fermées.",
+      "hour": 56,
+      "source": "conseil_municipal",
+      "trust": 0.85
+    },
+    {
+      "id": "rumeur",
+      "title": "Rumeur du quartier bas",
+      "text": "Des voisins accusent le puits sans confirmation.",
+      "hour": 32,
+      "source": "voisinage",
+      "trust": 0.25
+    },
+    {
+      "id": "ancien",
+      "title": "Souvenir de l’ancienne épidémie",
+      "text": "Les habitants se souviennent d’une ancienne vague et des échanges au marché.",
+      "hour": 0,
+      "source": "archives_municipales",
+      "trust": 0.55
+    }
+  ]
+}
