@@ -37,6 +37,10 @@ Depuis la racine et avec l'environnement Python ci-dessus, lancer la baseline à
 
 Chaque commande écrit `courbe.csv`, `trajectoire.csv`, `evenements.jsonl` et `resume.json`. `--config` permet de choisir un autre fichier YAML avec sa propre graine. La simulation à règles est autonome et utilise une horloge simulée d'une heure par pas. Les mesures de qualification et les limites de la baseline figurent dans [le rapport M01–M02](docs/verification_m01_m02.md).
 
+## Flux Kafka M03
+
+La baseline peut conserver ses événements dans SQLite avec `--database`. Un publieur séparé les envoie dans Kafka et un consommateur les valide avant de mettre à jour sa projection. Le guide décrit les commandes, les schémas et le test de coupure du broker. [Guide des événements et de la reprise](docs/events_m03.md).
+
 ## Bilan M00
 
 **13 novembre 2026 — M00 : 14 tâches validées sur 14.** Les six hypothèses ont chacune une variation indépendante, une mesure, un témoin et une règle de comparaison. Un exemple et un contre-exemple d'émergence sont vérifiés sur des données artificielles. Le budget de temps initial est désormais fondé sur un pilote local avec deux tailles de Gemma 3.

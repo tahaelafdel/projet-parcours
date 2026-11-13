@@ -1,0 +1,47 @@
+{
+  "broker": "apache/kafka:4.4.0",
+  "run": {
+    "scenario": "corvale",
+    "model": "seir_spatial",
+    "seed": 4207,
+    "population": 20,
+    "ticks": 336,
+    "events": 4973,
+    "resident": "commercant_quartier_haut_01",
+    "peak_infectious": 7,
+    "cumulative_infections": 12,
+    "llm_calls": 0,
+    "run_id": "09044451-2a3d-426d-b8fe-b88a4bf7e0eb"
+  },
+  "pending_with_broker_stopped": 5310,
+  "producer_exit_after_ack": 73,
+  "consumed": {
+    "applied": 5310,
+    "duplicate": 50,
+    "invalid": 1
+  },
+  "after_consumer_restart": {
+    "applied": 0,
+    "duplicate": 0,
+    "invalid": 0
+  },
+  "reconstructed": {
+    "run_id": "09044451-2a3d-426d-b8fe-b88a4bf7e0eb",
+    "tick": 336,
+    "last_seq": 5310,
+    "snapshot_tick": 0,
+    "status": "completed"
+  },
+  "quarantine": {
+    "event_id": "fievre.events:0:4458",
+    "offset": 4458,
+    "partition": 0,
+    "processed_at": "2026-11-13T17:36:05.771317Z",
+    "raw_prefix_base64": "eyJzY2hlbWFfdmVyc2lvbiI6OTk5fQ==",
+    "raw_sha256": "cef663127cc61a3bc43713745793b553f80257ddb894100a3bf0e7073c135b80",
+    "raw_size": 22,
+    "reason": "1 was expected",
+    "schema_version": 1,
+    "topic": "fievre.events"
+  }
+}

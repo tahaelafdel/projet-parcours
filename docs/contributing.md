@@ -9,7 +9,7 @@ Le dépôt partage `main`. Créer une branche `mNN/sujet` à partir de `main` po
 | M00 | Cadrage, scénarios et observabilité | Validé |
 | M01 | Socle logiciel | Validé |
 | M02 | Corvale et baseline à règles | Validé |
-| M03 | Kafka, stockage et événements | À faire |
+| M03 | Kafka, stockage et événements | Validé |
 | M04 | Godot et passerelle | À faire |
 | M05 | Mémoire et RAG | À faire |
 | M06 | Deux LLM locaux et dialogues | À faire |

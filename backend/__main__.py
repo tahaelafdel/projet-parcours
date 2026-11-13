@@ -71,6 +71,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, default=Path("results/baseline"))
     parser.add_argument("--population", type=int)
     parser.add_argument("--resident")
+    parser.add_argument("--database", type=Path)
     parser.add_argument("--model", choices=("seir_spatial", "sir_constant"))
     args = parser.parse_args(argv)
     config = args.config or Path("configs/runs") / (
@@ -87,6 +88,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.population,
                 args.resident,
                 args.model,
+                args.database,
             )
             print(json.dumps(result, ensure_ascii=False))
         elif args.command == "models":

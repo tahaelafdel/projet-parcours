@@ -176,19 +176,19 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Définir les topics minimaux : `fievre.events`, `fievre.decisions`, `fievre.metrics`, `fievre.invalid`.
-- [ ] Définir pour chaque événement un schéma **versionné** (`schema_version`) et sa validation (JSON Schema ou Pydantic exporté).
-- [ ] Exiger `event_id`, `run_id`, `agent_id?`, `type`, `simulated_at`, `processed_at`, `seq`, `causation_id?`, `payload`.
-- [ ] Pour les événements liés à la décision, ajouter `observed_through`, `world_version`, `provider`, `model`, `memory_ids` et métadonnées d'inférence.
-- [ ] Définir les règles de partitions et d'ordre (préserver l'ordre par run lorsque nécessaire).
-- [ ] Implémenter SQLite pour état persistant, événements validés, journal de décisions, documents et snapshots.
-- [ ] Implémenter une **outbox transactionnelle** : persister changement d'état + événement destiné à Kafka dans la même transaction.
-- [ ] Publier les événements en arrière-plan, sans faire dépendre la cohérence du monde de la disponibilité instantanée du broker.
-- [ ] Construire consommateur idempotent, déduplication par `event_id`, reprise après interruption.
-- [ ] Rejeter/isoler un événement invalide dans `fievre.invalid`, avec motif et alerte ; ne pas interrompre le run.
-- [ ] Sauvegarder des snapshots périodiques et l'index `run_id → configuration, seed, versions`.
-- [ ] Tester crash du producteur, doublons, Kafka temporairement indisponible et reprise sans événements perdus ni doubles effets.
-- [ ] Documenter où vivent flux, état courant, historique, mémoire et corpus (volume, accès, rétention et latence).
+- [x] Définir les topics minimaux : `fievre.events`, `fievre.decisions`, `fievre.metrics`, `fievre.invalid`.
+- [x] Définir pour chaque événement un schéma **versionné** (`schema_version`) et sa validation (JSON Schema ou Pydantic exporté).
+- [x] Exiger `event_id`, `run_id`, `agent_id?`, `type`, `simulated_at`, `processed_at`, `seq`, `causation_id?`, `payload`.
+- [x] Pour les événements liés à la décision, ajouter `observed_through`, `world_version`, `provider`, `model`, `memory_ids` et métadonnées d'inférence.
+- [x] Définir les règles de partitions et d'ordre (préserver l'ordre par run lorsque nécessaire).
+- [x] Implémenter SQLite pour état persistant, événements validés, journal de décisions, documents et snapshots.
+- [x] Implémenter une **outbox transactionnelle** : persister changement d'état + événement destiné à Kafka dans la même transaction.
+- [x] Publier les événements en arrière-plan, sans faire dépendre la cohérence du monde de la disponibilité instantanée du broker.
+- [x] Construire consommateur idempotent, déduplication par `event_id`, reprise après interruption.
+- [x] Rejeter/isoler un événement invalide dans `fievre.invalid`, avec motif et alerte ; ne pas interrompre le run.
+- [x] Sauvegarder des snapshots périodiques et l'index `run_id → configuration, seed, versions`.
+- [x] Tester crash du producteur, doublons, Kafka temporairement indisponible et reprise sans événements perdus ni doubles effets.
+- [x] Documenter où vivent flux, état courant, historique, mémoire et corpus (volume, accès, rétention et latence).
 
 **Livrables :** `schemas/`, `events/`, tables/outbox SQLite, tests d'intégration Kafka.  
 **Critère de passage :** flux de simulation publié, événements invalides isolés, état reconstruit après redémarrage et absence de double application d'événement.

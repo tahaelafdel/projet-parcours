@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FIÈVRE GRISE — quarantaine v1",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "partition": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "processed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "raw_prefix_base64": {
+      "type": "string",
+      "maxLength": 5464
+    },
+    "raw_size": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "raw_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "topic",
+    "partition",
+    "offset",
+    "processed_at",
+    "reason",
+    "raw_prefix_base64",
+    "raw_size",
+    "raw_sha256"
+  ],
+  "additionalProperties": false
+}

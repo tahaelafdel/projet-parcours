@@ -3,10 +3,12 @@
 import csv
 import json
 from dataclasses import asdict, replace
+from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ..config import Run
+from ..events.store import RunRecorder, Store
 from .baseline import Baseline
 from .world import Scenario
 
@@ -18,6 +20,7 @@ def run_baseline(
     population: int | None,
     resident_id: str | None,
     model: str | None,
+    database: Path | None = None,
 ) -> dict[str, object]:
     if run.roles["small"] or run.roles["large"]:
         raise ValueError("La baseline requiert exclusivement des agents à règles")
@@ -44,7 +47,15 @@ def run_baseline(
     event_count = 0
     peak = sim.curve_point()["I"]
     output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=output.parent) as scratch:
+    with ExitStack() as resources:
+        recorder = (
+            RunRecorder(resources.enter_context(Store(database)), sim)
+            if database is not None
+            else None
+        )
+        if recorder:
+            recorder.save(sim, ())
+        scratch = resources.enter_context(TemporaryDirectory(dir=output.parent))
         staged = Path(scratch) / "run"
         staged.mkdir()
         with (
@@ -89,8 +100,11 @@ def run_baseline(
                 )
 
             snapshot()
-            for _ in range(total_ticks):
-                for event in sim.step():
+            for i in range(total_ticks):
+                events = list(sim.step())
+                if recorder:
+                    recorder.save(sim, events, complete=i + 1 == total_ticks)
+                for event in events:
                     event_count += 1
                     journal.write(json.dumps(asdict(event), ensure_ascii=False) + "\n")
                 snapshot()
@@ -106,6 +120,8 @@ def run_baseline(
             "cumulative_infections": run.population - sim.curve_point()["S"],
             "llm_calls": 0,
         }
+        if recorder:
+            summary["run_id"] = recorder.run_id
         (staged / "resume.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
