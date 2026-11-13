@@ -53,6 +53,10 @@ L'inspecteur affiche les réceptions et synthèses datées. Le serveur garde ces
 
 Le pilote en console déclenche un échange entre deux habitants équipés de Gemma 3 1B et 4B. [Commande, paramètres et limites du pilote](docs/modeles_m06.md).
 
+## Validation des actions M07
+
+Le moteur vérifie les propositions hybrides avant de les appliquer. OpenJEV reste désactivé dans le pilote. [Contrat, traces et état de qualification](docs/actions_m07.md).
+
 ## Bilan M00
 
 **13 novembre 2026 — M00 : 14 tâches validées sur 14.** Les six hypothèses ont chacune une variation indépendante, une mesure, un témoin et une règle de comparaison. Un exemple et un contre-exemple d'émergence sont vérifiés sur des données artificielles. Le budget de temps initial est désormais fondé sur un pilote local avec deux tailles de Gemma 3.

@@ -275,18 +275,18 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Définir le vocabulaire unique d'actions : `GO_TO`, `STAY_HOME`, `OPEN_SHOP`, `CLOSE_SHOP`, `SEEK_CARE`, `SHARE_MESSAGE`, `IGNORE_MESSAGE`, etc.
-- [ ] Définir un contrat `DecisionProvider.decide(context, allowed_actions)` indépendant du modèle.
-- [ ] Implémenter 3 adaptateurs : **règles**, **OpenJEV**, **LLM avec sortie structurée** (pour mesurer la valeur ajoutée d'OpenJEV).
+- [x] Définir le vocabulaire unique d'actions : `GO_TO`, `STAY_HOME`, `OPEN_SHOP`, `CLOSE_SHOP`, `SEEK_CARE`, `SHARE_MESSAGE`, `IGNORE_MESSAGE`, etc.
+- [x] Définir un contrat `DecisionProvider.decide(context, allowed_actions)` indépendant du modèle.
+- [x] Implémenter 3 adaptateurs : **règles**, **OpenJEV**, **LLM avec sortie structurée** (pour mesurer la valeur ajoutée d'OpenJEV).
 - [ ] Tester les modèles OpenJEV légers pris en charge par le dépôt ; documenter contraintes réelles de contexte et matériel avant d'en choisir un.
-- [ ] Compacter le contexte pour la décision : intention, état de l'agent, 2–5 souvenirs utiles, faits accessibles, actions autorisées.
-- [ ] Conserver la différence entre scores OpenJEV et probabilité validée d'un comportement humain : **ne pas les assimiler**.
-- [ ] Définir la politique de choix : maximum de score ou échantillonnage contrôlé par seed ; journaliser la règle choisie.
-- [ ] Implémenter `ActionValidator` côté Python : préconditions, ressources, lieu accessible, permissions, `world_version`, temporalité.
-- [ ] Construire la table de correspondance action → animation Godot ; Godot ne valide pas l'action métier.
-- [ ] Gestion des défaillances : retry borné, action `NO_OP`/fallback règle, journal d'erreur et compteur.
+- [x] Compacter le contexte pour la décision : intention, état de l'agent, 2–5 souvenirs utiles, faits accessibles, actions autorisées.
+- [x] Conserver la différence entre scores OpenJEV et probabilité validée d'un comportement humain : **ne pas les assimiler**.
+- [x] Définir la politique de choix : maximum de score ou échantillonnage contrôlé par seed ; journaliser la règle choisie.
+- [x] Implémenter `ActionValidator` côté Python : préconditions, ressources, lieu accessible, permissions, `world_version`, temporalité.
+- [x] Construire la table de correspondance action → animation Godot ; Godot ne valide pas l'action métier.
+- [x] Gestion des défaillances : retry borné, action `NO_OP`/fallback règle, journal d'erreur et compteur.
 - [ ] Benchmark comparatif OpenJEV vs règles vs LLM structuré : taux d'actions valides, temps, cohérence des décisions annotées, coût.
-- [ ] **Go/no-go** OpenJEV : le garder si robustesse ou efficience mesurées sont acceptables ; sinon conserver adaptateur désactivable avec limites explicites.
+- [x] **Go/no-go** OpenJEV : le garder si robustesse ou efficience mesurées sont acceptables ; sinon conserver adaptateur désactivable avec limites explicites.
 
 **Livrables :** `backend/agents/decisions.py`, `openjev_adapter.py`, jeux de décisions annotés, benchmark.  
 **Critère de passage :** aucune action LLM/OpenJEV non conforme ne modifie le monde ; toutes les décisions sont traçables à un contexte et à une validation.

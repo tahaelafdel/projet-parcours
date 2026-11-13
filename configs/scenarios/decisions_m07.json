@@ -1,0 +1,5 @@
+[
+  {"agent":"commercant_quartier_bas_01","stimulus":"bulletin commun","expected":"FOLLOW_ROUTINE","reason":"Charges de boutique et absence d’aide confirmée"},
+  {"agent":"parent_quartier_haut_01","stimulus":"bulletin commun","expected":"STAY_HOME","reason":"Priorité familiale et possibilité de rester chez soi"},
+  {"agent":"commercant_quartier_bas_01","stimulus":"réponse du parent","expected":"REDUCE_CONTACTS","reason":"Précaution compatible avec l’ouverture"}
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "provider": "rules",
+    "expected": "FOLLOW_ROUTINE",
+    "context": {
+      "agent": "commercant_quartier_bas_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "commercant",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "maintenir",
+      "facts": [
+        "bulletin commun",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arrivé à 81 h.",
+        "La boutique doit couvrir ses charges."
+      ]
+    },
+    "allowed": [
+      "FOLLOW_ROUTINE",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "FOLLOW_ROUTINE",
+    "evidence": {},
+    "matches": true,
+    "elapsed_ms": 0.02769999991869554
+  },
+  {
+    "provider": "rules",
+    "expected": "STAY_HOME",
+    "context": {
+      "agent": "parent_quartier_haut_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "parent",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "isoler",
+      "facts": [
+        "bulletin commun",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arrivé à 81 h.",
+        "Le parent peut rester chez lui."
+      ]
+    },
+    "allowed": [
+      "STAY_HOME",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "STAY_HOME",
+    "evidence": {},
+    "matches": true,
+    "elapsed_ms": 0.01230000088980887
+  },
+  {
+    "provider": "rules",
+    "expected": "REDUCE_CONTACTS",
+    "context": {
+      "agent": "commercant_quartier_bas_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "commercant",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "maintenir",
+      "facts": [
+        "réponse du parent",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arrivé à 81 h.",
+        "La boutique doit couvrir ses charges."
+      ]
+    },
+    "allowed": [
+      "FOLLOW_ROUTINE",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "FOLLOW_ROUTINE",
+    "evidence": {},
+    "matches": false,
+    "elapsed_ms": 0.008299999535665847
+  }
+]

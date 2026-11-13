@@ -11,6 +11,7 @@ from ..memory.repository import MemoryRepository
 from ..memory.session import ResidentMemory
 from ..simulation.baseline import Baseline, decision_reason
 from ..simulation.world import Scenario
+from .decisions import ENGINE, ROUTINE, Proposal, Structured, resolve, world_context
 from .providers.llamacpp import LlamaCpp
 
 MAX_INPUT = 1024
@@ -134,6 +135,29 @@ async def demo(database: Path):
         first, second = profiles
         message = "Le dispensaire évoque les contacts rapprochés. Que comptes-tu faire aujourd’hui ?"
         answers = {}
+
+        async def propose(agent, profile, stimulus, evidence):
+            context = world_context(
+                sim,
+                agent,
+                decision_reason(agent)[0],
+                (stimulus,),
+                tuple(item["text"] for item in evidence),
+            )
+            allowed = tuple(ROUTINE[name] for name in profile["allowed"])
+            provider = Structured(decisions, agent, profile, stimulus, evidence)
+            logged = len(decisions.log)
+            proposal, status = await resolve(provider, context, allowed, context)
+            if len(decisions.log) > logged:
+                decisions.log[-1]["validation"] = status
+                decisions.log[-1]["context"] = asdict(context)
+                decisions.log[-1]["allowed"] = allowed
+            return (
+                ENGINE.get(proposal.action, agent.action),
+                proposal.reason,
+                (proposal.evidence["dialogue"] if status == "accepted" else ""),
+            )
+
         for key, profile in profiles.items():
             agent = sim.world.residents[key]
             evidence = repo.search(
@@ -142,9 +166,7 @@ async def demo(database: Path):
                 through_tick=tick,
                 limit=2,
             )
-            answers[key] = await decisions.choose(
-                agent, profile, tick, message, evidence
-            )
+            answers[key] = await propose(agent, profile, message, evidence)
         sender = sim.world.residents[second]
         receiver = sim.world.residents[first]
         before = dict(receiver.beliefs) | {"intention_precaution": answers[first][0]}
@@ -168,9 +190,7 @@ async def demo(database: Path):
             evidence = repo.search(
                 receiver.id, "bulletin boutique aide", through_tick=tick, limit=1
             )
-            reply = await decisions.choose(
-                receiver, profiles[first], tick, line, evidence
-            )
+            reply = await propose(receiver, profiles[first], line, evidence)
             if reply[2]:
                 repo.add(
                     owner=sender.id,
@@ -185,11 +205,23 @@ async def demo(database: Path):
                     reliability=0.65,
                     provenance=[delivered],
                 )
-        selected = {receiver.id: reply[:2], sender.id: answers[second][:2]}
+        selected = {}
+        validation = []
+        for resident, answer in ((receiver, reply), (sender, answers[second])):
+            if answer[2]:
+                context = world_context(sim, resident, decision_reason(resident)[0])
+                allowed = tuple(
+                    ROUTINE[name] for name in profiles[resident.id]["allowed"]
+                )
+                selected[resident.id] = (
+                    Proposal(ROUTINE[answer[0]], answer[1], {}),
+                    context,
+                    allowed,
+                )
         applied = {
             e.agent_id: e.payload["action"]
-            for e in sim.step(overrides=selected)
-            if e.kind == "decision" and e.agent_id in selected
+            for e in sim.step(overrides=selected, on_validation=validation.append)
+            if e.kind == "decision" and e.agent_id in profiles
         }
         return {
             "tick": tick,
@@ -199,6 +231,7 @@ async def demo(database: Path):
             "delivered": delivered,
             "reply": reply,
             "applied": applied,
+            "validation": validation,
             "before": before,
             "after": receiver.beliefs,
             "calls": decisions.calls,

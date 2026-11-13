@@ -9,6 +9,8 @@ from math import exp
 from random import Random
 from typing import Literal
 
+from ..agents.decisions import ENGINE, ActionValidator, world_context
+
 from .world import Contact, DiseaseState as State, Resident, Scenario, build_world
 
 EventKind = Literal[
@@ -278,7 +280,8 @@ class Baseline:
         self,
         on_decision: Callable[[str, str], None] | None = None,
         recall: Callable[[Resident], tuple[str, str] | None] | None = None,
-        overrides: dict[str, tuple[str, str]] | None = None,
+        overrides: dict | None = None,
+        on_validation: Callable[[dict], None] | None = None,
     ) -> Iterator[Event]:
         tick = self.clock.tick
         day, minute = divmod(tick * self.clock.tick_minutes, 1440)
@@ -294,7 +297,28 @@ class Baseline:
                         if recalled:
                             resident.action, reason = recalled
                     if overrides and resident.id in overrides:
-                        resident.action, reason = overrides[resident.id]
+                        proposal, context, allowed = overrides[resident.id]
+                        current = world_context(self, resident, resident.action)
+                        verdict = {
+                            "agent": resident.id,
+                            "tick": tick,
+                            "action": proposal.action,
+                            "observed_through": context.observed_through,
+                            "world_version": context.world_version,
+                            "current_version": current.world_version,
+                            "allowed": list(allowed),
+                        }
+                        try:
+                            action = ActionValidator().validate(
+                                proposal, context, allowed, current
+                            )
+                            resident.action = ENGINE.get(action, resident.action)
+                            reason = proposal.reason
+                            verdict["status"] = "accepted"
+                        except ValueError as error:
+                            verdict.update(status="fallback", error=str(error))
+                        if on_validation:
+                            on_validation(verdict)
                     if on_decision:
                         on_decision(resident.id, reason)
                     resident.beliefs["intention_precaution"] = (

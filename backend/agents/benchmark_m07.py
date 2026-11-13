@@ -1,0 +1,79 @@
+"""Mesure la baseline à règles et, si configuré, le service OpenJEV réel."""
+
+import argparse
+import asyncio
+import json
+from dataclasses import asdict
+from pathlib import Path
+from time import perf_counter
+
+from .decisions import Action, Context, Rules, current_actions, resolve
+from .openjev_adapter import OpenJEV
+
+
+async def benchmark(model):
+    cases = json.loads(Path("configs/scenarios/decisions_m07.json").read_bytes())
+    results = []
+    for case in cases:
+        profile = case["agent"].split("_")[0]
+        context = Context(
+            case["agent"],
+            88,
+            88,
+            88,
+            profile,
+            "domicile",
+            True,
+            True,
+            "isoler" if profile == "parent" else "maintenir",
+            (case["stimulus"], "Bulletin du dispensaire disponible"),
+            (
+                "Un bulletin officiel est arrivé à 81 h.",
+                "La boutique doit couvrir ses charges."
+                if profile == "commercant"
+                else "Le parent peut rester chez lui.",
+            ),
+        )
+        allowed = (
+            (Action.FOLLOW_ROUTINE, Action.REDUCE_CONTACTS)
+            if profile == "commercant"
+            else (Action.STAY_HOME, Action.REDUCE_CONTACTS)
+        )
+        providers = {"rules": Rules()}
+        if model:
+            providers["openjev"] = OpenJEV(model)
+        for name, provider in providers.items():
+            start = perf_counter()
+            proposal, status = await resolve(provider, context, allowed, context)
+            results.append(
+                {
+                    "provider": name,
+                    "expected": case["expected"],
+                    "context": asdict(context),
+                    "allowed": [a for a in allowed if a in current_actions(context)],
+                    "status": status,
+                    "selected": proposal.action,
+                    "evidence": proposal.evidence,
+                    "matches": status == "accepted"
+                    and proposal.action == case["expected"],
+                    "elapsed_ms": (perf_counter() - start) * 1000,
+                }
+            )
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--openjev-model", help="Identifiant exact du service local sur le port 8791"
+    )
+    args = parser.parse_args()
+    print(
+        json.dumps(
+            asyncio.run(benchmark(args.openjev_model)), ensure_ascii=True, indent=2
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

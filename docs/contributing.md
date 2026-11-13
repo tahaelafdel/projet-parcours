@@ -13,7 +13,7 @@ Le dépôt partage `main`. Créer une branche `mNN/sujet` à partir de `main` po
 | M04 | Godot et passerelle | Validé |
 | M05 | Mémoire et RAG | Validé |
 | M06 | Deux LLM locaux et dialogues | Validé |
-| M07 | OpenJEV et décisions hybrides | À faire |
+| M07 | OpenJEV et décisions hybrides | Validation livrée, benchmark OpenJEV en attente |
 | M08 | Ordonnancement sync et async | À faire |
 | M09 | Graphes et indicateurs | À faire |
 | M10 | Rejeu et résilience | À faire |

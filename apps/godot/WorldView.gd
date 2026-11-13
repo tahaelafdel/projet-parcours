@@ -3,6 +3,7 @@ extends Control
 signal picked(agent_id: String)
 
 const STATES := {"S": Color("68bdca"), "E": Color("e9b761"), "I": Color("f58273"), "R": Color("93c69e")}
+const ACTION_VISUALS := {"maintenir": "routine", "reduire": "reduced", "isoler": "home", "dispensaire": "care"}
 const PLACES := {"marche": "Marché", "ecole": "École", "atelier": "Atelier", "dispensaire": "Dispensaire", "puits": "Puits", "conseil_municipal": "Conseil"}
 var frame := {}
 var district := ""
@@ -56,6 +57,13 @@ func _draw() -> void:
 			var tint := Color("f58273") if pulse == "exposure" else (Color("cbb3e1") if pulse == "belief" else Color("81d4db"))
 			draw_arc(pos, 9, 0, TAU, 18, tint, 1.5, true)
 		draw_circle(pos, 4.5, STATES[agent.state])
+		match ACTION_VISUALS.get(agent.action, ""):
+			"reduced":
+				draw_line(pos + Vector2(-5, 7), pos + Vector2(5, 7), Color("e9b761"), 2)
+			"home":
+				draw_rect(Rect2(pos - Vector2(7, 7), Vector2(14, 14)), Color("93c69e"), false)
+			"care":
+				draw_line(pos + Vector2(-6, -7), pos + Vector2(6, -7), Color("e9eee9"), 2)
 	for pulse in frame.pulses:
 		if pulse.kind == "contact" and points.has(pulse.agent) and points.has(pulse.other):
 			draw_dashed_line(points[pulse.agent], points[pulse.other], Color("ffc089"), 1.4, 3.0)
