@@ -1,0 +1,13 @@
+small:
+  model: gemma3:1b
+  port: 18891
+  sha256: 2f8c3d137f2496dcb4019e17a50f2974b89c1be1a742db3c80cc86f91cafeeef
+large:
+  model: gemma3:4b
+  port: 18892
+  sha256: f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1
+runner_version: b1-ac4cdde
+quantization: Q4_K_M
+context: 1280
+generation_threads: 6
+batch_threads: 8

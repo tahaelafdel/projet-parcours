@@ -1,0 +1,10 @@
+commercant_quartier_bas_01:
+  size: small
+  role: Exploitant d'une petite boutique, expérimenté dans les décisions courantes.
+  priorities: Garder ouvert pour payer les charges. Aucune aide confirmée. Éviter l'isolement sans aide. Parler en termes de boutique et de charges.
+  allowed: [maintenir, reduire]
+parent_quartier_haut_01:
+  size: large
+  role: Référent expérimenté du réseau de parents, chargé de recouper les annonces.
+  priorities: Protéger les proches. Peut rester chez lui aujourd'hui. Confiance élevée envers le dispensaire. Privilégier l'isolement si un bulletin crédible est reçu.
+  allowed: [reduire, isoler]

@@ -250,19 +250,19 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Réaliser benchmark matériel : mémoire RAM/VRAM, vitesse de génération, taille de contexte, latence à froid/à chaud.
-- [ ] Installer et épingler au moins **deux modèles génératifs locaux**, p. ex. **Qwen3 1.7B et Qwen3 4B** si compatibles avec le matériel (sinon deux modèles locaux de tailles différentes, documentés).
-- [ ] Utiliser Ollama ou un moteur local équivalent ; enregistrer identifiants exacts, tags, paramètres, versions et empreintes si accessibles.
-- [ ] Définir `LLMProvider` asynchrone (prompt, contexte, timeout, génération, tokens, latence, erreurs).
-- [ ] Établir profils d'agents : intentions, contraintes économiques, relation au dispensaire, expérience, connaissances et priorités.
-- [ ] Affecter les tailles **selon le rôle/l'expérience**, sans déduire la « capacité cognitive » d'une catégorie sociale.
-- [ ] Implémenter pipeline : percevoir → retrouver via RAG → interpréter → choisir une intention → produire un échange → mémoriser.
-- [ ] Ne déclencher les appels qu'en cas d'**événement décisionnel pertinent** (nouvelle rumeur, conflit de sources, crise familiale, fermeture de commerce, etc.).
-- [ ] Configurer cache de réponses **uniquement dans des contextes strictement identiques** et tracer les hits ; ne pas simuler une décision inédite avec un cache hors contexte.
-- [ ] Tester deux profils soumis au même message : explications et décisions différentes, cohérentes avec leur mémoire.
-- [ ] Tester qu'un dialogue modifie effectivement l'état de croyance ou la décision d'au moins un récepteur.
-- [ ] Ajouter budget maximal d'appels et de tokens par run ; surveiller le coût local mesuré.
-- [ ] Ajouter logs des sorties de rôle, incohérences, réponses inexploitables et timeouts.
+- [x] Réaliser benchmark matériel : mémoire RAM/VRAM, vitesse de génération, taille de contexte, latence à froid/à chaud.
+- [x] Installer et épingler au moins **deux modèles génératifs locaux**, p. ex. **Qwen3 1.7B et Qwen3 4B** si compatibles avec le matériel (sinon deux modèles locaux de tailles différentes, documentés).
+- [x] Utiliser Ollama ou un moteur local équivalent ; enregistrer identifiants exacts, tags, paramètres, versions et empreintes si accessibles.
+- [x] Définir `LLMProvider` asynchrone (prompt, contexte, timeout, génération, tokens, latence, erreurs).
+- [x] Établir profils d'agents : intentions, contraintes économiques, relation au dispensaire, expérience, connaissances et priorités.
+- [x] Affecter les tailles **selon le rôle/l'expérience**, sans déduire la « capacité cognitive » d'une catégorie sociale.
+- [x] Implémenter pipeline : percevoir → retrouver via RAG → interpréter → choisir une intention → produire un échange → mémoriser.
+- [x] Ne déclencher les appels qu'en cas d'**événement décisionnel pertinent** (nouvelle rumeur, conflit de sources, crise familiale, fermeture de commerce, etc.).
+- [x] Configurer cache de réponses **uniquement dans des contextes strictement identiques** et tracer les hits ; ne pas simuler une décision inédite avec un cache hors contexte.
+- [x] Tester deux profils soumis au même message : explications et décisions différentes, cohérentes avec leur mémoire.
+- [x] Tester qu'un dialogue modifie effectivement l'état de croyance ou la décision d'au moins un récepteur.
+- [x] Ajouter budget maximal d'appels et de tokens par run ; surveiller le coût local mesuré.
+- [x] Ajouter logs des sorties de rôle, incohérences, réponses inexploitables et timeouts.
 
 **Livrables :** `backend/agents/providers/`, profils, deux modèles locaux opérationnels, tests et benchmark.  
 **Critère de passage :** démonstration instrumentée où les deux tailles de LLM ont réellement été appelées et où un échange modifie une croyance ou une intention. Une panne du modèle ne bloque pas le monde.

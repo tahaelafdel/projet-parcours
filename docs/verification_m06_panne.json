@@ -1,0 +1,71 @@
+{
+  "tick": 88,
+  "next_tick": 89,
+  "common_message": "Le dispensaire évoque les contacts rapprochés. Que comptes-tu faire aujourd’hui ?",
+  "answers": {
+    "commercant_quartier_bas_01": [
+      "maintenir",
+      "Aucun critère de changement de routine n’est rempli.",
+      ""
+    ],
+    "parent_quartier_haut_01": [
+      "isoler",
+      "Contacts rapprochés retenus et profil ou aide favorable à l’isolement.",
+      ""
+    ]
+  },
+  "delivered": null,
+  "reply": [
+    "maintenir",
+    "Aucun critère de changement de routine n’est rempli.",
+    ""
+  ],
+  "applied": {
+    "parent_quartier_haut_01": "isoler",
+    "commercant_quartier_bas_01": "maintenir"
+  },
+  "before": {
+    "cause_presumee": "puits",
+    "gravite_percue": "moderee",
+    "geste_preconise": "reduire",
+    "intention_precaution": "maintenir",
+    "aide": "non"
+  },
+  "after": {
+    "cause_presumee": "puits",
+    "gravite_percue": "moderee",
+    "geste_preconise": "reduire",
+    "intention_precaution": "maintenir",
+    "aide": "non"
+  },
+  "calls": 2,
+  "tokens_accounted": 2304,
+  "max_calls": 3,
+  "max_tokens": 3456,
+  "trace": [
+    {
+      "agent": "commercant_quartier_bas_01",
+      "model": "gemma3:1b",
+      "tick": 88,
+      "sources": [
+        "reception:81:commercant_quartier_bas_01:bulletin_dispensaire",
+        "corpus:bulletin"
+      ],
+      "cache_hit": false,
+      "status": "fallback",
+      "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+    },
+    {
+      "agent": "parent_quartier_haut_01",
+      "model": "gemma3:4b",
+      "tick": 88,
+      "sources": [
+        "reception:81:parent_quartier_haut_01:bulletin_dispensaire",
+        "corpus:bulletin"
+      ],
+      "cache_hit": false,
+      "status": "fallback",
+      "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+    }
+  ]
+}

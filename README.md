@@ -49,6 +49,10 @@ Lancer `python -B -m backend.api` dans l'environnement du projet puis `godot --p
 
 L'inspecteur affiche les réceptions et synthèses datées. Le serveur garde ces données dans `results/memory.sqlite3`. [Fonctionnement et évaluation de la mémoire](docs/memoire_m05.md).
 
+## Deux modèles locaux M06
+
+Le pilote en console déclenche un échange entre deux habitants équipés de Gemma 3 1B et 4B. [Commande, paramètres et limites du pilote](docs/modeles_m06.md).
+
 ## Bilan M00
 
 **13 novembre 2026 — M00 : 14 tâches validées sur 14.** Les six hypothèses ont chacune une variation indépendante, une mesure, un témoin et une règle de comparaison. Un exemple et un contre-exemple d'émergence sont vérifiés sur des données artificielles. Le budget de temps initial est désormais fondé sur un pilote local avec deux tailles de Gemma 3.

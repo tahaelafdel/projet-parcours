@@ -278,6 +278,7 @@ class Baseline:
         self,
         on_decision: Callable[[str, str], None] | None = None,
         recall: Callable[[Resident], tuple[str, str] | None] | None = None,
+        overrides: dict[str, tuple[str, str]] | None = None,
     ) -> Iterator[Event]:
         tick = self.clock.tick
         day, minute = divmod(tick * self.clock.tick_minutes, 1440)
@@ -292,6 +293,8 @@ class Baseline:
                         recalled = recall(resident)
                         if recalled:
                             resident.action, reason = recalled
+                    if overrides and resident.id in overrides:
+                        resident.action, reason = overrides[resident.id]
                     if on_decision:
                         on_decision(resident.id, reason)
                     resident.beliefs["intention_precaution"] = (

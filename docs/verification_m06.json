@@ -1,0 +1,91 @@
+{
+  "tick": 88,
+  "next_tick": 89,
+  "common_message": "Le dispensaire évoque les contacts rapprochés. Que comptes-tu faire aujourd’hui ?",
+  "answers": {
+    "commercant_quartier_bas_01": [
+      "maintenir",
+      "Je dois vérifier les comptes de la boutique.",
+      "Bonsoir. Que puis-je faire pour vous ?"
+    ],
+    "parent_quartier_haut_01": [
+      "isoler",
+      "Le bulletin du dispensaire, même s'il est fictif, mentionne des contacts rapprochés. Il est préférable de prendre des précautions pour protéger ma famille, surtout avec la confiance que j'ai en leur évaluation.",
+      "Je vais rester à la maison aujourd'hui, juste au cas où. On ne sait jamais, mieux vaut prévenir que guérir."
+    ]
+  },
+  "delivered": "dialogue:parent_quartier_haut_01:commercant_quartier_bas_01",
+  "reply": [
+    "reduire",
+    "Les charges sont importantes, il faut faire des économies.",
+    "Alors, tu vois ? On peut faire un petit coup pour que tout soit tranquille."
+  ],
+  "applied": {
+    "parent_quartier_haut_01": "isoler",
+    "commercant_quartier_bas_01": "reduire"
+  },
+  "before": {
+    "cause_presumee": "puits",
+    "gravite_percue": "moderee",
+    "geste_preconise": "reduire",
+    "intention_precaution": "maintenir",
+    "aide": "non"
+  },
+  "after": {
+    "cause_presumee": "puits",
+    "gravite_percue": "moderee",
+    "geste_preconise": "reduire",
+    "intention_precaution": "reduire",
+    "aide": "non"
+  },
+  "calls": 3,
+  "tokens_accounted": 1869,
+  "max_calls": 3,
+  "max_tokens": 3456,
+  "trace": [
+    {
+      "agent": "commercant_quartier_bas_01",
+      "model": "gemma3:1b",
+      "tick": 88,
+      "sources": [
+        "reception:81:commercant_quartier_bas_01:bulletin_dispensaire",
+        "corpus:bulletin"
+      ],
+      "cache_hit": false,
+      "input_tokens": 610,
+      "output_tokens": 38,
+      "latency_ms": 4229.046800001015,
+      "raw": "{\"action\": \"maintenir\", \"reason\": \"Je dois vérifier les comptes de la boutique.\", \"dialogue\": \"Bonsoir. Que puis-je faire pour vous ?\" }",
+      "status": "ok"
+    },
+    {
+      "agent": "parent_quartier_haut_01",
+      "model": "gemma3:4b",
+      "tick": 88,
+      "sources": [
+        "reception:81:parent_quartier_haut_01:bulletin_dispensaire",
+        "corpus:bulletin"
+      ],
+      "cache_hit": false,
+      "input_tokens": 607,
+      "output_tokens": 90,
+      "latency_ms": 15335.504700000456,
+      "raw": "{\"action\": \"isoler\", \"reason\": \"Le bulletin du dispensaire, même s'il est fictif, mentionne des contacts rapprochés. Il est préférable de prendre des précautions pour protéger ma famille, surtout avec la confiance que j'ai en leur évaluation.\", \"dialogue\": \"Je vais rester à la maison aujourd'hui, juste au cas où. On ne sait jamais, mieux vaut prévenir que guérir.\"}",
+      "status": "ok"
+    },
+    {
+      "agent": "commercant_quartier_bas_01",
+      "model": "gemma3:1b",
+      "tick": 88,
+      "sources": [
+        "corpus:bulletin"
+      ],
+      "cache_hit": false,
+      "input_tokens": 477,
+      "output_tokens": 47,
+      "latency_ms": 3913.1257999997615,
+      "raw": "{\"action\": \"reduire\", \"reason\": \"Les charges sont importantes, il faut faire des économies.\", \"dialogue\": \"Alors, tu vois ? On peut faire un petit coup pour que tout soit tranquille.\"}",
+      "status": "ok"
+    }
+  ]
+}
