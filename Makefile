@@ -19,7 +19,7 @@ dev:
 	docker compose up -d --wait kafka
 
 run:
-	$(VENV_PYTHON) -B -m backend smoke --config configs/runs/smoke.yaml
+	$(VENV_PYTHON) -B -m backend baseline
 
 replay:
 	$(VENV_PYTHON) -B -m backend replay

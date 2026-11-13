@@ -2,10 +2,10 @@
 
 ## Démarrage M01
 
-Prérequis pour le test de démarrage : Git et Python 3.11 ou 3.12. Le fichier `Fievre_Grise_M01.bundle` contient le dépôt local à cloner.
+Le test de démarrage requiert Git et Python 3.11 ou 3.12. Le fichier `Fievre_Grise_M01_M02.bundle` contient le dépôt local à cloner.
 
 ```powershell
-git clone -b main <chemin-du-bundle> fievre-grise
+git clone -b main "C:\chemin\Fievre_Grise_M01_M02.bundle" fievre-grise
 cd fievre-grise
 python -m venv .venv
 $py = '.\.venv\Scripts\python.exe'
@@ -16,7 +16,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -B -m backend smoke --config configs/runs/smoke.yaml
 ```
 
-Sous Linux/macOS, utiliser `.venv/bin/python` ou `make setup`, `make test` et `make run`. Le test de démarrage charge et valide Corvale, avance l'horloge d'un pas et émet un objet JSON avec `status: ok`, `tick: 1`, `active_agents: 0` et `llm_calls: 0`. `make replay` et `make experiments` indiquent les jalons M10 et M12.
+Sous Linux/macOS, utiliser `.venv/bin/python` ou `make setup` et `make test`. Le test de démarrage charge et valide Corvale, avance l'horloge d'un pas et émet un objet JSON avec `status: ok`, `tick: 1`, `active_agents: 0` et `llm_calls: 0`. `make replay` et `make experiments` indiquent les jalons M10 et M12.
 
 Le projet Godot cible **4.4.1 stable** (`apps/godot/.godot-version`). Avec le binaire officiel sur le PATH, `godot --headless --path apps/godot --quit-after 120 -- --smoke` ouvre la scène et affiche `FIEVRE_GRISE_GODOT_OK`. [Version Godot](https://godotengine.org/download/archive/4.4.1-stable/).
 
@@ -25,6 +25,17 @@ Pour le développement Kafka, démarrer Docker Desktop, puis lancer `make dev` o
 Pour l'inférence locale, les noms `gemma3:1b` et `gemma3:4b`, l'adresse et le stockage sont définis dans `configs/models/ollama.yaml`. Copier les valeurs souhaitées de `.env.example` dans l'environnement du terminal. Définir `OLLAMA_MODELS` avant de démarrer Ollama. Avec un dossier de stockage neuf, extraire les deux archives fournies dans ce dossier pour retrouver leurs répertoires `blobs` et `manifests`, puis lancer `ollama serve`. Dans un deuxième terminal, `python -m backend models` avec l'environnement Python du projet vérifie les deux noms et les tailles annoncées par le serveur. [Configuration d'Ollama sous Windows](https://docs.ollama.com/windows) · [Inventaire des modèles](https://docs.ollama.com/api/tags).
 
 Les mesures sur les Gemma 3 locaux sont documentées dans [le relevé matériel](docs/mesures_m00/README.md). Le [suivi des tickets](docs/contributing.md) décrit les branches et conventions de contribution.
+
+## Baseline M02
+
+Depuis la racine et avec l'environnement Python ci-dessus, lancer la baseline à règles dans un nouveau dossier de sortie. `make run` lance la configuration SEIR par défaut.
+
+```powershell
+& $py -B -m backend baseline --population 60 --resident ouvrier_quartier_haut_01 --output results/seir-60
+& $py -B -m backend baseline --population 60 --model sir_constant --output results/sir-60
+```
+
+Chaque commande écrit `courbe.csv`, `trajectoire.csv`, `evenements.jsonl` et `resume.json`. `--config` permet de choisir un autre fichier YAML avec sa propre graine. La simulation à règles est autonome et utilise une horloge simulée d'une heure par pas. Les mesures de qualification et les limites de la baseline figurent dans [le rapport M01–M02](docs/verification_m01_m02.md).
 
 ## Bilan M00
 

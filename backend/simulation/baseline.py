@@ -1,0 +1,305 @@
+"""Baseline déterministe de Corvale avec événements en temps simulé."""
+
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from dataclasses import dataclass
+from hashlib import sha256
+from itertools import combinations
+from math import exp
+from random import Random
+from typing import Literal
+
+from .world import Contact, DiseaseState as State, Resident, Scenario, build_world
+
+EventKind = Literal[
+    "movement", "contact", "exposure", "health", "message", "belief", "decision"
+]
+
+
+@dataclass
+class SimulationClock:
+    tick_minutes: int
+    tick: int = 0
+
+    def advance(self) -> None:
+        self.tick += 1
+
+
+@dataclass(frozen=True)
+class Event:
+    tick: int
+    kind: EventKind
+    agent_id: str | None
+    payload: dict[str, object]
+
+
+def decision(resident: Resident) -> str:
+    if (
+        resident.severe
+        and resident.state == State.INFECTIOUS
+        and resident.routine != "dispensaire"
+    ):
+        return "dispensaire"
+    if resident.beliefs["cause_presumee"] == "contact_rapproche":
+        if (
+            resident.profile in ("parent", "vulnerable")
+            or resident.beliefs.get("aide") == "oui"
+        ):
+            return "isoler"
+        if resident.profile != "commercant" or resident.trust >= 0.60:
+            return "reduire"
+    return "maintenir"
+
+
+class Baseline:
+    def __init__(self, scenario: Scenario):
+        self.scenario = scenario
+        self.data = scenario.run.scenario
+        self.world = build_world(scenario)
+        self.clock = SimulationClock(self.data["clock"]["tick_minutes"])
+        if self.clock.tick_minutes != 60:
+            raise ValueError("La baseline de Corvale exige des pas horaires")
+        self.disease = self.data["disease"]
+        self.sir = scenario.run.epidemic_model == "sir_constant"
+        initial = self.disease["initial_infectious"]
+        if (
+            len(set(initial)) != len(initial)
+            or not set(initial) <= self.world.residents.keys()
+        ):
+            raise ValueError(
+                "Les cas initiaux doivent désigner des habitants distincts de cette population"
+            )
+        for resident_id in initial:
+            resident = self.world.residents[resident_id]
+            resident.state = State.INFECTIOUS
+            resident.severe = (
+                self.draw("maladie", 0, resident_id, "gravite")
+                < self.disease["p_severe_per_infection"]
+            )
+
+    def draw(self, stream: str, tick: int, subject: str, kind: str) -> float:
+        seed = self.scenario.run.seed
+        prefix = sha256(f"m00:v1:{seed}:{stream}".encode()).digest()[:8]
+        key = sha256(prefix + f":{tick}:{subject}:{kind}".encode()).digest()[:8]
+        return Random(int.from_bytes(key, "big")).random()
+
+    def communications(self, day: int, minute: int) -> Iterator[Event]:
+        tick = self.clock.tick
+        for entry in self.data["events"]:
+            if (entry["day"], entry["hour"] * 60) != (day, minute):
+                continue
+            audience = entry["audience"]
+            recipients = sorted(
+                r.id
+                for r in self.world.residents.values()
+                if audience in ("ville", r.profile)
+            )
+            if entry["id"] == "rumeur_puits":
+                recipients = sorted(
+                    set(recipients).union(*(self.world.social[r] for r in recipients))
+                )
+            for resident_id in recipients:
+                resident = self.world.residents[resident_id]
+                yield Event(
+                    tick,
+                    "message",
+                    resident_id,
+                    {
+                        "source": entry["id"],
+                        "claim": entry.get("claim"),
+                        "aid": entry.get("aid"),
+                    },
+                )
+                updates = {}
+                if "aid" in entry:
+                    updates["aide"] = "oui" if entry["aid"] else "non"
+                if (
+                    entry.get("claim") == "puits"
+                    and resident.trust < 0.60
+                    and resident.profile != "sceptique"
+                ):
+                    updates.update(
+                        cause_presumee="puits",
+                        gravite_percue="moderee",
+                        geste_preconise="reduire",
+                    )
+                if (
+                    entry.get("claim") == "contact_rapproche"
+                    and resident.trust >= 0.50
+                    and resident.profile != "sceptique"
+                ):
+                    updates.update(
+                        cause_presumee="contact_rapproche",
+                        gravite_percue="moderee",
+                        geste_preconise="reduire",
+                    )
+                changes = {
+                    k: v for k, v in updates.items() if resident.beliefs.get(k) != v
+                }
+                if changes:
+                    resident.beliefs.update(changes)
+                    yield Event(
+                        tick,
+                        "belief",
+                        resident_id,
+                        {
+                            "source": entry["id"],
+                            "changes": changes,
+                            "trust": resident.trust,
+                            "cause_accurate": resident.beliefs["cause_presumee"]
+                            == self.data["beliefs"]["cause_truth"],
+                        },
+                    )
+
+    def destination(self, resident: Resident, minute: int) -> str:
+        if self.sir:
+            return resident.home
+        if resident.action == "isoler":
+            return resident.home
+        if resident.action == "dispensaire":
+            return "dispensaire" if 8 * 60 <= minute < 16 * 60 else resident.home
+        if resident.action == "reduire" and (
+            minute >= 12 * 60 or resident.profile == "parent"
+        ):
+            return resident.home
+        if resident.routine == "ecole":
+            return "ecole" if minute // 60 in (8, 15) else resident.home
+        if resident.routine == "quartier":
+            return (
+                f"carrefour_{resident.district.rsplit('_', 1)[-1]}"
+                if 9 * 60 <= minute < 11 * 60
+                else resident.home
+            )
+        hours = self.data["places"].get(resident.routine, {}).get("open_hours")
+        return (
+            resident.routine
+            if hours and hours[0] * 60 <= minute < hours[1] * 60
+            else resident.home
+        )
+
+    def interactions(self) -> Iterator[Event]:
+        tick = self.clock.tick
+        start_states = {r.id: r.state for r in self.world.residents.values()}
+        contacts: dict[str, list[Contact]] = defaultdict(list)
+        if not self.sir:
+            groups: dict[str, list[str]] = defaultdict(list)
+            for resident in self.world.residents.values():
+                groups[resident.location].append(resident.id)
+            for location, group in sorted(groups.items()):
+                for a, b in combinations(sorted(group), 2):
+                    contact = Contact(a, b, location, self.clock.tick_minutes)
+                    yield Event(
+                        tick,
+                        "contact",
+                        a,
+                        {
+                            "with": b,
+                            "location": location,
+                            "duration_minutes": contact.duration_minutes,
+                            "intensity": contact.intensity,
+                        },
+                    )
+                    if (
+                        start_states[a] == State.SUSCEPTIBLE
+                        and start_states[b] == State.INFECTIOUS
+                    ):
+                        contacts[a].append(contact)
+                    elif (
+                        start_states[b] == State.SUSCEPTIBLE
+                        and start_states[a] == State.INFECTIOUS
+                    ):
+                        contacts[b].append(contact)
+        prevalence = sum(
+            state == State.INFECTIOUS for state in start_states.values()
+        ) / len(start_states)
+        p = self.disease["p_per_infectious_contact_tick"]
+        for resident in self.world.residents.values():
+            original = start_states[resident.id]
+            next_state = original
+            elapsed = tick - resident.since
+            if original == State.SUSCEPTIBLE:
+                if self.sir:
+                    chance = 1 - exp(
+                        -p * self.disease["sir_contacts_per_resident_tick"] * prevalence
+                    )
+                else:
+                    dose = sum(
+                        c.duration_minutes / self.clock.tick_minutes * c.intensity
+                        for c in contacts[resident.id]
+                    )
+                    chance = 1 - (1 - p) ** dose
+                if (
+                    chance > 0
+                    and self.draw("maladie", tick, resident.id, "exposition") < chance
+                ):
+                    next_state = State.INFECTIOUS if self.sir else State.EXPOSED
+                    resident.severe = (
+                        self.draw("maladie", tick, resident.id, "gravite")
+                        < self.disease["p_severe_per_infection"]
+                    )
+                    yield Event(
+                        tick,
+                        "exposure",
+                        resident.id,
+                        {
+                            "model": self.scenario.run.epidemic_model,
+                            "infectious_contacts": len(contacts[resident.id]),
+                        },
+                    )
+            elif (
+                original == State.EXPOSED
+                and elapsed >= self.disease["incubation_ticks"]
+            ):
+                next_state = State.INFECTIOUS
+            elif (
+                original == State.INFECTIOUS
+                and elapsed >= self.disease["infectious_ticks"]
+            ):
+                next_state = State.RECOVERED
+            if next_state != original:
+                resident.state, resident.since = next_state, tick
+                yield Event(
+                    tick,
+                    "health",
+                    resident.id,
+                    {"from": original, "to": next_state, "severe": resident.severe},
+                )
+
+    def step(self) -> Iterator[Event]:
+        tick = self.clock.tick
+        day, minute = divmod(tick * self.clock.tick_minutes, 1440)
+        if not self.sir:
+            yield from self.communications(day + 1, minute)
+            for resident in self.world.residents.values():
+                if minute in {
+                    hour * 60 for hour in self.data["clock"]["decision_hours"]
+                }:
+                    resident.action = decision(resident)
+                    resident.beliefs["intention_precaution"] = (
+                        resident.action
+                        if resident.action != "dispensaire"
+                        else "reduire"
+                    )
+                    yield Event(
+                        tick, "decision", resident.id, {"action": resident.action}
+                    )
+                target = self.destination(resident, minute)
+                if target != resident.location:
+                    route = self.world.route(resident.location, target)
+                    resident.location = target
+                    yield Event(
+                        tick,
+                        "movement",
+                        resident.id,
+                        {"route": route, "destination": target},
+                    )
+        self.clock.advance()
+        # Les transitions sont datées à la fin du pas, à partir des états avant transition.
+        yield from self.interactions()
+
+    def curve_point(self) -> dict[str, int]:
+        counts = Counter(r.state for r in self.world.residents.values())
+        return {
+            "tick": self.clock.tick,
+            **{state.value: counts[state] for state in State},
+        }

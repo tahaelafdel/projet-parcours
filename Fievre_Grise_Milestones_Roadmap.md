@@ -130,16 +130,16 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Créer un dépôt Git avec branches, conventions de commits et suivi d'issues (`M00`–`M14`).
-- [ ] Initialiser Python 3.11+ avec dépendances verrouillées (`uv.lock` ou équivalent).
-- [ ] Initialiser le projet Godot 4, version épinglée et scène `Main.tscn`.
-- [ ] Mettre en place `docker compose` pour Kafka et services nécessaires. Godot peut rester une application native.
-- [ ] Prévoir Ollama et **2 modèles locaux distincts**, configurés via noms et chemins, sans hardcode dans le code.
-- [ ] Écrire les commandes reproductibles : `make setup`, `make test`, `make dev`, `make run`, `make replay`, `make experiments` (cibles à implémenter progressivement).
-- [ ] Ajouter formatage, lint, tests unitaires, types Python, et CI légère.
-- [ ] Isoler tous les accès externes par interfaces : `LLMProvider`, `DecisionProvider`, `MemoryRepository`, `EventBus`, `Clock`.
-- [ ] Définir une configuration YAML validée (population, rôles, modèles, seed, mode, scénario, paramètres épidémiologiques).
-- [ ] Documenter matériel testé, mémoire disponible, CPU/GPU et limites d'inférence.
+- [x] Créer un dépôt Git avec branches, conventions de commits et suivi d'issues (`M00`–`M14`).
+- [x] Initialiser Python 3.11+ avec dépendances verrouillées (`uv.lock` ou équivalent).
+- [x] Initialiser le projet Godot 4, version épinglée et scène `Main.tscn`.
+- [x] Mettre en place `docker compose` pour Kafka et services nécessaires. Godot peut rester une application native.
+- [x] Prévoir Ollama et **2 modèles locaux distincts**, configurés via noms et chemins, sans hardcode dans le code.
+- [x] Écrire les commandes reproductibles : `make setup`, `make test`, `make dev`, `make run`, `make replay`, `make experiments` (cibles à implémenter progressivement).
+- [x] Ajouter formatage, lint, tests unitaires, types Python, et CI légère.
+- [x] Isoler tous les accès externes par interfaces : `LLMProvider`, `DecisionProvider`, `MemoryRepository`, `EventBus`, `Clock`.
+- [x] Définir une configuration YAML validée (population, rôles, modèles, seed, mode, scénario, paramètres épidémiologiques).
+- [x] Documenter matériel testé, mémoire disponible, CPU/GPU et limites d'inférence.
 
 **Livrables :** dépôt initial, `compose.yaml`, `.env.example`, configs versionnées, tests CI.  
 **Critère de passage :** un membre clone le dépôt et exécute les tests puis une simulation « vide » en suivant uniquement le README.
@@ -152,18 +152,18 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Définir un format de carte indépendant de Godot : identifiants stables des lieux, graphe de déplacement, positions.
-- [ ] Construire Corvale et les routines (travail, école, domicile, marché, dispensaire) par agent.
-- [ ] Implémenter les classes `WorldState`, `Resident`, `Location`, `Contact`, `DiseaseState`, `Scenario`.
-- [ ] Ajouter transitions S→E→I→R pour le modèle SEIR et un SIR simple en baseline.
-- [ ] Calculer les transmissions à partir des **contacts simulés** (durée/intensité/paramètres) avec générateur pseudo-aléatoire contrôlé.
-- [ ] Prévoir politiques de comportement à règles : continuer son activité, réduire les contacts, rester à domicile, se rendre au dispensaire.
-- [ ] Faire évoluer les croyances à règles en réponse aux annonces ou rumeurs ; garder l'exactitude et la confiance distinctes.
-- [ ] Ajouter un `SimulationClock` indépendant du temps de rendu Godot.
-- [ ] Ajouter événements typés pour déplacements, contacts, exposition, changement d'état de santé, message, croyance et décision.
-- [ ] Ajouter tests des invariants : population conservée ; états sanitaires exclusifs ; absence de contagion sans contact ; propagation compatible avec les paramètres.
-- [ ] Vérifier qu'un même seed et une même configuration produisent les mêmes événements en mode déterministe.
-- [ ] Tester 20, 60 et 100 habitants **sans** IA pour jauger la charge (tailles indicatives).
+- [x] Définir un format de carte indépendant de Godot : identifiants stables des lieux, graphe de déplacement, positions.
+- [x] Construire Corvale et les routines (travail, école, domicile, marché, dispensaire) par agent.
+- [x] Implémenter les classes `WorldState`, `Resident`, `Location`, `Contact`, `DiseaseState`, `Scenario`.
+- [x] Ajouter transitions S→E→I→R pour le modèle SEIR et un SIR simple en baseline.
+- [x] Calculer les transmissions à partir des **contacts simulés** (durée/intensité/paramètres) avec générateur pseudo-aléatoire contrôlé.
+- [x] Prévoir politiques de comportement à règles : continuer son activité, réduire les contacts, rester à domicile, se rendre au dispensaire.
+- [x] Faire évoluer les croyances à règles en réponse aux annonces ou rumeurs ; garder l'exactitude et la confiance distinctes.
+- [x] Ajouter un `SimulationClock` indépendant du temps de rendu Godot.
+- [x] Ajouter événements typés pour déplacements, contacts, exposition, changement d'état de santé, message, croyance et décision.
+- [x] Ajouter tests des invariants : population conservée ; états sanitaires exclusifs ; absence de contagion sans contact ; propagation compatible avec les paramètres.
+- [x] Vérifier qu'un même seed et une même configuration produisent les mêmes événements en mode déterministe.
+- [x] Tester 20, 60 et 100 habitants **sans** IA pour jauger la charge (tailles indicatives).
 
 **Livrables :** `simulation/`, baseline fonctionnelle, tests des transitions et seeds.  
 **Critère de passage :** une courbe épidémique et une trajectoire d'habitant sont produites sans API, sans moteur graphique et sans intervention manuelle.

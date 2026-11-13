@@ -1,0 +1,10 @@
+population: 60
+roles:
+  rule: 60
+  small: 0
+  large: 0
+seed: 4207
+mode: sync
+scenario: ../scenarios/corvale.yaml
+models: ../models/ollama.yaml
+epidemic_model: seir_spatial

@@ -10,11 +10,14 @@ from urllib.parse import urlsplit
 import yaml
 
 
+def object_mapping(name: str | Path, value: object) -> dict[str, Any]:
+    if not isinstance(value, dict) or any(not isinstance(key, str) for key in value):
+        raise ValueError(f"{name}: un objet YAML à clés textuelles est attendu")
+    return value
+
+
 def mapping(path: Path) -> dict[str, Any]:
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"{path}: un objet YAML est attendu")
-    return data
+    return object_mapping(path, yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
 def integer(name: str, value: object, minimum: int) -> int:
@@ -65,12 +68,12 @@ def load_run(path: Path) -> Run:
     if scenario.get("fictional") is not True:
         raise ValueError("scenario: monde fictif attendu")
     string("scenario.id", scenario.get("id"))
-    clock = scenario.get("clock", {})
+    clock = object_mapping("scenario.clock", scenario.get("clock"))
     integer("days", clock.get("days"), 1)
     tick_minutes = integer("tick_minutes", clock.get("tick_minutes"), 1)
     if 1440 % tick_minutes:
         raise ValueError("tick_minutes: doit diviser une journée")
-    disease = scenario.get("disease", {})
+    disease = object_mapping("scenario.disease", scenario.get("disease"))
     epidemic = string("epidemic_model", data.get("epidemic_model"))
     if epidemic not in ("seir_spatial", "sir_constant") or epidemic not in (
         disease.get("reference_model"),
@@ -87,7 +90,7 @@ def load_run(path: Path) -> Run:
         value = disease.get(key)
         if (
             type(value) not in (int, float)
-            or not isfinite(value)
+            or (isinstance(value, float) and not isfinite(value))
             or value < 0
             or (key.startswith("p_") and value > 1)
         ):

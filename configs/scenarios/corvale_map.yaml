@@ -1,0 +1,17 @@
+locations:
+  carrefour_haut: [0, 3]
+  carrefour_bas: [0, -3]
+  marche: [-3, -3]
+  ecole: [-3, 3]
+  atelier: [3, 3]
+  dispensaire: [0, 5]
+  puits: [3, -3]
+  conseil_municipal: [2, 5]
+links:
+  - [carrefour_haut, carrefour_bas]
+  - [carrefour_bas, marche]
+  - [carrefour_bas, puits]
+  - [carrefour_haut, ecole]
+  - [carrefour_haut, atelier]
+  - [carrefour_haut, dispensaire]
+  - [carrefour_haut, conseil_municipal]

@@ -7,8 +7,8 @@ Le dépôt partage `main`. Créer une branche `mNN/sujet` à partir de `main` po
 | Ticket | Sujet | État |
 |---|---|---|
 | M00 | Cadrage, scénarios et observabilité | Validé |
-| M01 | Socle logiciel | En cours de vérification |
-| M02 | Corvale et baseline à règles | À faire |
+| M01 | Socle logiciel | Validé |
+| M02 | Corvale et baseline à règles | Validé |
 | M03 | Kafka, stockage et événements | À faire |
 | M04 | Godot et passerelle | À faire |
 | M05 | Mémoire et RAG | À faire |
