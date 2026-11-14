@@ -6,7 +6,7 @@ from kafka import KafkaConsumer, KafkaProducer
 from kafka.admin import KafkaAdminClient, NewTopic
 from kafka.errors import KafkaError, TopicAlreadyExistsError
 
-from .contract import DECISIONS, EVENTS, METRICS, TOPICS
+from .contract import DECISIONS, EVENTS, METRICS, TOPICS, utc
 from .store import Store
 
 
@@ -99,6 +99,7 @@ def consume(
     ) as consumer:
         while until is None or monotonic() < until:
             batches = consumer.poll(timeout_ms=250, max_records=300)
+            received_at = utc()
             for batch in batches.values():
                 for record in batch:
                     outcome = store.ingest(
@@ -107,6 +108,7 @@ def consume(
                         record.offset,
                         record.value,
                         record.key,
+                        received_at,
                     )
                     counts[outcome] += 1
             if batches:

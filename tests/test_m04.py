@@ -6,6 +6,10 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from backend.api.app import make_app
+from backend.events.store import Store, RunRecorder
+from backend.simulation.baseline import Baseline
+from backend.simulation.world import Scenario
+from backend.config import load_run
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +17,33 @@ CONFIG = ROOT / "configs/runs/baseline.yaml"
 
 
 class M04(unittest.TestCase):
+    def test_kpi_stream_reads_projected_metric(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            database = Path(tmp) / "projection.sqlite3"
+            sim = Baseline(
+                Scenario(load_run(CONFIG), ROOT / "configs/scenarios/corvale_map.yaml")
+            )
+            with Store(database) as store:
+                recorder = RunRecorder(store, sim)
+                recorder.save(sim, ())
+                (row,) = store.pending()
+                self.assertEqual(
+                    store.ingest(
+                        row["topic"],
+                        0,
+                        0,
+                        row["body"].encode(),
+                        recorder.run_id.encode(),
+                    ),
+                    "applied",
+                )
+            with TestClient(make_app(CONFIG, projection=database)) as client:
+                with client.websocket_connect(f"/kpi/{recorder.run_id}") as socket:
+                    row = socket.receive_json()
+                    self.assertEqual(row["event_id"], f"{recorder.run_id}:1")
+                    self.assertEqual(row["simulated_at"], 0)
+                    self.assertLessEqual(row["kafka_received_at"], row["projected_at"])
+
     def test_command_delta_reconnection_and_replay(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             recording = Path(tmp) / "corvale.jsonl"

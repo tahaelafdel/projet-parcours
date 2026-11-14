@@ -51,6 +51,11 @@ CREATE TABLE IF NOT EXISTS projection_counts (
     run_id TEXT NOT NULL, kind TEXT NOT NULL, total INTEGER NOT NULL,
     PRIMARY KEY(run_id, kind)
 );
+CREATE TABLE IF NOT EXISTS metric_timings (
+    event_id TEXT PRIMARY KEY REFERENCES inbox(event_id),
+    kafka_received_at TEXT NOT NULL,
+    projected_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS quarantine (
     event_id TEXT PRIMARY KEY, body TEXT NOT NULL
 );
@@ -164,6 +169,7 @@ class Store:
         offset: int,
         raw: bytes | None,
         key: bytes | None,
+        received_at: str | None = None,
     ) -> str:
         if raw is None:
             return self.reject(
@@ -199,6 +205,11 @@ class Store:
                     "INSERT INTO projection_counts VALUES (?,?,1) ON CONFLICT(run_id,kind) DO UPDATE SET total=total+1",
                     (event["run_id"], event["type"]),
                 )
+                if event["type"] == "metric":
+                    self.db.execute(
+                        "INSERT INTO metric_timings VALUES (?,?,?)",
+                        (event["event_id"], received_at or utc(), utc()),
+                    )
                 return "applied"
         except (UnicodeError, ValueError, ValidationError, RecursionError) as exc:
             reason = exc.message if isinstance(exc, ValidationError) else str(exc)

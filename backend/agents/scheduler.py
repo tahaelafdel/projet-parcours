@@ -22,9 +22,19 @@ class Scheduler:
             raise ValueError("Mode inconnu")
         self.mode = mode
         self.pending = {}
-        self.counters = Counter()
+        self.counters = Counter(
+            dict.fromkeys(
+                (
+                    "temporal_violation_detected",
+                    "stale_decision",
+                    "replan",
+                    "timeout",
+                    "discarded",
+                ),
+                0,
+            )
+        )
         self.journal = []
-        self.counters["replan"] = 0
 
     async def collect(self, requests, current):
         for request in requests:
@@ -87,4 +97,5 @@ class Scheduler:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        self.counters["discarded"] += len(tasks)
         self.pending.clear()

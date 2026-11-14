@@ -1,5 +1,7 @@
 import asyncio
-from contextlib import AsyncExitStack, asynccontextmanager, suppress
+import json
+import sqlite3
+from contextlib import AsyncExitStack, asynccontextmanager, closing, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -90,6 +92,7 @@ def make_app(
     replay: Path | None = None,
     memory_db: Path | None = None,
     local_models: bool = False,
+    projection: Path | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
@@ -131,6 +134,40 @@ def make_app(
                     await scheduler.close()
 
     app = FastAPI(title="FIÈVRE GRISE · Corvale", lifespan=lifespan)
+
+    @app.websocket("/kpi/{run_id}")
+    async def kpi(websocket: WebSocket, run_id: str):
+        if projection is None:
+            await websocket.close(code=1008)
+            return
+        await websocket.accept()
+        last = 0
+        try:
+            while True:
+                with closing(
+                    sqlite3.connect(
+                        projection.absolute().as_uri() + "?mode=ro", uri=True
+                    )
+                ) as db:
+                    rows = db.execute(
+                        """SELECT i.seq,i.body,t.kafka_received_at,t.projected_at
+                        FROM inbox i JOIN metric_timings t USING(event_id)
+                        WHERE i.run_id=? AND i.seq>? ORDER BY i.seq LIMIT 400""",
+                        (run_id, last),
+                    ).fetchall()
+                for last, body, received, projected in rows:
+                    await websocket.send_json(
+                        json.loads(body)
+                        | {"kafka_received_at": received, "projected_at": projected}
+                    )
+                try:
+                    message = await asyncio.wait_for(websocket.receive(), timeout=0.05)
+                except TimeoutError:
+                    continue
+                if message["type"] == "websocket.disconnect":
+                    return
+        except WebSocketDisconnect:
+            pass
 
     @app.get("/causality")
     async def causality():

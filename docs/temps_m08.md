@@ -20,4 +20,19 @@ Le journal distingue l’instant simulé de création, la dernière observation 
 
 La passerelle utilisée par Godot peut aussi activer l’ordonnanceur avec `python -B -m backend.api --local-models --config configs/runs/baseline.yaml`. Dans la configuration, régler `mode` sur `sync` ou `async`. Cette session utilise les deux profils du pilote, à raison de trois requêtes maximum, déclenchées aux rendez-vous de décision après une nouvelle réception. Le journal et ses compteurs sont consultables sur `/causality`. Le comportement à règles reste le mode par défaut.
 
-Le test d’intégration de la passerelle conclut qu’un bulletin privé prévu pour 16 h ne déclenche aucune requête à 8 h. À 16 h, le bulletin entre dans le contexte du fournisseur simulé et la décision validée apparaît dans l’état transmis à Godot. La démonstration complète dans la fenêtre Godot avec les modèles réels et la mesure de latence Kafka → KPI → Godot restent à faire.
+Le test d’intégration confirme qu’un bulletin privé prévu pour 16 h ne déclenche aucune requête à 8 h. À 16 h, il entre dans le contexte du fournisseur simulé et la décision validée apparaît dans l’état transmis à Godot. Dans la fenêtre Godot, une décision réelle du Gemma 1B a été acceptée au pas 8 et la scène a atteint le pas 10 après reconnexion. Le 4B a été vérifié dans le pilote console.
+
+## Mesure Kafka → KPI → Godot
+
+La baseline à 20 habitants a publié 5 310 événements. Godot a reçu les 337 points KPI dans l’ordre, du pas 0 à 336. Le WebSocket dédié `/kpi/{run_id}` lit la projection SQLite passée avec `--projection`. Le script `VerifyKpiM08.gd` alimente le composant de courbe et horodate la réception. Le temps simulé est en secondes dans ces événements. Les quatre horodatages du trajet sont en temps réel.
+
+| Segment | Médiane | P95 |
+|---|---:|---:|
+| Événement → réception du lot Kafka | 10,389 s | 11,271 s |
+| Réception du lot → projection | 203 ms | 486 ms |
+| Projection → réception dans Godot | 78,251 s | 78,496 s |
+| Événement → réception dans Godot | 88,956 s | 89,853 s |
+
+Cette mesure a été faite par lots. Les délais incluent le lancement séquentiel des outils et une relance du lecteur Godot. Ils ne mesurent pas la latence en direct ni l’affichage à l’écran. [Relevé brut](verification_m08_kpi.json).
+
+Le journal de causalité expose les compteurs de violations, de réponses périmées, de replanifications, de délais dépassés et de décisions écartées dès le démarrage. La politique actuelle rejette les réponses périmées sans les replanifier.
