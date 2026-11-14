@@ -347,10 +347,10 @@ flowchart LR
 ### Tâches
 
 - [ ] Enregistrer pour chaque run : code/commit, fichiers de config, seeds, versions de modèles, prompts, documents et snapshots.
-- [ ] Enregistrer toutes les décisions appliquées, résultats LLM pertinents, événements, ordres et timestamps simulés.
+- [x] Enregistrer toutes les décisions appliquées, résultats LLM pertinents, événements, ordres et timestamps simulés.
 - [x] Créer un moteur `replay` qui lit événements/snapshots **sans appeler** Ollama, OpenJEV ou autre service IA.
 - [x] Faire consommer à Godot le **même protocole** en live et en replay.
-- [ ] Calculer un hash canonique des événements et des séries d'indicateurs ; comparer original vs rejeu.
+- [x] Calculer un hash canonique des événements et des séries d'indicateurs ; comparer original vs rejeu.
 - [ ] Tester replay après suppression/arrêt des services d'inférence et de Kafka (archive locale suffisante).
 - [ ] Tester entrée invalide, doublons Kafka, interruption du backend, absence de modèle, timeout, réponse hors rôle et sortie non structurée.
 - [ ] Ajouter traces et compteurs d'incidents consultables dans le rapport.
