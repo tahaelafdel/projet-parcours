@@ -23,6 +23,7 @@ class Live:
         self.sim = sim
         self.recording = recording
         self.journal = journal
+        self.archive_events = []
         self.id = str(uuid4())
         self.revision = 0
         self.paused = True
@@ -93,7 +94,7 @@ class Live:
             self.recording.flush()
         return frame
 
-    def update(self, advance=False, overrides=None):
+    def update(self, advance=False, overrides=None, inference=()):
         sim = self.sim
         pulses = []
         if advance:
@@ -103,6 +104,8 @@ class Live:
                     self.activity.appendleft(
                         {"kind": "command", "source": action, "tick": sim.clock.tick}
                     )
+                    if self.journal:
+                        self.archive_events.append(self.activity[0].copy())
                     continue
                 entry = {
                     "id": f"{action}_manuel_{sim.clock.tick}",
@@ -114,7 +117,14 @@ class Live:
             reasons = {}
             self.observe(
                 sim.step(
-                    reasons.__setitem__, self.memories.recall, overrides=overrides
+                    reasons.__setitem__,
+                    self.memories.recall,
+                    overrides=overrides,
+                    on_validation=lambda verdict: (
+                        self.archive_events.append(verdict | {"kind": "validation"})
+                        if self.journal
+                        else None
+                    ),
                 ),
                 pulses,
                 reasons,
@@ -124,7 +134,10 @@ class Live:
         previous = self.frame
         self.frame = self.capture(pulses)
         if self.journal and not previous["finished"]:
-            self.journal.append(packet(self.frame, previous), self.frame)
+            self.journal.append(
+                packet(self.frame, previous), self.frame, self.archive_events, inference
+            )
+            self.archive_events.clear()
 
     def observe(self, events, pulses, reasons=None):
         for event in events:
@@ -156,6 +169,11 @@ class Live:
                         pulses.append({"kind": "relay", "agent": sender, "other": key})
                 self.activity.appendleft(item)
             self.indicators.record(event, self.sim.world.residents.get(key))
+            if self.journal:
+                self.archive_events.append(
+                    item
+                    | ({"reason": reasons[key]} if event.kind == "decision" else {})
+                )
 
     def command(self, name: str, value: int | None):
         if name in {"bulletin", "rumeur", "fermer_marche"}:

@@ -45,3 +45,8 @@ class ReplayM10(unittest.TestCase):
         broken["packet"]["curve"][-1]["I"] = 999
         with self.assertRaisesRegex(ValueError, "Hash"):
             read_journal(iter([*rows[:2], broken, *rows[3:]]))
+        index = next(i for i, row in enumerate(rows) if row.get("events"))
+        edited = json.loads(json.dumps(rows))
+        edited[index]["events"][0]["kind"] = "tampered"
+        with self.assertRaisesRegex(ValueError, "Sceau"):
+            read_journal(iter(edited))

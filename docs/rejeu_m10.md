@@ -13,4 +13,8 @@ godot --path apps/godot
 
 Pour enregistrer une nouvelle présentation, démarrer avec `--journal results/session.jsonl` et laisser la simulation atteindre son terme. Le format conserve la configuration, le corpus, la graine, les empreintes du code et les versions de modèles configurées. Le générateur de qualification est `python -B -m tests.sample_m10 ARCHIVE.jsonl MEMOIRE.sqlite3`.
 
-Le rejeu vérifié porte sur le journal de présentation. La réunion du journal d'événements SQLite, des prompts et réponses d'inférence et des incidents dans la même archive reste ouverte. Le test d'interruption porte sur le rejet d'une archive tronquée. La reprise d'un moteur arrêté reste à qualifier.
+## Archive d'audit
+
+`Corvale_M10_Audit.zip` réunit `Corvale.jsonl` et `audit.sqlite3` pour la même session. Extraire le ZIP et indiquer le chemin de `Corvale.jsonl` à `--replay`. SQLite conserve les événements source des KPI et la mémoire. Le journal scellé contient les événements observés, les décisions appliquées et les verdicts du validateur. Les lignes d'inférence disponibles incluent le prompt, la réponse brute, l'usage et le statut. Le run de référence utilise les règles. Il contient donc zéro génération. L'archive peut contenir les mémoires privées des personnages simulés.
+
+La reconstruction des trames s'appuie sur les deltas. L'ordre des événements et le sceau couvrant leur contenu sont vérifiés séparément. Le test d'interruption couvre le rejet d'une archive tronquée. La reprise d'un moteur arrêté et l'exécution d'un run hybride archivé restent à qualifier. Les empreintes détectent les divergences accidentelles. Elles ne constituent pas une signature.

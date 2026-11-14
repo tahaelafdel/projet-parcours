@@ -67,6 +67,7 @@ class Scheduler:
             try:
                 proposal = task.result()
                 row["action"] = proposal.action
+                row["evidence"] = proposal.evidence
                 if (
                     context.observed_through > context.tick
                     or context.observed_through > now.tick

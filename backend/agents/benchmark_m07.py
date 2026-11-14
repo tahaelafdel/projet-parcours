@@ -42,7 +42,7 @@ class StructuredBenchmark:
         return Proposal(
             Action(decoded["action"]),
             "Choix structuré",
-            {"model": self.model, **asdict(result)},
+            {"model": self.model, "prompt": prompt, **asdict(result)},
         )
 
 

@@ -54,11 +54,14 @@ def read_journal(rows):
     first = next(rows, None)
     if first is None:
         raise ValueError("Enregistrement vide")
-    if first.get("format") != "corvale-replay-v1":
+    if "format" not in first and "agents" in first and "curve" in first:
         return [first, *rows]
+    if first.get("format") != "corvale-replay-v1":
+        raise ValueError("Format de rejeu inconnu")
     previous = None
     frames = []
     chain = digest(first)
+    seq = 0
     for row in rows:
         if row.get("type") == "seal":
             if (
@@ -70,6 +73,10 @@ def read_journal(rows):
                 raise ValueError("Run incomplet")
             return frames
         frame = apply_packet(previous, row["packet"])
+        for event in row.get("events", []):
+            seq += 1
+            if event["seq"] != seq or not 0 <= event["tick"] <= frame["tick"]:
+                raise ValueError("Ordre ou temps événementiel invalide")
         expected = digest(frame)
         if expected != row["state_sha256"]:
             raise ValueError("Hash d'état ou d'indicateurs différent")
@@ -85,16 +92,24 @@ class Journal:
         header = {"format": "corvale-replay-v1", "metadata": metadata}
         self.chain = digest(header)
         self.frames = 0
+        self.seq = 0
         self.write(header)
 
     def write(self, row):
         self.stream.write(canonical(row) + "\n")
         self.stream.flush()
 
-    def append(self, packet, frame):
+    def append(self, packet, frame, events=(), inference=()):
         row = {"packet": packet, "state_sha256": digest(frame)}
+        if events:
+            row["events"] = [
+                event | {"seq": self.seq + i} for i, event in enumerate(events, start=1)
+            ]
+        if inference:
+            row["inference"] = inference
         self.write(row)
         self.chain = digest([self.chain, row])
         self.frames += 1
+        self.seq += len(events)
         if frame["finished"]:
             self.write({"type": "seal", "frames": self.frames, "chain": self.chain})

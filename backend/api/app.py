@@ -31,6 +31,7 @@ async def clock(session, scheduler=None):
         profiles = mapping(Path("configs/scenarios/profils_m06.yaml"))
     last_request = {}
     submitted = 0
+    archived = 0
     while True:
         await asyncio.sleep(0.6 / session.speed)
         if not session.paused and not session.frame["finished"]:
@@ -41,7 +42,12 @@ async def clock(session, scheduler=None):
                 session, scheduler, models, profiles, last_request, submitted
             )
             if not session.paused:
-                session.update(advance=True, overrides=proposals)
+                session.update(
+                    advance=True,
+                    overrides=proposals,
+                    inference=scheduler.journal[archived:],
+                )
+                archived = len(scheduler.journal)
 
 
 def decision_context(session, agent):
