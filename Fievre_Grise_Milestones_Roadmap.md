@@ -322,17 +322,17 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Construire un **graphe physique** à partir des contacts réels simulés : `source`, `cible`, durée, lieu, temps.
-- [ ] Construire un **graphe de diffusion** distinct : expéditeur, destinataire, message, temps d'envoi, temps de réception, confiance attribuée.
-- [ ] Utiliser NetworkX pour calculs analytiques ; garder l'historique des arêtes en SQLite.
-- [ ] Marquer la source de chaque croyance nouvelle et les messages qui la précèdent, sans confondre corrélation et causalité prouvée.
-- [ ] Calculer au moins un KPI d'**émergence de contexte commun** et le synchroniser avec Godot.
-- [ ] Mesurer séparément consensus, exactitude, adoption des précautions et fractures entre quartiers.
-- [ ] Construire tests artificiels : consensus élevé/erreur élevée ; faible consensus ; convergence tardive ; absence de contagion informationnelle.
+- [x] Construire un **graphe physique** à partir des contacts réels simulés : `source`, `cible`, durée, lieu, temps.
+- [x] Construire un **graphe de diffusion** distinct : expéditeur, destinataire, message, temps d'envoi, temps de réception, confiance attribuée.
+- [x] Utiliser NetworkX pour calculs analytiques ; garder l'historique des arêtes en SQLite.
+- [x] Marquer la source de chaque croyance nouvelle et les messages qui la précèdent, sans confondre corrélation et causalité prouvée.
+- [x] Calculer au moins un KPI d'**émergence de contexte commun** et le synchroniser avec Godot.
+- [x] Mesurer séparément consensus, exactitude, adoption des précautions et fractures entre quartiers.
+- [x] Construire tests artificiels : consensus élevé/erreur élevée ; faible consensus ; convergence tardive ; absence de contagion informationnelle.
 - [ ] Vérifier que le KPI distingue un run avec émergence d'un run sans émergence (preuve B3).
 - [ ] Calculer taux de contacts, pic infectieux, infections cumulées et retard information→action.
-- [ ] Rattacher les points KPI aux événements sources (`metric_lineage`) pour audit.
-- [ ] Dans Godot, afficher séparément les overlays « contacts infectieux » et « diffusion de rumeurs ».
+- [x] Rattacher les points KPI aux événements sources (`metric_lineage`) pour audit.
+- [x] Dans Godot, afficher séparément les overlays « contacts infectieux » et « diffusion de rumeurs ».
 - [ ] P2 : pour un changement brusque de consensus, produire la liste d'échanges antérieurs plausiblement contributifs.
 
 **Livrables :** `backend/graphs/`, `backend/metrics/`, overlays Godot, requêtes de traçabilité.  

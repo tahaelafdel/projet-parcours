@@ -1,5 +1,5 @@
 import json
-from collections import Counter, deque
+from collections import deque
 from dataclasses import asdict
 from pathlib import Path
 from typing import TextIO
@@ -8,6 +8,7 @@ from uuid import uuid4
 from ..simulation.baseline import Baseline
 from ..memory.repository import MemoryRepository
 from ..memory.session import ResidentMemory
+from ..graphs import Indicators
 
 
 class Live:
@@ -23,6 +24,7 @@ class Live:
         self.decisions = {}
         self.repo = MemoryRepository(database, self.id)
         self.memories = ResidentMemory(self.repo, sim)
+        self.indicators = Indicators(self.repo.db, self.id)
         self.activity = deque(maxlen=12)
         self.curve = []
         self.pending = set()
@@ -41,21 +43,21 @@ class Live:
     def capture(self, pulses):
         sim = self.sim
         residents = {}
-        narratives = Counter()
         for key, r in sim.world.residents.items():
-            cause = r.beliefs["cause_presumee"]
-            severity = r.beliefs["gravite_percue"]
-            gesture = r.beliefs["geste_preconise"]
-            if cause != "inconnue" and severity != "inconnue" and gesture != "indecis":
-                narratives[cause, severity, gesture] += 1
             residents[key] = asdict(r) | {
                 "provider": "rules",
                 "decision": self.decisions.get(key),
                 "memories": self.memories.inspect(key, sim.clock.tick),
             }
-        point = sim.curve_point() | {
-            "consensus": max(narratives.values(), default=0) / len(residents)
-        }
+        point = sim.curve_point()
+        point.update(
+            self.indicators.point(
+                sim.clock.tick,
+                residents,
+                sim.data["beliefs"]["cause_truth"],
+                point["I"],
+            )
+        )
         if self.curve and self.curve[-1]["tick"] == point["tick"]:
             self.curve[-1] = point
         else:
@@ -114,6 +116,7 @@ class Live:
     def observe(self, events, pulses, reasons=None):
         for event in events:
             key = event.agent_id
+            self.indicators.record(event, self.sim.world.residents.get(key))
             item = {
                 "kind": event.kind,
                 "tick": event.tick,
@@ -131,6 +134,9 @@ class Live:
                 pulses.append({"kind": event.kind, "agent": key})
                 if event.kind == "message":
                     item["source_event_id"] = self.memories.receive(event)
+                    sender = event.payload.get("sender")
+                    if sender in self.sim.world.residents:
+                        pulses.append({"kind": "relay", "agent": sender, "other": key})
                 self.activity.appendleft(item)
 
     def command(self, name: str, value: int | None):

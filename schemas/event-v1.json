@@ -333,7 +333,10 @@
             "boolean",
             "null"
           ]
-        }
+        },
+        "sender": {"type": "string", "minLength": 1},
+        "sent_tick": {"type": "integer", "minimum": 0},
+        "trust": {"type": "number", "minimum": 0, "maximum": 1}
       },
       "required": [
         "source",

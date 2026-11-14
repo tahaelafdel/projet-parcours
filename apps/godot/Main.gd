@@ -112,7 +112,7 @@ func build_ui() -> void:
 	map_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_view.picked.connect(select_resident)
 	main.add_child(map_view)
-	main.add_child(label("Cyan · message    Violet · croyance    Corail · exposition    Pointillé · contact à risque", 13, Color("a8c3c7")))
+	main.add_child(label("Cyan · message et relais    Violet · croyance    Corail · exposition    Pointillé · contact à risque", 13, Color("a8c3c7")))
 	var chart_header := HBoxContainer.new()
 	main.add_child(chart_header)
 	var chart_title := label("Courbe épidémique", 19)
@@ -247,6 +247,13 @@ func refresh() -> void:
 	var point: Dictionary = frame.curve.back()
 	var tick := int(frame.tick)
 	summary.text = "Jour %d · %02d h    |    %d habitants    |    S %d   E %d   I %d   R %d    |    Consensus %.0f %%" % [floori(tick / 24.0) + 1, tick % 24, frame.agents.size(), point.S, point.E, point.I, point.R, point.consensus * 100]
+	if point.has("accuracy"):
+		var emergence := "en attente"
+		if point.emergence != null:
+			emergence = "oui (J%d)" % point.emergence_day if point.emergence == 1 else "non"
+		summary.text += "\nExactitude %.0f %%   Précautions %.0f %%   Émergence %s" % [point.accuracy * 100, point.precautions * 100, emergence]
+		if point.district_gap != null:
+			summary.text += "   Écart quartiers %.0f points" % (point.district_gap * 100)
 	map_view.frame = frame
 	map_view.selected = selected
 	map_view.queue_redraw()

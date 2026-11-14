@@ -41,7 +41,7 @@ func _draw() -> void:
 	var occupancy := {}
 	var pulse_by_agent := {}
 	for pulse in frame.pulses:
-		if pulse.kind != "contact":
+		if pulse.kind not in ["contact", "relay"]:
 			pulse_by_agent[pulse.agent] = pulse.kind
 	for id in frame.agents:
 		var agent: Dictionary = frame.agents[id]
@@ -67,6 +67,8 @@ func _draw() -> void:
 	for pulse in frame.pulses:
 		if pulse.kind == "contact" and points.has(pulse.agent) and points.has(pulse.other):
 			draw_dashed_line(points[pulse.agent], points[pulse.other], Color("ffc089"), 1.4, 3.0)
+		if pulse.kind == "relay" and points.has(pulse.agent) and points.has(pulse.other):
+			draw_line(points[pulse.agent], points[pulse.other], Color("81d4db"), 2, true)
 	if points.has(selected):
 		draw_arc(points[selected], 10, 0, TAU, 24, Color("fff4c6"), 2, true)
 

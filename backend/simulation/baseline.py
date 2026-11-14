@@ -105,7 +105,12 @@ class Baseline:
             for r in self.world.residents.values()
             if audience in ("ville", r.profile)
         )
+        relays = {}
         if entry.get("claim") == "puits":
+            for sender in recipients:
+                for target in self.world.social[sender]:
+                    if target not in recipients:
+                        relays.setdefault(target, sender)
             recipients = sorted(
                 set(recipients).union(*(self.world.social[r] for r in recipients))
             )
@@ -119,6 +124,11 @@ class Baseline:
                     "source": entry["id"],
                     "claim": entry.get("claim"),
                     "aid": entry.get("aid"),
+                    "sender": relays.get(resident_id, "institution:" + entry["id"]),
+                    "sent_tick": tick,
+                    "trust": min(resident.trust, 0.35)
+                    if entry.get("claim") == "puits"
+                    else resident.trust,
                 },
             )
             updates = {}
