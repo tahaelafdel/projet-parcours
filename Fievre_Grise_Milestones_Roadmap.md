@@ -329,11 +329,11 @@ flowchart LR
 - [x] Calculer au moins un KPI d'**émergence de contexte commun** et le synchroniser avec Godot.
 - [x] Mesurer séparément consensus, exactitude, adoption des précautions et fractures entre quartiers.
 - [x] Construire tests artificiels : consensus élevé/erreur élevée ; faible consensus ; convergence tardive ; absence de contagion informationnelle.
-- [ ] Vérifier que le KPI distingue un run avec émergence d'un run sans émergence (preuve B3).
-- [ ] Calculer taux de contacts, pic infectieux, infections cumulées et retard information→action.
+- [x] Vérifier que le KPI distingue un run avec émergence d'un run sans émergence (preuve B3).
+- [x] Calculer taux de contacts, pic infectieux, infections cumulées et retard information→action.
 - [x] Rattacher les points KPI aux événements sources (`metric_lineage`) pour audit.
 - [x] Dans Godot, afficher séparément les overlays « contacts infectieux » et « diffusion de rumeurs ».
-- [ ] P2 : pour un changement brusque de consensus, produire la liste d'échanges antérieurs plausiblement contributifs.
+- [x] P2 : pour un changement brusque de consensus, produire la liste d'échanges antérieurs plausiblement contributifs.
 
 **Livrables :** `backend/graphs/`, `backend/metrics/`, overlays Godot, requêtes de traçabilité.  
 **Critère de passage :** indicateur live démontré dans deux cas opposés et relié à ses événements bruts.

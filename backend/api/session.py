@@ -116,7 +116,6 @@ class Live:
     def observe(self, events, pulses, reasons=None):
         for event in events:
             key = event.agent_id
-            self.indicators.record(event, self.sim.world.residents.get(key))
             item = {
                 "kind": event.kind,
                 "tick": event.tick,
@@ -129,6 +128,11 @@ class Live:
                 if {residents[key].state, residents[other].state} == {"I", "S"}:
                     pulses.append({"kind": "contact", "agent": key, "other": other})
             if event.kind == "decision":
+                previous = self.decisions.get(key, {}).get("action", "maintenir")
+                item["previous_action"] = previous
+                if reasons[key].startswith("Contacts rapprochés retenus"):
+                    item["rule_source"] = "belief"
+                event = type(event)(event.tick, event.kind, key, item)
                 self.decisions[key] = item | {"reason": reasons[key]}
             elif event.kind in {"message", "belief", "exposure"}:
                 pulses.append({"kind": event.kind, "agent": key})
@@ -138,6 +142,7 @@ class Live:
                     if sender in self.sim.world.residents:
                         pulses.append({"kind": "relay", "agent": sender, "other": key})
                 self.activity.appendleft(item)
+            self.indicators.record(event, self.sim.world.residents.get(key))
 
     def command(self, name: str, value: int | None):
         if name in {"bulletin", "rumeur", "fermer_marche"}:

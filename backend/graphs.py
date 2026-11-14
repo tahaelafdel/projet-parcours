@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter
+from statistics import median
 
 import networkx as nx
 
@@ -35,6 +36,12 @@ class Indicators:
         self.emergence = None
         self.peak = 0
         self.decisions = self.precautions = 0
+        self.bulletins = {}
+        self.belief_sources = {}
+        self.delays = {}
+        self.previous_consensus = 0
+        self.previous_seq = 0
+        self.recent_exchanges = []
 
     def record(self, event, resident):
         kind = event.kind
@@ -53,6 +60,10 @@ class Indicators:
                 sender, key, key=self.seq, received_tick=event.tick, **payload
             )
             self.receipts[key, payload["source"]] = (self.seq, sender, event.tick)
+            if payload.get("claim") == "contact_rapproche" and sender.startswith(
+                "institution:"
+            ):
+                self.bulletins.setdefault(key, (self.seq, event.tick))
         elif kind == "belief":
             adopted = narrative(resident.beliefs)
             if self.adoptions.get(key, (None,))[0] != adopted:
@@ -61,6 +72,8 @@ class Indicators:
             if receipt:
                 receipt_id, sender, tick = receipt
                 payload["receipt_id"] = receipt_id
+                if "cause_presumee" in payload["changes"]:
+                    self.belief_sources[key] = receipt_id
                 if (
                     sender in self.information
                     and not sender.startswith("institution:")
@@ -70,6 +83,18 @@ class Indicators:
         elif kind == "decision":
             self.decisions += 1
             self.precautions += payload["action"] in {"reduire", "isoler"}
+            origin = self.bulletins.get(key)
+            if (
+                origin
+                and payload.get("rule_source") == "belief"
+                and origin[0] == self.belief_sources.get(key)
+            ):
+                payload["receipt_id"] = origin[0]
+                if (
+                    payload.get("previous_action") != payload["action"]
+                    and 0 <= event.tick - origin[1] < 72
+                ):
+                    self.delays.setdefault(key, event.tick - origin[1])
         self.db.execute(
             "INSERT INTO graph_events VALUES (?,?,?,?,?,?)",
             (self.run_id, self.seq, kind, event.tick, key, json.dumps(payload)),
@@ -146,6 +171,19 @@ class Indicators:
                 ):
                     self.emergence = day
         self.peak = max(self.peak, infected)
+        if consensus - self.previous_consensus >= 0.15:
+            self.recent_exchanges = [
+                row[0]
+                for row in self.db.execute(
+                    """SELECT DISTINCT json_extract(payload,'$.receipt_id') FROM graph_events
+                   WHERE run_id=? AND kind='belief' AND id>? AND id<=?
+                     AND json_extract(payload,'$.receipt_id') IS NOT NULL ORDER BY 1""",
+                    (self.run_id, self.previous_seq, self.seq),
+                )
+            ]
+        if self.seq != self.previous_seq or tick == 0:
+            self.previous_consensus = consensus
+            self.previous_seq = self.seq
         self.db.execute(
             "INSERT OR REPLACE INTO metric_lineage VALUES (?,?,?)",
             (self.run_id, tick, self.seq),
@@ -164,6 +202,28 @@ class Indicators:
             "emergence": 1 if self.emergence else (0 if tick >= 168 else None),
             "emergence_day": self.emergence,
             "contacts": self.physical.number_of_edges(),
+            "contacts_per_day": self.physical.number_of_edges() * 24 / tick
+            if tick
+            else None,
+            "bulletin_recipients": len(self.bulletins),
+            "bulletin_response_median_hours": median(self.delays.values())
+            if self.delays
+            else None,
+            "bulletin_no_response_72h": sum(
+                tick - received >= 72 and agent not in self.delays
+                for agent, (_, received) in self.bulletins.items()
+            ),
+            "bulletin_restricted_mean_hours": (
+                sum(
+                    self.delays.get(agent, 72)
+                    for agent, (_, received) in self.bulletins.items()
+                    if tick - received >= 72
+                )
+                / sum(tick - received >= 72 for _, received in self.bulletins.values())
+                if any(tick - received >= 72 for _, received in self.bulletins.values())
+                else None
+            ),
+            "recent_consensus_exchange_ids": self.recent_exchanges,
             "contact_components": nx.number_connected_components(self.physical),
             "messages": self.information.number_of_edges(),
             "infectious_peak": self.peak,

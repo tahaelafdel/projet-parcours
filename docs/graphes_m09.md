@@ -14,4 +14,10 @@ WHERE m.run_id = :run_id AND m.tick = :tick
 ORDER BY e.id;
 ```
 
-Le passage positif et les contre-exemples sont des tests synthétiques du calcul Python. Le test Godot couvre une session Corvale et l'intégration du HUD. La démonstration live d'un cas positif et d'un cas négatif, le taux de contacts, le délai information→action avec citation explicite, et la recherche d'échanges précédant un saut de consensus restent ouverts. Le HUD et les graphes sont alimentés par la passerelle interactive. L'acheminement de ces nouveaux indicateurs dans la projection Kafka reste à intégrer.
+Le taux de contacts est le total de paires par jour simulé écoulé. Le délai bulletin → comportement est compté lorsque le changement d'action cite, via la règle de croyance, la première réception du bulletin. La médiane porte sur les transitions observées dans les 72 h. La moyenne restreinte attribue 72 h aux absences de réponse dans les fenêtres complètes. Le nombre de destinataires et le nombre de fenêtres sans réponse sont conservés séparément.
+
+Lors d'une progression de consensus d'au moins 15 points, le KPI consigne les identifiants des réceptions reliées aux croyances mises à jour depuis le point précédent. Ces éléments sont des pistes d'audit et ne constituent pas une preuve causale.
+
+La qualification locale fait passer deux scénarios synthétiques de 60 habitants par le WebSocket et le HUD Godot. Le même récit atteint 80 % avec un relais interpersonnel dans chaque quartier ou avec une diffusion institutionnelle seule. Le premier doit afficher une émergence à J5, le second une absence d'émergence à J7. Chaque verdict pointe vers un préfixe de 96 événements, en plus de l'état initial. La simulation interactive ordinaire reste accessible sans ce script de qualification.
+
+Le HUD M09 est alimenté par la passerelle interactive et la projection Kafka de M08 reste limitée à sa série sanitaire.
