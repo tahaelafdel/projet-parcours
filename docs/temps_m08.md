@@ -18,4 +18,6 @@ Le journal distingue l’instant simulé de création, la dernière observation 
 
 [Trace synchrone](verification_m08_sync.json) · [Trace asynchrone](verification_m08_async.json).
 
-La qualification porte sur les deux demandes du pilote console. Le raccordement continu des décisions asynchrones à la session Godot, le test de réception privée via cet ordonnanceur et la mesure de latence de bout en bout Kafka → KPI → Godot restent à faire.
+La passerelle utilisée par Godot peut aussi activer l’ordonnanceur avec `python -B -m backend.api --local-models --config configs/runs/baseline.yaml`. Dans la configuration, régler `mode` sur `sync` ou `async`. Cette session utilise les deux profils du pilote, à raison de trois requêtes maximum, déclenchées aux rendez-vous de décision après une nouvelle réception. Le journal et ses compteurs sont consultables sur `/causality`. Le comportement à règles reste le mode par défaut.
+
+Le test d’intégration de la passerelle conclut qu’un bulletin privé prévu pour 16 h ne déclenche aucune requête à 8 h. À 16 h, le bulletin entre dans le contexte du fournisseur simulé et la décision validée apparaît dans l’état transmis à Godot. La démonstration complète dans la fenêtre Godot avec les modèles réels et la mesure de latence Kafka → KPI → Godot restent à faire.

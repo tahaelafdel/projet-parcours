@@ -6,8 +6,11 @@ from tempfile import TemporaryDirectory
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict
 
-from ..config import load_run
-from ..simulation.baseline import Baseline
+from ..config import load_run, mapping
+from ..agents.benchmark_m07 import StructuredBenchmark
+from ..agents.decisions import ROUTINE, world_context
+from ..agents.scheduler import Request, Scheduler
+from ..simulation.baseline import Baseline, decision_reason
 from ..simulation.world import Scenario
 from .session import Live, Replay, packet
 
@@ -18,11 +21,67 @@ class Command(BaseModel):
     value: int | None = None
 
 
-async def clock(session):
+async def clock(session, scheduler=None):
+    if scheduler:
+        models = mapping(Path("configs/models/llamacpp_m06.yaml"))
+        profiles = mapping(Path("configs/scenarios/profils_m06.yaml"))
+    last_request = {}
+    submitted = 0
     while True:
         await asyncio.sleep(0.6 / session.speed)
         if not session.paused and not session.frame["finished"]:
-            session.update(advance=True)
+            if not scheduler:
+                session.update(advance=True)
+                continue
+            proposals, submitted = await scheduled_step(
+                session, scheduler, models, profiles, last_request, submitted
+            )
+            if not session.paused:
+                session.update(advance=True, overrides=proposals)
+
+
+def decision_context(session, agent):
+    sim = session.sim
+    resident = sim.world.residents[agent]
+    tick = sim.clock.tick
+    hits = session.repo.search(
+        agent, "bulletin rumeur contacts boutique", through_tick=tick, limit=3
+    )
+    return world_context(
+        sim, resident, decision_reason(resident)[0], memories=[r["text"] for r in hits]
+    )
+
+
+async def scheduled_step(session, scheduler, models, profiles, last_request, submitted):
+    sim = session.sim
+    tick = sim.clock.tick
+    requests = []
+    if tick % 24 in sim.data["clock"]["decision_hours"]:
+        for agent, profile in sorted(profiles.items()):
+            if (
+                submitted >= 3
+                or agent not in sim.world.residents
+                or agent in scheduler.pending
+            ):
+                continue
+            episodes = session.repo.visible(agent, tick, ("episode",))
+            if not episodes or episodes[0]["id"] == last_request.get(agent):
+                continue
+            model = models[profile["size"]]
+            requests.append(
+                Request(
+                    decision_context(session, agent),
+                    StructuredBenchmark(model["model"], model["port"]),
+                    tuple(ROUTINE[a] for a in profile["allowed"]),
+                    8,
+                )
+            )
+            last_request[agent] = episodes[0]["id"]
+            submitted += 1
+    proposals = await scheduler.collect(
+        requests, lambda agent: decision_context(session, agent)
+    )
+    return proposals, submitted
 
 
 def make_app(
@@ -30,15 +89,16 @@ def make_app(
     record: Path | None = None,
     replay: Path | None = None,
     memory_db: Path | None = None,
+    local_models: bool = False,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         async with AsyncExitStack() as stack:
             if replay is None:
                 run = load_run(config)
-                if run.mode != "sync" or run.roles["small"] or run.roles["large"]:
+                if run.roles["small"] or run.roles["large"]:
                     raise ValueError(
-                        "La passerelle M04 utilise une baseline synchrone à règles"
+                        "La passerelle attend la configuration de base à règles"
                     )
                 sim = Baseline(
                     Scenario(run, Path("configs/scenarios/corvale_map.yaml"))
@@ -58,15 +118,32 @@ def make_app(
                 stack.callback(app.state.session.repo.close)
             else:
                 app.state.session = Replay(replay)
-            task = asyncio.create_task(clock(app.state.session))
+            scheduler = Scheduler(run.mode) if local_models and replay is None else None
+            app.state.scheduler = scheduler
+            task = asyncio.create_task(clock(app.state.session, scheduler))
             try:
                 yield
             finally:
                 task.cancel()
                 with suppress(asyncio.CancelledError):
                     await task
+                if scheduler:
+                    await scheduler.close()
 
     app = FastAPI(title="FIÈVRE GRISE · Corvale", lifespan=lifespan)
+
+    @app.get("/causality")
+    async def causality():
+        scheduler = app.state.scheduler
+        return (
+            {
+                "mode": scheduler.mode,
+                "counters": scheduler.counters,
+                "journal": scheduler.journal,
+            }
+            if scheduler
+            else None
+        )
 
     @app.get("/health")
     async def health():

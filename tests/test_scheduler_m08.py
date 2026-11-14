@@ -2,12 +2,75 @@ import asyncio
 import unittest
 from dataclasses import replace
 from types import SimpleNamespace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from backend.api.app import scheduled_step
+from backend.api.session import Live
+from backend.config import load_run
+from backend.simulation.baseline import Baseline
+from backend.simulation.world import Scenario
 
 from backend.agents.decisions import Action, Context, Proposal
 from backend.agents.scheduler import Request, Scheduler
 
 
 class M08(unittest.TestCase):
+    def test_live_private_bulletin_visible_only_after_reception(self):
+        async def run():
+            config = load_run(Path("configs/runs/baseline.yaml"))
+            sim = Baseline(Scenario(config, Path("configs/scenarios/corvale_map.yaml")))
+            with TemporaryDirectory(dir=Path.cwd()) as directory:
+                session = Live(sim, None, Path(directory) / "memory.sqlite3")
+                scheduler = Scheduler("sync")
+                agent = "commercant_quartier_bas_01"
+                profiles = {agent: {"size": "small", "allowed": ["reduire"]}}
+                models = {"small": {"model": "test", "port": 1}}
+                seen = []
+
+                async def decide(context, allowed):
+                    seen.extend(context.memories)
+                    return Proposal(Action.REDUCE_CONTACTS, "test", {})
+
+                try:
+                    session.repo.add(
+                        owner=agent,
+                        layer="episode",
+                        event="bulletin-test",
+                        source="dispensaire",
+                        created=0,
+                        available=16,
+                        received=16,
+                        title="Bulletin privé",
+                        text="bulletin privé Corvale",
+                        reliability=1,
+                    )
+                    with patch(
+                        "backend.api.app.StructuredBenchmark",
+                        return_value=SimpleNamespace(decide=decide),
+                    ):
+                        sim.clock.tick = 8
+                        result, submitted = await scheduled_step(
+                            session, scheduler, models, profiles, {}, 0
+                        )
+                        self.assertEqual((result, submitted), ({}, 0))
+                        sim.clock.tick = 16
+                        result, submitted = await scheduled_step(
+                            session, scheduler, models, profiles, {}, submitted
+                        )
+                        self.assertIn(agent, result)
+                        self.assertIn("bulletin privé Corvale", seen)
+                        session.update(advance=True, overrides=result)
+                        self.assertEqual(
+                            session.frame["agents"][agent]["action"], "reduire"
+                        )
+                finally:
+                    await scheduler.close()
+                    session.repo.close()
+
+        asyncio.run(run())
+
     def test_sync_order_and_future_rejection(self):
         async def run():
             scheduler = Scheduler("sync")

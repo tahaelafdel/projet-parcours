@@ -81,7 +81,7 @@ class Live:
             self.recording.flush()
         return frame
 
-    def update(self, advance=False):
+    def update(self, advance=False, overrides=None):
         sim = self.sim
         pulses = []
         if advance:
@@ -101,7 +101,11 @@ class Live:
             self.pending.clear()
             reasons = {}
             self.observe(
-                sim.step(reasons.__setitem__, self.memories.recall), pulses, reasons
+                sim.step(
+                    reasons.__setitem__, self.memories.recall, overrides=overrides
+                ),
+                pulses,
+                reasons,
             )
             self.memories.summarize(sim.clock.tick)
         self.revision += 1

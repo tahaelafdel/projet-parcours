@@ -24,6 +24,7 @@ class Scheduler:
         self.pending = {}
         self.counters = Counter()
         self.journal = []
+        self.counters["replan"] = 0
 
     async def collect(self, requests, current):
         for request in requests:

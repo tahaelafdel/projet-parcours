@@ -305,7 +305,7 @@ flowchart LR
 - [x] Distinguer `simulated_at`, `processed_at` (UTC réel), `observed_through` et `effective_at` lorsque nécessaire.
 - [x] Lire `world_version` au moment de préparer la décision ; invalider ou réévaluer une action devenue incompatible avant l'application.
 - [x] Définir une politique explicite pour résultats tardifs : rejeter/replanifier ou appliquer seulement si les préconditions restent vraies.
-- [ ] Tester : un habitant **ne peut pas réagir à un bulletin non encore publié/reçu**.
+- [x] Tester : un habitant **ne peut pas réagir à un bulletin non encore publié/reçu**.
 - [ ] Compter `temporal_violation_detected`, `stale_decision`, `replan`, `timeout` et les décisions supprimées.
 - [ ] Mesurer écart événement → Kafka → KPI → Godot (simulated time et wall time distincts).
 - [x] Comparer `sync` vs `async` sur le même scénario, avec seeds contrôlés et mêmes définitions de sortie.
