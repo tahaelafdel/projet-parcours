@@ -9,12 +9,20 @@ from ..simulation.baseline import Baseline
 from ..memory.repository import MemoryRepository
 from ..memory.session import ResidentMemory
 from ..graphs import Indicators
+from ..replay import Journal, read_journal
 
 
 class Live:
-    def __init__(self, sim: Baseline, recording: TextIO | None, database: Path):
+    def __init__(
+        self,
+        sim: Baseline,
+        recording: TextIO | None,
+        database: Path,
+        journal: Journal | None = None,
+    ):
         self.sim = sim
         self.recording = recording
+        self.journal = journal
         self.id = str(uuid4())
         self.revision = 0
         self.paused = True
@@ -39,6 +47,8 @@ class Live:
             "public": list(sim.data["places"]),
         }
         self.frame = self.capture([])
+        if journal:
+            journal.append(packet(self.frame), self.frame)
 
     def capture(self, pulses):
         sim = self.sim
@@ -111,7 +121,10 @@ class Live:
             )
             self.memories.summarize(sim.clock.tick)
         self.revision += 1
+        previous = self.frame
         self.frame = self.capture(pulses)
+        if self.journal and not previous["finished"]:
+            self.journal.append(packet(self.frame, previous), self.frame)
 
     def observe(self, events, pulses, reasons=None):
         for event in events:
@@ -165,7 +178,7 @@ class Replay:
     def __init__(self, path: Path):
         self.path = path
         with path.open(encoding="utf-8") as stream:
-            self.frames = [json.loads(line) for line in stream]
+            self.frames = read_journal(json.loads(line) for line in stream)
         if not self.frames:
             raise ValueError("Enregistrement vide")
         self.index = 0

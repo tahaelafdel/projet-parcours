@@ -14,6 +14,8 @@ from ..agents.decisions import ROUTINE, world_context
 from ..agents.scheduler import Request, Scheduler
 from ..simulation.baseline import Baseline, decision_reason
 from ..simulation.world import Scenario
+from ..replay import Journal
+from ..memory.repository import CORPUS
 from .session import Live, Replay, packet
 
 
@@ -93,6 +95,7 @@ def make_app(
     memory_db: Path | None = None,
     local_models: bool = False,
     projection: Path | None = None,
+    journal_path: Path | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
@@ -117,7 +120,14 @@ def make_app(
                 if database is None:
                     temp = stack.enter_context(TemporaryDirectory(dir=Path.cwd()))
                     database = Path(temp) / "memory.sqlite3"
-                app.state.session = Live(sim, stream, database)
+                journal = None
+                if journal_path:
+                    journal_path.parent.mkdir(parents=True, exist_ok=True)
+                    journal = Journal(
+                        stack.enter_context(journal_path.open("x", encoding="utf-8")),
+                        replay_metadata(config, run, local_models),
+                    )
+                app.state.session = Live(sim, stream, database, journal)
                 stack.callback(app.state.session.repo.close)
             else:
                 app.state.session = Replay(replay)
@@ -219,3 +229,24 @@ def make_app(
             pass
 
     return app
+
+
+def replay_metadata(config, run, local_models):
+    import hashlib
+
+    root = Path(__file__).resolve().parents[1]
+    return {
+        "seed": run.seed,
+        "scenario": run.scenario,
+        "configuration": mapping(config),
+        "models": mapping(Path("configs/models/llamacpp_m06.yaml"))
+        if local_models
+        else {},
+        "corpus": json.loads(CORPUS.read_bytes()),
+        "code_sha256": {
+            str(p.relative_to(root)).replace("\\", "/"): hashlib.sha256(
+                p.read_bytes()
+            ).hexdigest()
+            for p in sorted(root.rglob("*.py"))
+        },
+    }
