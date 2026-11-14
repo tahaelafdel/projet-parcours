@@ -1,8 +1,13 @@
 import asyncio
+import json
 import unittest
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import AsyncMock
+from unittest.mock import patch
+
+from backend.agents.benchmark_m07 import benchmark
+from backend.agents.providers.llamacpp import Generation
 
 from backend.agents.decisions import (
     Action,
@@ -19,6 +24,24 @@ from backend.simulation.world import Scenario
 
 
 class M07(unittest.TestCase):
+    def test_benchmark_uses_same_context_and_candidates(self):
+        async def generate(self, prompt, schema, **kwargs):
+            context = json.loads(prompt.split("\n", 2)[2].split("<end_of_turn>", 1)[0])
+            candidates = schema["properties"]["action"]["enum"]
+            self_contexts.append((context["context"], candidates))
+            return Generation(json.dumps({"action": candidates[0]}), 10, 5, 1)
+
+        self_contexts = []
+        with patch("backend.agents.benchmark_m07.LlamaCpp.generate", generate):
+            rows = asyncio.run(benchmark(None, gemma=True))
+        self.assertEqual(len(rows), 6)
+        for (context, allowed), rule, gemma in zip(
+            self_contexts, rows[::2], rows[1::2], strict=True
+        ):
+            self.assertEqual(context, json.loads(json.dumps(rule["context"])))
+            self.assertEqual(allowed, rule["allowed"])
+            self.assertEqual(gemma["status"], "accepted")
+
     def test_scores_and_fallback(self):
         context = Context(
             "a", 8, 8, 8, "commercant", "domicile", False, False, "maintenir"

@@ -1,4 +1,4 @@
-"""Mesure la baseline à règles et, si configuré, le service OpenJEV réel."""
+"""Compare les politiques sur les mêmes contextes annotés de Corvale."""
 
 import argparse
 import asyncio
@@ -7,11 +7,46 @@ from dataclasses import asdict
 from pathlib import Path
 from time import perf_counter
 
-from .decisions import Action, Context, Rules, current_actions, resolve
+from .decisions import Action, Context, Proposal, Rules, current_actions, resolve
 from .openjev_adapter import OpenJEV
+from .providers.llamacpp import LlamaCpp
 
 
-async def benchmark(model):
+class StructuredBenchmark:
+    def __init__(self, model, port):
+        self.model = model
+        self.provider = LlamaCpp(port)
+
+    async def decide(self, context, allowed_actions):
+        schema = {
+            "type": "object",
+            "required": ["action"],
+            "additionalProperties": False,
+            "properties": {"action": {"enum": list(allowed_actions)}},
+        }
+        data = json.dumps(
+            {"context": asdict(context), "actions": allowed_actions}, ensure_ascii=False
+        )
+        prompt = (
+            "<start_of_turn>user\nChoisis une action pour ce personnage fictif. "
+            "Réponds avec un objet JSON contenant uniquement action.\n"
+            + data
+            + "<end_of_turn>\n<start_of_turn>model\n"
+        )
+        result = await self.provider.generate(
+            prompt, schema, timeout=30, max_tokens=128
+        )
+        decoded = json.loads(result.text)
+        if not isinstance(decoded, dict) or set(decoded) != {"action"}:
+            raise ValueError("Réponse structurée invalide")
+        return Proposal(
+            Action(decoded["action"]),
+            "Choix structuré",
+            {"model": self.model, **asdict(result)},
+        )
+
+
+async def benchmark(model, gemma=False):
     cases = json.loads(Path("configs/scenarios/decisions_m07.json").read_bytes())
     results = []
     for case in cases:
@@ -40,6 +75,11 @@ async def benchmark(model):
             else (Action.STAY_HOME, Action.REDUCE_CONTACTS)
         )
         providers = {"rules": Rules()}
+        if gemma:
+            providers["gemma"] = StructuredBenchmark(
+                "gemma3:4b" if profile == "parent" else "gemma3:1b",
+                18892 if profile == "parent" else 18891,
+            )
         if model:
             providers["openjev"] = OpenJEV(model)
         for name, provider in providers.items():
@@ -67,10 +107,15 @@ def main():
     parser.add_argument(
         "--openjev-model", help="Identifiant exact du service local sur le port 8791"
     )
+    parser.add_argument(
+        "--gemma", action="store_true", help="Utiliser les deux serveurs locaux M06"
+    )
     args = parser.parse_args()
     print(
         json.dumps(
-            asyncio.run(benchmark(args.openjev_model)), ensure_ascii=True, indent=2
+            asyncio.run(benchmark(args.openjev_model, args.gemma)),
+            ensure_ascii=True,
+            indent=2,
         )
     )
 

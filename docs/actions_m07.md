@@ -17,8 +17,22 @@ OpenJEV est désactivé par défaut. L'adaptateur local vérifie les candidats e
 
 Les trois décisions annotées figurent dans `configs/scenarios/decisions_m07.json`. Les règles ont produit trois actions valides et deux choix conformes aux annotations. Les Gemma ont produit trois propositions structurées conformes aux annotations dans le pilote. Deux actions finales sont passées par le validateur du moteur et ont été appliquées. Les scénarios de mesure sont proches mais les contextes ne sont pas strictement appariés. Les résultats ne permettent donc pas de comparer la qualité générale des politiques.
 
-La sonde locale OpenJEV n'a pas reçu de réponse et aucun checkpoint n'a été trouvé dans les fichiers du projet et les archives de modèles fournies. La validation des scores et le repli ont été testés avec une réponse de contrat et un délai simulé. Les performances du modèle OpenJEV restent inconnues. Le choix de déploiement est **no-go provisoire**. Pour mesurer le service réel après installation, lancer `python -B -m backend.agents.benchmark_m07 --openjev-model IDENTIFIANT`. La référence à règles utilise la même commande sans l'option. Reprendre les mêmes contextes pour les trois adaptateurs avant une décision de déploiement.
+La sonde locale OpenJEV n'a pas reçu de réponse. La validation des scores et le repli ont été testés avec une réponse de contrat et un délai simulé. Les performances du modèle OpenJEV restent inconnues. Le choix de déploiement est **no-go provisoire**.
 
 Les deux tâches de mesure réelle, le test du checkpoint léger et le benchmark comparatif à trois branches, restent ouvertes. Les tests du moteur couvrent l'observation future, une version périmée, une permission absente et l'ouverture d'un marché fermé. Les actions rejetées ne changent pas la décision à règles.
 
 Le pilote a consommé 1 869 tokens. Les latences des trois appels sont de 4,19 s, 15,45 s et 3,90 s. Les trois décisions à règles ont chacune pris moins de 1 ms, hors inférence. [Trace Gemma](verification_m07_gemma.json) · [Relevé règles](verification_m07_regles.json).
+
+## Comparaison sur des entrées identiques
+
+`python -B -m backend.agents.benchmark_m07 --gemma` mesure les règles et les deux serveurs Gemma de M06. Ajouter `--openjev-model IDENTIFIANT` pour inclure OpenJEV sur ces mêmes contextes. Chaque ligne conserve le contexte, les candidats, le choix, la validation, la latence et les compteurs renvoyés par le fournisseur.
+
+| Politique | Actions valides | Accord annoté | Latence observée | Tokens |
+|---|---:|---:|---|---:|
+| Règles | 3/3 | 2/3 | Moins de 1 ms par décision | 0 |
+| Gemma structuré | 3/3 | 2/3 | 1,32 à 2,72 s | 536 |
+| OpenJEV | À mesurer | À mesurer | À mesurer | À mesurer |
+
+Les deux politiques mesurées s'écartent de l'annotation sur des cas différents. L'échantillon de trois décisions ne permet pas d'établir une différence générale. [Trace appariée](verification_m07_apparie.json).
+
+Les fichiers du checkpoint Open-Jev 2B ont été récupérés à la révision `0c7aa498b1627be8da4acf34c863ff0ee0a92785`. Ses métadonnées déclarent un contexte de 4 096 tokens et la base Qwen3.5-2B à la révision `15852e8c16360a2fea060d615a32b45270f8a8fc`. Le fichier principal de cette base pèse 4,55 Go. Une lecture partielle a réussi. Le chargement du modèle complet et les mesures sur Corvale restent à effectuer. [Checkpoint](https://huggingface.co/ZefanCai/Open-Jev-2B/tree/0c7aa498b1627be8da4acf34c863ff0ee0a92785) · [Base épinglée](https://huggingface.co/Qwen/Qwen3.5-2B/tree/15852e8c16360a2fea060d615a32b45270f8a8fc).
