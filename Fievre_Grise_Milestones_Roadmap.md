@@ -299,17 +299,17 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Implémenter un scheduler à horloge simulée explicite, indépendant de l'horloge murale.
-- [ ] Mode `sync` : collecter les décisions de la même étape, puis appliquer un ordre déterministe documenté.
-- [ ] Mode `async` : chaque agent a ses échéances et latences réelles ; les retours LLM deviennent des événements proposés, jamais des modifications directes de l'état.
-- [ ] Distinguer `simulated_at`, `processed_at` (UTC réel), `observed_through` et `effective_at` lorsque nécessaire.
-- [ ] Lire `world_version` au moment de préparer la décision ; invalider ou réévaluer une action devenue incompatible avant l'application.
-- [ ] Définir une politique explicite pour résultats tardifs : rejeter/replanifier ou appliquer seulement si les préconditions restent vraies.
+- [x] Implémenter un scheduler à horloge simulée explicite, indépendant de l'horloge murale.
+- [x] Mode `sync` : collecter les décisions de la même étape, puis appliquer un ordre déterministe documenté.
+- [x] Mode `async` : chaque agent a ses échéances et latences réelles ; les retours LLM deviennent des événements proposés, jamais des modifications directes de l'état.
+- [x] Distinguer `simulated_at`, `processed_at` (UTC réel), `observed_through` et `effective_at` lorsque nécessaire.
+- [x] Lire `world_version` au moment de préparer la décision ; invalider ou réévaluer une action devenue incompatible avant l'application.
+- [x] Définir une politique explicite pour résultats tardifs : rejeter/replanifier ou appliquer seulement si les préconditions restent vraies.
 - [ ] Tester : un habitant **ne peut pas réagir à un bulletin non encore publié/reçu**.
 - [ ] Compter `temporal_violation_detected`, `stale_decision`, `replan`, `timeout` et les décisions supprimées.
 - [ ] Mesurer écart événement → Kafka → KPI → Godot (simulated time et wall time distincts).
-- [ ] Comparer `sync` vs `async` sur le même scénario, avec seeds contrôlés et mêmes définitions de sortie.
-- [ ] Tester 2 fournisseurs LLM avec latences différentes et un agent « muet » ; s'assurer que le monde continue.
+- [x] Comparer `sync` vs `async` sur le même scénario, avec seeds contrôlés et mêmes définitions de sortie.
+- [x] Tester 2 fournisseurs LLM avec latences différentes et un agent « muet » ; s'assurer que le monde continue.
 
 **Livrables :** `scheduler.py`, journal de causalité, tests d'ordre, rapport de comparaison des modes.  
 **Critère de passage :** zéro **action acceptée** reposant sur une information future ; violations détectées et comptées ; le mode est sélectionnable en CLI/config.

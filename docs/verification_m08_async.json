@@ -1,0 +1,39 @@
+{
+  "mode": "async",
+  "seed": 4207,
+  "tick": 97,
+  "counters": {
+    "stale_decision": 2,
+    "discarded": 2
+  },
+  "journal": [
+    {
+      "agent": "commercant_quartier_bas_01",
+      "simulated_at": 88,
+      "observed_through": 88,
+      "world_version": 88,
+      "effective_at": null,
+      "action": "FOLLOW_ROUTINE",
+      "status": "stale_decision",
+      "processed_at": "2026-11-14T14:49:12.588345+00:00"
+    },
+    {
+      "agent": "parent_quartier_haut_01",
+      "simulated_at": 88,
+      "observed_through": 88,
+      "world_version": 88,
+      "effective_at": null,
+      "action": "REDUCE_CONTACTS",
+      "status": "stale_decision",
+      "processed_at": "2026-11-14T14:49:14.614966+00:00"
+    }
+  ],
+  "curve": {
+    "tick": 97,
+    "S": 39,
+    "E": 9,
+    "I": 10,
+    "R": 2
+  },
+  "remaining": 0
+}
