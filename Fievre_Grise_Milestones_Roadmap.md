@@ -444,8 +444,8 @@ flowchart LR
 - [ ] Exécuter l'installation à froid sur une deuxième machine ou environnement vierge. *(venv vierge sur la même machine uniquement)*
 - [x] Préparer la démo : lancement, inspection d'agent, annonce/rumeur, courbes, bascule sync/async, replay sans LLM.
 - [x] Faire un essai de soutenance « incident » : LLM arrêté, Kafka temporairement interrompu, replay de secours.
-- [x] Taguer une release et figer dépendances, corpus, configs, exemples et figures. *(tag v1.0.0, `requirements.lock`)*
-- [x] Fournir dépôt Git, rapport technique/scientifique et support de présentation. *(support : docs/support_soutenance.md et deck de 11 diapositives)*
+- [x] Taguer une release et figer dépendances, corpus, configs, exemples et figures. *(tags v1.0.0 puis v1.1.0 avec le jeu 3D, `requirements.lock`)*
+- [x] Fournir dépôt Git, rapport technique/scientifique et support de présentation. *(support : docs/support_soutenance.md et deck de 12 diapositives)*
 
 **Livrables :** dépôt final, rapport, UML, support, vidéo/captures si souhaité, run archivé.  
 **Critère de passage :** tous les points de la définition de terminé (section 0.2) passent en démonstration.

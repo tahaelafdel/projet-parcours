@@ -1,6 +1,6 @@
 # FIÈVRE GRISE · Trame de présentation
 
-Cette trame accompagne le [rapport technique](rapport_technique.md) et les archives de résultats. Le support de diapositives correspondant (11 diapositives, notes de l’orateur incluses) est publié comme artefact privé de l’auteur, exportable en PowerPoint ou PDF : https://claude.ai/artifact/8pQqjfAHKY6qxgbPsY8oy3
+Cette trame accompagne le [rapport technique](rapport_technique.md) et les archives de résultats. Le support de diapositives correspondant (12 diapositives, notes de l’orateur incluses) est publié comme artefact privé de l’auteur, exportable en PowerPoint ou PDF : https://claude.ai/artifact/8pQqjfAHKY6qxgbPsY8oy3
 
 ## 1. Question et monde étudié
 
@@ -10,7 +10,7 @@ Cette trame accompagne le [rapport technique](rapport_technique.md) et les archi
 
 ## 2. Fonctionnement
 
-- Python simule les habitants et leurs contacts. Godot affiche le monde.
+- Python simule les habitants et leurs contacts. Godot présente le monde comme un jeu 3D sans joueur : menu, paramètres, partie observée, pause et bilan. [Jeu 3D](jeu_3d.md).
 - Une mémoire filtrée par agent et par temps alimente les décisions locales.
 - Gemma 1B et 4B proposent des actions. Le moteur les valide et applique les règles en repli.
 - Kafka et SQLite conservent le flux de la baseline instrumentée. Le rejeu scellé permet la lecture de secours.
@@ -36,7 +36,7 @@ Cette trame accompagne le [rapport technique](rapport_technique.md) et les archi
 
 ## 6. Démonstration et robustesse
 
-- Montrer un habitant, sa mémoire, une rumeur et les courbes.
+- Lancer une nouvelle simulation depuis le menu du jeu, puis montrer un habitant, sa mémoire, une rumeur, les courbes et le cycle jour et nuit.
 - Montrer les modes temporels en redémarrant la passerelle avec la configuration appropriée.
 - En secours, lire l'archive scellée avec les services d'inférence et Kafka arrêtés.
 - L'essai automatisé couvre aussi la coupure Kafka, les doublons et le repli sans modèle. [Déroulé](demo_soutenance.md) · [Incidents](soutenance_incident.md).
