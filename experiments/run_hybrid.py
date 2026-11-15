@@ -20,21 +20,32 @@ from experiments.analyze import MATRIX
 from experiments.hybrid import allocate, wave
 
 
-async def run_hybrid(folder, seed, pilot, retrieval=True):
+async def run_hybrid(folder, seed, pilot, retrieval=True, all_large=False):
     config = Path("configs/runs/baseline.yaml")
     run = replace(
-        load_run(config), seed=seed, roles={"rule": 42, "small": 12, "large": 6}
+        load_run(config),
+        seed=seed,
+        roles={"rule": 0, "small": 0, "large": 60}
+        if all_large
+        else {"rule": 42, "small": 12, "large": 6},
     )
     if pilot:
         run = replace(
             run, scenario=run.scenario | {"clock": run.scenario["clock"] | {"days": 1}}
         )
     sim = Baseline(Scenario(run, MAP_CONFIG))
-    allocation = allocate(sim.world.residents, run.scenario["profiles"])
+    allocation = (
+        dict.fromkeys(sim.world.residents, "large")
+        if all_large
+        else allocate(sim.world.residents, run.scenario["profiles"])
+    )
     metadata = replay_metadata(config, run, True)
     metadata["configuration"].update(seed=seed, roles=run.roles)
     metadata.update(
-        profiles=allocation, policy="hybrid_sync", pilot=pilot, retrieval=retrieval
+        profiles=allocation,
+        policy="hybrid_sync_all_large" if all_large else "hybrid_sync",
+        pilot=pilot,
+        retrieval=retrieval,
     )
     metadata["experiment_sha256"] = {
         path.as_posix(): sha256(path.read_bytes()).hexdigest()
@@ -85,6 +96,7 @@ async def run_hybrid(folder, seed, pilot, retrieval=True):
         "seed": seed,
         "pilot": pilot,
         "retrieval": retrieval,
+        "all_large": all_large,
         "duration_s": elapsed,
         "frames": len(hashes),
         "opportunities": opportunities,
@@ -105,7 +117,14 @@ if __name__ == "__main__":
     )
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--without-retrieval", action="store_true")
+    parser.add_argument("--all-large", action="store_true")
     args = parser.parse_args()
     asyncio.run(
-        run_hybrid(args.folder, args.seed, args.pilot, not args.without_retrieval)
+        run_hybrid(
+            args.folder,
+            args.seed,
+            args.pilot,
+            not args.without_retrieval,
+            args.all_large,
+        )
     )
