@@ -174,7 +174,9 @@ class Live:
                 ):
                     item["rule_source"] = "belief"
                 event = type(event)(event.tick, event.kind, key, item)
-                self.decisions[key] = item | {"reason": reasons[key]}
+                # Les trames restent identiques aux archives antérieures.
+                shown = {k: v for k, v in item.items() if k != "decided_by"}
+                self.decisions[key] = shown | {"reason": reasons[key]}
             elif event.kind in {"message", "belief", "exposure"}:
                 pulses.append({"kind": event.kind, "agent": key})
                 if event.kind == "message":
