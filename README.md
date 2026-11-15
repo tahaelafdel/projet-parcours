@@ -8,7 +8,7 @@ Les mesures locales documentées ont été réalisées sous Windows 11 avec un I
 
 ## Jouer à Corvale en 3D
 
-`godot --path apps/godot` ouvre le jeu : une simulation en 3D sans joueur, avec menu principal, paramètres, partie, menu pause et bilan de fin. **Nouvelle simulation** règle la population (20 à 120), la graine, le mode synchrone ou asynchrone, les modèles Gemma locaux et l'enregistrement d'un journal, puis lance elle-même la passerelle Python. **Rejouer une archive** lit un journal scellé, par exemple `Corvale_M10.jsonl`, sans modèle ni Kafka.
+`godot --path apps/godot` ouvre le jeu : une simulation en 3D sans joueur, avec menu principal, paramètres, partie, menu pause et bilan de fin. **Nouvelle simulation** règle la population (20 à 120), la graine, le mode synchrone ou asynchrone, les modèles Gemma locaux et l'enregistrement d'un journal, puis lance elle-même la passerelle Python. Le choix **Décisions des habitants** permet de confier tout ou partie de la population à OpenJEV 2B, que le jeu démarre lui-même sur le GPU. **Rejouer une archive** lit un journal scellé, par exemple `Corvale_M10.jsonl`, sans modèle ni Kafka.
 
 Le jeu cherche Python dans `.venv` à la racine du projet. Sinon, régler l'interpréteur et le dossier du projet dans **Paramètres › Simulation**, ou définir `FIEVRE_PYTHON` et `FIEVRE_PROJET`. En partie : clic gauche pour inspecter un habitant, clic droit pour tourner, molette pour zoomer, ZQSD ou flèches pour se déplacer, F pour suivre l'habitant choisi, C pour la caméra cinématique, H pour masquer l'interface, Espace pour la pause et Échap pour le menu. Détails et vérification : [le jeu 3D](docs/jeu_3d.md).
 

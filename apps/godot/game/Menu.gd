@@ -144,11 +144,26 @@ func _build_new_game() -> void:
 	temporal.add_item("Asynchrone : le monde avance sans attendre")
 	column.add_child(temporal)
 	fields.temporal = temporal
-	var models := CheckButton.new()
-	models.text = "Modèles locaux Gemma 1B et 4B"
-	column.add_child(models)
-	fields.models = models
-	column.add_child(UiTheme.label("Exige les serveurs Gemma actifs (ports 18891 et 18892).", 14, UiTheme.MUTED))
+	column.add_child(UiTheme.label("Décisions des habitants", 17, UiTheme.MUTED))
+	var decisions := OptionButton.new()
+	decisions.add_item("Règles seulement")
+	decisions.add_item("OpenJEV pour 30 % des habitants")
+	decisions.add_item("OpenJEV pour tous les habitants")
+	decisions.add_item("Gemma 1B et 4B (pilote, 2 habitants)")
+	decisions.select(1 if Reglages.openjev_ready_on_disk() else 0)
+	column.add_child(decisions)
+	fields.decisions = decisions
+	var decisions_hint := UiTheme.label("", 14, UiTheme.MUTED)
+	decisions_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(decisions_hint)
+	var hints := [
+		"Les règles du moteur décident pour tout le monde.",
+		"OpenJEV 2B, lancé sur le GPU par le jeu, décide pour un habitant sur trois. Environ 0,5 s par décision.",
+		"OpenJEV décide pour chacun : la ville marque une pause d’environ 30 s à chaque vague de décisions.",
+		"Exige les serveurs Gemma déjà actifs (ports 18891 et 18892).",
+	]
+	decisions.item_selected.connect(func(index: int): decisions_hint.text = hints[index])
+	decisions_hint.text = hints[decisions.selected]
 	var journal := CheckButton.new()
 	journal.text = "Enregistrer un journal rejouable"
 	column.add_child(journal)
@@ -218,7 +233,7 @@ func _start_live() -> void:
 		"population": int(fields.population.value),
 		"seed": int(fields.seed.value),
 		"temporal": "sync" if fields.temporal.selected == 0 else "async",
-		"models": fields.models.button_pressed,
+		"decisions": ["rules", "openjev_part", "openjev_all", "gemma"][fields.decisions.selected],
 		"journal": fields.journal.button_pressed,
 	})
 

@@ -22,6 +22,7 @@ const DEFAULTS := {
 	"simulation/projet": "",
 	"simulation/port": 8765,
 	"simulation/archive": "",
+	"openjev/dossier": "",
 }
 
 var values := DEFAULTS.duplicate()
@@ -100,3 +101,18 @@ func default_archive() -> String:
 	if configured != "":
 		return configured
 	return project_root().path_join("../Corvale_M10.jsonl").simplify_path()
+
+
+## Dossier contenant openjev-src, openjev-venv et openjev-checkpoint-local.
+func openjev_folder() -> String:
+	var configured: String = get_value("openjev/dossier")
+	if configured != "":
+		return configured
+	if OS.has_environment("FIEVRE_OPENJEV"):
+		return OS.get_environment("FIEVRE_OPENJEV")
+	return project_root().path_join("../../work").simplify_path()
+
+
+func openjev_ready_on_disk() -> bool:
+	var folder := openjev_folder()
+	return DirAccess.dir_exists_absolute(folder.path_join("openjev-src")) and DirAccess.dir_exists_absolute(folder.path_join("openjev-checkpoint-local"))

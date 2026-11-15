@@ -32,6 +32,7 @@ class Live:
         self.allowed = sim.data.get("interactive_actions", []) if not sim.sir else []
         self.decisions = {}
         self.accepted = set()
+        self.assigned = {}
         self.repo = MemoryRepository(database, self.id)
         self.memories = ResidentMemory(self.repo, sim)
         self.indicators = Indicators(self.repo.db, self.id)
@@ -57,7 +58,7 @@ class Live:
         residents = {}
         for key, r in sim.world.residents.items():
             residents[key] = asdict(r) | {
-                "provider": "rules",
+                "provider": self.assigned.get(key, "rules"),
                 "decision": self.decisions.get(key),
                 "memories": self.memories.inspect(key, sim.clock.tick),
             }

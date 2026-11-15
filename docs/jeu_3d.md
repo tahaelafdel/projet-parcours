@@ -41,3 +41,15 @@ Les réglages sont enregistrés dans `user://reglages.cfg`.
 - Non vérifié automatiquement : l’écran de fin de partie (il exige une simulation complète de 14 jours), le plein écran et le mode avec modèles Gemma depuis le menu.
 
 Captures : [menu](jeu3d_menu.png), [partie de jour](jeu3d_partie.png), [partie de nuit avec suivi d’un habitant](jeu3d_nuit.png).
+
+## OpenJEV pour les décisions des habitants
+
+Le menu **Nouvelle simulation** propose quatre politiques de décision : règles seulement, OpenJEV pour 30 % des habitants, OpenJEV pour tous les habitants, ou le pilote Gemma à deux habitants. Avec OpenJEV, le jeu démarre d’abord le serveur Open-Jev 2B sur le GPU (port 8791), attend qu’il soit prêt (environ 30 s), puis lance la passerelle avec `--openjev open-jev --openjev-agents N`. Un serveur déjà actif sur ce port est réutilisé et n’est pas arrêté en quittant.
+
+À chaque heure de décision, la passerelle interroge OpenJEV pour chaque habitant qui lui est confié, un par un, avec le contexte filtré par le temps et jusqu’à trois souvenirs. Le validateur du moteur contrôle chaque proposition : une action impossible laisse la décision aux règles. Les habitants confiés à OpenJEV portent un losange cyan au-dessus de la tête, et l’inspecteur affiche « Décidé par OpenJEV » avec la raison « Maximum du score OpenJEV ».
+
+Coût mesuré : environ 0,45 s par décision, sans gain en parallèle. Avec 60 habitants, une vague complète prend environ 27 s, pendant lesquelles la ville attend en mode synchrone. Avec 30 %, environ 8 s.
+
+Le dossier OpenJEV (`openjev-src`, `openjev-venv`, `openjev-checkpoint-local`) se règle dans **Paramètres › Simulation** ou par `FIEVRE_OPENJEV`. Par défaut, le jeu le cherche dans `../../work` depuis la racine du projet.
+
+Vérification (`VerifyGame3D.gd -- openjev`, 40 habitants, 12 confiés à OpenJEV) : 3 réussites sur 3. À la première vague, 10 puis 12 puis 12 décisions OpenJEV ont été appliquées ; les autres ont été refusées par le validateur et remplacées par les règles. [Capture](jeu3d_openjev.png).

@@ -26,6 +26,13 @@ var waited := 0.0
 var retry := 0.0
 var log_lines: PackedStringArray = []
 var pipes: Array = []
+var openjev_pid := -1
+var phase := ""
+var phase_wait := 0.0
+var poll_clock := 0.0
+var health: HTTPRequest
+var health_busy := false
+var gateway_port := 0
 
 
 func _ready() -> void:
@@ -33,6 +40,10 @@ func _ready() -> void:
 	request.timeout = 5
 	request.request_completed.connect(_on_command_result)
 	add_child(request)
+	health = HTTPRequest.new()
+	health.timeout = 2
+	health.request_completed.connect(_on_health)
+	add_child(health)
 	get_tree().auto_accept_quit = false
 
 
@@ -45,7 +56,8 @@ func _notification(what: int) -> void:
 
 
 ## options : mode ("live", "replay" ou "connect"), population, seed,
-## temporal ("sync" ou "async"), models (bool), journal (bool), replay (chemin), url.
+## temporal ("sync" ou "async"), decisions ("rules", "openjev_part", "openjev_all"
+## ou "gemma"), journal (bool), replay (chemin), url.
 func start(new_options: Dictionary) -> void:
 	stop()
 	options = new_options.duplicate()
@@ -61,26 +73,82 @@ func start(new_options: Dictionary) -> void:
 	else:
 		var port := _free_port(int(Reglages.get_value("simulation/port")))
 		base = "http://127.0.0.1:%d" % port
+		if mode == "live" and str(options.get("decisions", "rules")).begins_with("openjev"):
+			# OpenJEV d'abord : la passerelle ne démarre qu'une fois le modèle chargé.
+			gateway_port = port
+			phase = "openjev_probe"
+			phase_wait = 0.0
+			poll_clock = 1.0
+			status_changed.emit("Recherche du serveur OpenJEV…")
+			return
 		if not _launch(port):
 			return
 	_connect_stream()
 
 
+func _launch_openjev() -> bool:
+	var folder := Reglages.openjev_folder()
+	var source := folder.path_join("openjev-src")
+	var checkpoint := folder.path_join("openjev-checkpoint-local")
+	var python := folder.path_join("openjev-venv/Scripts/python.exe" if OS.get_name() == "Windows" else "openjev-venv/bin/python")
+	if not DirAccess.dir_exists_absolute(source) or not FileAccess.file_exists(python):
+		_fail("OpenJEV introuvable dans %s. Réglez le dossier dans Paramètres › Simulation, ou choisissez les règles." % folder)
+		return false
+	var args := ["-m", "jev.server", "--checkpoint", checkpoint, "--device", "cuda:0", "--max-length", "4096", "--batch-size", "1", "--no-prefix-cache"]
+	var result: Dictionary
+	if OS.get_name() == "Windows":
+		var line := "cd /d \"%s\" && \"%s\" %s" % [source, python, " ".join(_quoted(PackedStringArray(args)))]
+		result = OS.execute_with_pipe("cmd.exe", PackedStringArray(["/c", line]), false)
+	else:
+		var line := "cd '%s' && exec '%s' %s" % [source, python, " ".join(_quoted(PackedStringArray(args)))]
+		result = OS.execute_with_pipe("/bin/sh", PackedStringArray(["-c", line]), false)
+	if result.is_empty() or int(result.get("pid", -1)) <= 0:
+		_fail("Impossible de lancer OpenJEV avec %s." % python)
+		return false
+	openjev_pid = int(result.pid)
+	pipes.append_array([result.get("stdio"), result.get("stderr")])
+	status_changed.emit("Chargement d’OpenJEV 2B sur le GPU… (environ 30 s)")
+	return true
+
+
+func _on_health(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	health_busy = false
+	if not phase.begins_with("openjev"):
+		return
+	var ready := result == HTTPRequest.RESULT_SUCCESS and code == 200 and "ready" in body.get_string_from_utf8()
+	if ready:
+		phase = ""
+		status_changed.emit("OpenJEV prêt. Démarrage de la simulation…")
+		if _launch(gateway_port):
+			_connect_stream()
+	elif phase == "openjev_probe":
+		phase = "openjev_loading"
+		_launch_openjev()
+
+
 func stop() -> void:
 	active = false
+	phase = ""
+	if openjev_pid > 0:
+		_kill(openjev_pid)
+	openjev_pid = -1
 	queued = []
 	in_flight = ""
 	if socket:
 		socket.close()
 		socket = null
 	if pid > 0:
-		if OS.get_name() == "Windows":
-			OS.execute("taskkill", PackedStringArray(["/PID", str(pid), "/T", "/F"]))
-		elif OS.is_process_running(pid):
-			OS.kill(pid)
+		_kill(pid)
 	pid = -1
 	pipes = []
 	_set_online(false)
+
+
+func _kill(process: int) -> void:
+	if OS.get_name() == "Windows":
+		OS.execute("taskkill", PackedStringArray(["/PID", str(process), "/T", "/F"]))
+	elif OS.is_process_running(process):
+		OS.kill(process)
 
 
 func is_replay() -> bool:
@@ -118,8 +186,12 @@ func _launch(port: int) -> bool:
 		args.append_array(["--replay", str(options.get("replay", ""))])
 	else:
 		args.append_array(["--population", str(int(options.get("population", 60))), "--seed", str(int(options.get("seed", 4207))), "--mode", str(options.get("temporal", "sync"))])
-		if options.get("models", false):
+		var decisions := str(options.get("decisions", "gemma" if options.get("models", false) else "rules"))
+		if decisions == "gemma":
 			args.append("--local-models")
+		elif decisions.begins_with("openjev"):
+			var share := 0 if decisions == "openjev_all" else maxi(1, roundi(int(options.get("population", 60)) * 0.3))
+			args.append_array(["--openjev", "open-jev", "--openjev-agents", str(share)])
 		if options.get("journal", false):
 			var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 			args.append_array(["--journal", "results/parties/partie-%s.jsonl" % stamp])
@@ -135,7 +207,7 @@ func _launch(port: int) -> bool:
 		_fail("Impossible de lancer la passerelle avec %s." % python)
 		return false
 	pid = int(result.pid)
-	pipes = [result.get("stdio"), result.get("stderr")]
+	pipes.append_array([result.get("stdio"), result.get("stderr")])
 	status_changed.emit("Démarrage de la simulation…")
 	return true
 
@@ -175,6 +247,19 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	_read_logs()
+	if phase.begins_with("openjev"):
+		phase_wait += delta
+		poll_clock += delta
+		if openjev_pid > 0 and not OS.is_process_running(openjev_pid):
+			_fail("Le serveur OpenJEV s'est arrêté au démarrage.")
+			return
+		if phase_wait > 240.0:
+			_fail("OpenJEV n'est pas prêt après 4 minutes.")
+			return
+		if poll_clock >= 1.0 and not health_busy:
+			poll_clock = 0.0
+			health_busy = health.request("http://127.0.0.1:8791/health") == OK
+		return
 	if pid > 0 and not OS.is_process_running(pid) and frame.is_empty():
 		_fail("La passerelle s'est arrêtée au démarrage.")
 		return

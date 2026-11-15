@@ -18,6 +18,17 @@ def main():
     parser.add_argument("--journal", type=Path)
     parser.add_argument("--replay", type=Path)
     parser.add_argument("--local-models", action="store_true")
+    parser.add_argument(
+        "--openjev",
+        metavar="MODELE",
+        help="Faire décider les habitants par OpenJEV (identifiant du service, port 8791)",
+    )
+    parser.add_argument(
+        "--openjev-agents",
+        type=int,
+        default=0,
+        help="Nombre d'habitants décidés par OpenJEV (0 : tous)",
+    )
     parser.add_argument("--population", type=int, help="Remplace la population")
     parser.add_argument("--seed", type=int, help="Remplace la graine")
     parser.add_argument("--mode", choices=("sync", "async"), help="Mode temporel")
@@ -38,6 +49,9 @@ def main():
             args.projection,
             args.journal,
             {"population": args.population, "seed": args.seed, "mode": args.mode},
+            {"model": args.openjev, "agents": args.openjev_agents}
+            if args.openjev
+            else None,
         ),
         host="127.0.0.1",
         port=args.port,

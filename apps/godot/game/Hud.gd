@@ -403,7 +403,7 @@ func _refresh_inspector(frame: Dictionary) -> void:
 	var agent: Dictionary = frame.agents[selected]
 	var state := str(agent.state)
 	var color: Color = UiTheme.STATES.get(state, Color.WHITE)
-	var provider := "Modèle local" if str(agent.get("provider", "rules")) != "rules" else "Agent à règles"
+	var provider: String = {"openjev": "[color=#81d4db]Décidé par OpenJEV[/color]", "rules": "Agent à règles"}.get(str(agent.get("provider", "rules")), "Modèle local")
 	var text := "[b]%s[/b]\n%s · %s\n" % [str(selected).replace("_", " "), str(agent.profile).capitalize(), provider]
 	text += "[color=#%s]%s[/color] · %s\n\n" % [color.to_html(false), UiTheme.STATE_NAMES.get(state, state), str(agent.location).replace("_", " ")]
 	text += "Cause retenue : %s\nConfiance : %.0f %%\n" % [str(agent.beliefs.cause_presumee).replace("_", " "), float(agent.trust) * 100]

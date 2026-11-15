@@ -38,6 +38,7 @@ func _ready() -> void:
 	_text(simulation, "simulation/projet", "Dossier du projet", Reglages.project_root())
 	_spin(simulation, "simulation/port", "Port de la passerelle", 1024, 65000)
 	_text(simulation, "simulation/archive", "Archive de secours", Reglages.default_archive())
+	_text(simulation, "openjev/dossier", "Dossier OpenJEV (openjev-src, openjev-venv, openjev-checkpoint-local)", Reglages.openjev_folder())
 	simulation.add_child(UiTheme.label("Champs vides : valeurs détectées automatiquement.", 15, UiTheme.MUTED))
 	status = UiTheme.label("", 15, UiTheme.WARM)
 	column.add_child(status)

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict
 from ..config import load_run, mapping
 from ..agents.benchmark_m07 import StructuredBenchmark
 from ..agents.decisions import ROUTINE, world_context
+from ..agents.openjev_adapter import OpenJEV
 from ..agents.scheduler import Request, Scheduler
 from ..simulation.baseline import Baseline, decision_reason
 from ..simulation.world import Scenario
@@ -32,8 +33,41 @@ class Command(BaseModel):
     value: int | None = None
 
 
-async def clock(session, scheduler=None):
-    if scheduler:
+def openjev_agents(residents, count):
+    """Choisit les habitants décidés par OpenJEV, répartis entre les profils."""
+    ordered = sorted(residents, key=lambda key: (residents[key].profile, key))
+    if not count or count >= len(ordered):
+        return ordered
+    step = len(ordered) / count
+    return sorted(ordered[int(i * step)] for i in range(count))
+
+
+async def openjev_step(session, scheduler, provider, agents):
+    """Une vague de décisions OpenJEV, un habitant après l'autre."""
+    sim = session.sim
+    if sim.clock.tick % 24 not in sim.data["clock"]["decision_hours"]:
+        return {}
+    accepted = {}
+    for agent in agents:
+        if session.paused:
+            break
+        request = Request(
+            decision_context(session, agent), provider, tuple(ROUTINE.values()), 8
+        )
+        accepted.update(
+            await scheduler.collect(
+                [request], lambda key: decision_context(session, key)
+            )
+        )
+    return accepted
+
+
+async def clock(session, scheduler=None, openjev=None):
+    if openjev:
+        provider = OpenJEV(openjev.get("model", "open-jev"), openjev.get("port", 8791))
+        agents = openjev_agents(session.sim.world.residents, openjev.get("agents", 0))
+        session.assigned = dict.fromkeys(agents, "openjev")
+    if scheduler and not openjev:
         models = mapping(MODEL_CONFIG)
         profiles = mapping(PROFILE_CONFIG)
     last_request = {}
@@ -45,9 +79,12 @@ async def clock(session, scheduler=None):
             if not scheduler:
                 session.update(advance=True)
                 continue
-            proposals, submitted = await scheduled_step(
-                session, scheduler, models, profiles, last_request, submitted
-            )
+            if openjev:
+                proposals = await openjev_step(session, scheduler, provider, agents)
+            else:
+                proposals, submitted = await scheduled_step(
+                    session, scheduler, models, profiles, last_request, submitted
+                )
             if not session.paused:
                 session.update(
                     advance=True,
@@ -142,6 +179,7 @@ def make_app(
     projection: Path | None = None,
     journal_path: Path | None = None,
     overrides: dict | None = None,
+    openjev: dict | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
@@ -175,9 +213,18 @@ def make_app(
                 stack.callback(app.state.session.repo.close)
             else:
                 app.state.session = Replay(replay)
-            scheduler = Scheduler(run.mode) if local_models and replay is None else None
+            if local_models and openjev:
+                raise ValueError("Choisir Gemma ou OpenJEV, pas les deux")
+            use_models = (local_models or openjev) and replay is None
+            scheduler = Scheduler(run.mode) if use_models else None
             app.state.scheduler = scheduler
-            task = asyncio.create_task(clock(app.state.session, scheduler))
+            task = asyncio.create_task(
+                clock(
+                    app.state.session,
+                    scheduler,
+                    openjev if replay is None else None,
+                )
+            )
             try:
                 yield
             finally:

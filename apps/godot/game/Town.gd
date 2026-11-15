@@ -429,6 +429,8 @@ func _make_agent(id: String, data: Dictionary) -> Dictionary:
 	beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var beam := add_mesh(node, cylinder(0.5, 14, 0.5, 12), beam_mat, Vector3(0, 7, 0), Vector3.ZERO, false)
 	beam.visible = false
+	var marker := add_mesh(node, prism(Vector3(0.6, 0.6, 0.6)), mat(Color("81d4db"), 0.3, Color("2f8f98")), Vector3(0, 2.25, 0), Vector3(PI, 0, 0), false)
+	marker.visible = false
 	var picker := StaticBody3D.new()
 	picker.set_meta("agent", id)
 	var shape := CollisionShape3D.new()
@@ -441,7 +443,7 @@ func _make_agent(id: String, data: Dictionary) -> Dictionary:
 	node.add_child(picker)
 	var start: Vector3 = locations.get(str(data.get("location", "")), Vector3.ZERO)
 	node.position = start
-	return {"node": node, "body": body, "head": head, "ring": ring, "halo": halo, "beam": beam, "path": [], "target": start, "location": str(data.get("location", "")), "slot": Vector3.ZERO, "state": "S", "phase": randf() * TAU}
+	return {"node": node, "body": body, "head": head, "ring": ring, "halo": halo, "beam": beam, "marker": marker, "path": [], "target": start, "location": str(data.get("location", "")), "slot": Vector3.ZERO, "state": "S", "phase": randf() * TAU}
 
 
 func _capsule() -> CapsuleMesh:
@@ -492,6 +494,7 @@ func update_agents(data: Dictionary, pulses: Array) -> void:
 			agent.body.material_override = mat(UiTheme.STATES.get(state, Color.WHITE), 0.7, UiTheme.STATES.I * 0.35 if state == "I" else Color(0, 0, 0))
 			if state == "I":
 				pulse(id, "exposure")
+		agent.marker.visible = str(info.get("provider", "rules")) == "openjev"
 		var action := str(info.get("action", "maintenir"))
 		agent.ring.visible = ACTION_COLORS.has(action)
 		if agent.ring.visible:
@@ -606,6 +609,8 @@ func _process(delta: float) -> void:
 		agent.phase += delta * (10.0 if moving else 2.0)
 		agent.body.position.y = 0.75 + (absf(sin(agent.phase)) * 0.12 if moving else sin(agent.phase) * 0.02)
 		agent.head.position.y = agent.body.position.y + 0.95
+		agent.marker.position.y = agent.body.position.y + 1.75 + sin(agent.phase * 0.5) * 0.06
+		agent.marker.rotation.y += delta * 1.5
 
 
 func pick(camera: Camera3D, screen_point: Vector2) -> String:
