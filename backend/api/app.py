@@ -55,7 +55,7 @@ def decider(spec):
     return OpenJEV(spec.get("model", "open-jev"), spec.get("port", 8791)), "openjev"
 
 
-async def openjev_step(session, scheduler, provider, agents):
+async def openjev_step(session, scheduler, provider, agents, autonomy=None):
     """Une vague de décisions OpenJEV, un habitant après l'autre."""
     sim = session.sim
     if sim.clock.tick % 24 not in sim.data["clock"]["decision_hours"]:
@@ -66,11 +66,11 @@ async def openjev_step(session, scheduler, provider, agents):
             break
         # Raison, croyance, alerte et lieu : modèles génératifs seulement.
         # OpenJEV note chaque option séparément (environ 9 s pour quatre questions).
-        autonomy = isinstance(provider, ChatDecision)
-        context = decision_context(session, agent, autonomy=autonomy)
+        free = isinstance(provider, ChatDecision) if autonomy is None else autonomy
+        context = decision_context(session, agent, autonomy=free)
         # Seules les actions réalisables à cet instant sont proposées au modèle.
         allowed = tuple(a for a in ROUTINE.values() if a in current_actions(context))
-        request = Request(context, provider, allowed, 20 if autonomy else 8)
+        request = Request(context, provider, allowed, 20 if free else 8)
         accepted.update(
             await scheduler.collect(
                 [request], lambda key: decision_context(session, key)
