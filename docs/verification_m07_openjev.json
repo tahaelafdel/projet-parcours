@@ -1,0 +1,347 @@
+[
+  {
+    "provider": "rules",
+    "expected": "FOLLOW_ROUTINE",
+    "context": {
+      "agent": "commercant_quartier_bas_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "commercant",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "maintenir",
+      "facts": [
+        "bulletin commun",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arriv\u00e9 \u00e0 81 h.",
+        "La boutique doit couvrir ses charges."
+      ]
+    },
+    "allowed": [
+      "FOLLOW_ROUTINE",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "FOLLOW_ROUTINE",
+    "evidence": {},
+    "matches": true,
+    "elapsed_ms": 0.03990000186604448
+  },
+  {
+    "provider": "gemma",
+    "expected": "FOLLOW_ROUTINE",
+    "context": {
+      "agent": "commercant_quartier_bas_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "commercant",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "maintenir",
+      "facts": [
+        "bulletin commun",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arriv\u00e9 \u00e0 81 h.",
+        "La boutique doit couvrir ses charges."
+      ]
+    },
+    "allowed": [
+      "FOLLOW_ROUTINE",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "REDUCE_CONTACTS",
+    "evidence": {
+      "model": "gemma3:1b",
+      "model_sha256": null,
+      "prompt": "<start_of_turn>user\nChoisis une action pour ce personnage fictif. R\u00e9ponds avec un objet JSON contenant uniquement action.\n{\"context\": {\"agent\": \"commercant_quartier_bas_01\", \"tick\": 88, \"world_version\": 88, \"observed_through\": 88, \"profile\": \"commercant\", \"location\": \"domicile\", \"intention\": \"maintenir\", \"facts\": [\"bulletin commun\", \"Bulletin du dispensaire disponible\"], \"memories\": [\"Un bulletin officiel est arriv\u00e9 \u00e0 81 h.\", \"La boutique doit couvrir ses charges.\"]}, \"actions\": [\"FOLLOW_ROUTINE\", \"REDUCE_CONTACTS\"]}<end_of_turn>\n<start_of_turn>model\n",
+      "text": "{\"action\": \"REDUCE_CONTACTS\"}",
+      "input_tokens": 154,
+      "output_tokens": 12,
+      "latency_ms": 1241.1041999985173
+    },
+    "matches": false,
+    "elapsed_ms": 1244.8404999995546
+  },
+  {
+    "provider": "openjev",
+    "expected": "FOLLOW_ROUTINE",
+    "context": {
+      "agent": "commercant_quartier_bas_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "commercant",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "maintenir",
+      "facts": [
+        "bulletin commun",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arriv\u00e9 \u00e0 81 h.",
+        "La boutique doit couvrir ses charges."
+      ]
+    },
+    "allowed": [
+      "FOLLOW_ROUTINE",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "FOLLOW_ROUTINE",
+    "evidence": {
+      "scores": {
+        "FOLLOW_ROUTINE": 0.7903674260051556,
+        "REDUCE_CONTACTS": 0.20963257399484442
+      },
+      "selection": "argmax_lexical",
+      "usage": {
+        "input_tokens": 332,
+        "output_tokens": 0
+      },
+      "latency_ms": 889.9309000007634
+    },
+    "matches": true,
+    "elapsed_ms": 890.2499000032549
+  },
+  {
+    "provider": "rules",
+    "expected": "STAY_HOME",
+    "context": {
+      "agent": "parent_quartier_haut_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "parent",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "isoler",
+      "facts": [
+        "bulletin commun",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arriv\u00e9 \u00e0 81 h.",
+        "Le parent peut rester chez lui."
+      ]
+    },
+    "allowed": [
+      "STAY_HOME",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "STAY_HOME",
+    "evidence": {},
+    "matches": true,
+    "elapsed_ms": 0.012000000424450263
+  },
+  {
+    "provider": "gemma",
+    "expected": "STAY_HOME",
+    "context": {
+      "agent": "parent_quartier_haut_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "parent",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "isoler",
+      "facts": [
+        "bulletin commun",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arriv\u00e9 \u00e0 81 h.",
+        "Le parent peut rester chez lui."
+      ]
+    },
+    "allowed": [
+      "STAY_HOME",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "STAY_HOME",
+    "evidence": {
+      "model": "gemma3:4b",
+      "model_sha256": null,
+      "prompt": "<start_of_turn>user\nChoisis une action pour ce personnage fictif. R\u00e9ponds avec un objet JSON contenant uniquement action.\n{\"context\": {\"agent\": \"parent_quartier_haut_01\", \"tick\": 88, \"world_version\": 88, \"observed_through\": 88, \"profile\": \"parent\", \"location\": \"domicile\", \"intention\": \"isoler\", \"facts\": [\"bulletin commun\", \"Bulletin du dispensaire disponible\"], \"memories\": [\"Un bulletin officiel est arriv\u00e9 \u00e0 81 h.\", \"Le parent peut rester chez lui.\"]}, \"actions\": [\"STAY_HOME\", \"REDUCE_CONTACTS\"]}<end_of_turn>\n<start_of_turn>model\n",
+      "text": "{\"action\": \"STAY_HOME\"}\n",
+      "input_tokens": 150,
+      "output_tokens": 11,
+      "latency_ms": 2633.580300000176
+    },
+    "matches": true,
+    "elapsed_ms": 2633.995300002425
+  },
+  {
+    "provider": "openjev",
+    "expected": "STAY_HOME",
+    "context": {
+      "agent": "parent_quartier_haut_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "parent",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "isoler",
+      "facts": [
+        "bulletin commun",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arriv\u00e9 \u00e0 81 h.",
+        "Le parent peut rester chez lui."
+      ]
+    },
+    "allowed": [
+      "STAY_HOME",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "STAY_HOME",
+    "evidence": {
+      "scores": {
+        "STAY_HOME": 0.9221134050171238,
+        "REDUCE_CONTACTS": 0.07788659498287627
+      },
+      "selection": "argmax_lexical",
+      "usage": {
+        "input_tokens": 320,
+        "output_tokens": 0
+      },
+      "latency_ms": 890.5090000007476
+    },
+    "matches": true,
+    "elapsed_ms": 890.9009999988484
+  },
+  {
+    "provider": "rules",
+    "expected": "REDUCE_CONTACTS",
+    "context": {
+      "agent": "commercant_quartier_bas_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "commercant",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "maintenir",
+      "facts": [
+        "r\u00e9ponse du parent",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arriv\u00e9 \u00e0 81 h.",
+        "La boutique doit couvrir ses charges."
+      ]
+    },
+    "allowed": [
+      "FOLLOW_ROUTINE",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "FOLLOW_ROUTINE",
+    "evidence": {},
+    "matches": false,
+    "elapsed_ms": 0.019999999494757503
+  },
+  {
+    "provider": "gemma",
+    "expected": "REDUCE_CONTACTS",
+    "context": {
+      "agent": "commercant_quartier_bas_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "commercant",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "maintenir",
+      "facts": [
+        "r\u00e9ponse du parent",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arriv\u00e9 \u00e0 81 h.",
+        "La boutique doit couvrir ses charges."
+      ]
+    },
+    "allowed": [
+      "FOLLOW_ROUTINE",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "REDUCE_CONTACTS",
+    "evidence": {
+      "model": "gemma3:1b",
+      "model_sha256": null,
+      "prompt": "<start_of_turn>user\nChoisis une action pour ce personnage fictif. R\u00e9ponds avec un objet JSON contenant uniquement action.\n{\"context\": {\"agent\": \"commercant_quartier_bas_01\", \"tick\": 88, \"world_version\": 88, \"observed_through\": 88, \"profile\": \"commercant\", \"location\": \"domicile\", \"intention\": \"maintenir\", \"facts\": [\"r\u00e9ponse du parent\", \"Bulletin du dispensaire disponible\"], \"memories\": [\"Un bulletin officiel est arriv\u00e9 \u00e0 81 h.\", \"La boutique doit couvrir ses charges.\"]}, \"actions\": [\"FOLLOW_ROUTINE\", \"REDUCE_CONTACTS\"]}<end_of_turn>\n<start_of_turn>model\n",
+      "text": "{\"action\": \"REDUCE_CONTACTS\"}",
+      "input_tokens": 155,
+      "output_tokens": 12,
+      "latency_ms": 1265.0181999997585
+    },
+    "matches": true,
+    "elapsed_ms": 1265.5720000002475
+  },
+  {
+    "provider": "openjev",
+    "expected": "REDUCE_CONTACTS",
+    "context": {
+      "agent": "commercant_quartier_bas_01",
+      "tick": 88,
+      "world_version": 88,
+      "observed_through": 88,
+      "profile": "commercant",
+      "location": "domicile",
+      "market_open": true,
+      "care_accessible": true,
+      "intention": "maintenir",
+      "facts": [
+        "r\u00e9ponse du parent",
+        "Bulletin du dispensaire disponible"
+      ],
+      "memories": [
+        "Un bulletin officiel est arriv\u00e9 \u00e0 81 h.",
+        "La boutique doit couvrir ses charges."
+      ]
+    },
+    "allowed": [
+      "FOLLOW_ROUTINE",
+      "REDUCE_CONTACTS"
+    ],
+    "status": "accepted",
+    "selected": "FOLLOW_ROUTINE",
+    "evidence": {
+      "scores": {
+        "FOLLOW_ROUTINE": 0.7249810913904547,
+        "REDUCE_CONTACTS": 0.27501890860954525
+      },
+      "selection": "argmax_lexical",
+      "usage": {
+        "input_tokens": 334,
+        "output_tokens": 0
+      },
+      "latency_ms": 882.550700000138
+    },
+    "matches": false,
+    "elapsed_ms": 883.0235000023094
+  }
+]
