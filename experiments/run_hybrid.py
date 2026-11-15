@@ -9,6 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 from time import perf_counter
 
+from backend.agents.openjev_adapter import OpenJEV
 from backend.agents.scheduler import Scheduler
 from backend.api.app import MAP_CONFIG, MODEL_CONFIG, replay_metadata
 from backend.api.session import Live, Replay
@@ -20,7 +21,9 @@ from experiments.analyze import MATRIX
 from experiments.hybrid import allocate, wave
 
 
-async def run_hybrid(folder, seed, pilot, retrieval=True, all_large=False):
+async def run_hybrid(
+    folder, seed, pilot, retrieval=True, all_large=False, openjev=None
+):
     config = Path("configs/runs/baseline.yaml")
     run = replace(
         load_run(config),
@@ -43,7 +46,11 @@ async def run_hybrid(folder, seed, pilot, retrieval=True, all_large=False):
     metadata["configuration"].update(seed=seed, roles=run.roles)
     metadata.update(
         profiles=allocation,
-        policy="hybrid_sync_all_large" if all_large else "hybrid_sync",
+        policy="hybrid_sync_all_large"
+        if all_large
+        else "hybrid_sync_openjev"
+        if openjev
+        else "hybrid_sync",
         pilot=pilot,
         retrieval=retrieval,
     )
@@ -60,6 +67,16 @@ async def run_hybrid(folder, seed, pilot, retrieval=True, all_large=False):
     schedulers = {size: Scheduler("sync") for size in ("small", "large")}
     folder.mkdir(parents=True)
     path = folder / "replay.jsonl"
+    if openjev:
+        # Appel de chauffe hors journal : le premier appel charge les noyaux GPU.
+        from backend.agents.decisions import Action, Context
+
+        await OpenJEV(openjev).decide(
+            Context(
+                "chauffe", 0, 0, 0, "parent", "domicile", False, False, "maintenir"
+            ),
+            (Action.FOLLOW_ROUTINE, Action.STAY_HOME),
+        )
     started = perf_counter()
     applied = Counter()
     with path.open("x", encoding="utf-8") as stream:
@@ -72,7 +89,12 @@ async def run_hybrid(folder, seed, pilot, retrieval=True, all_large=False):
                 proposals, inference = {}, []
                 if tick % 24 in sim.data["clock"]["decision_hours"]:
                     proposals = await wave(
-                        live, schedulers, models, allocation, retrieval=retrieval
+                        live,
+                        schedulers,
+                        models,
+                        allocation,
+                        retrieval=retrieval,
+                        openjev=OpenJEV(openjev) if openjev else None,
                     )
                     for scheduler in schedulers.values():
                         inference.extend(scheduler.journal)
@@ -80,7 +102,10 @@ async def run_hybrid(folder, seed, pilot, retrieval=True, all_large=False):
                     print(f"Pas {tick}: {len(inference)} appels", flush=True)
                 live.update(advance=True, overrides=proposals, inference=inference)
                 for agent in proposals:
-                    if live.decisions.get(agent, {}).get("reason") == "Choix structuré":
+                    if live.decisions.get(agent, {}).get("reason") in (
+                        "Choix structuré",
+                        "Maximum du score OpenJEV",
+                    ):
                         applied[allocation[agent]] += 1
                 hashes.append(digest(live.frame))
         finally:
@@ -97,6 +122,7 @@ async def run_hybrid(folder, seed, pilot, retrieval=True, all_large=False):
         "pilot": pilot,
         "retrieval": retrieval,
         "all_large": all_large,
+        "openjev": openjev,
         "duration_s": elapsed,
         "frames": len(hashes),
         "opportunities": opportunities,
@@ -118,6 +144,9 @@ if __name__ == "__main__":
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--without-retrieval", action="store_true")
     parser.add_argument("--all-large", action="store_true")
+    parser.add_argument(
+        "--openjev", help="Identifiant du service OpenJEV local (port 8791)"
+    )
     args = parser.parse_args()
     asyncio.run(
         run_hybrid(
@@ -126,5 +155,6 @@ if __name__ == "__main__":
             args.pilot,
             not args.without_retrieval,
             args.all_large,
+            args.openjev,
         )
     )

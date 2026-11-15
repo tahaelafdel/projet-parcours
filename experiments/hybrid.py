@@ -45,7 +45,7 @@ def allocate(residents, profiles):
     return allocation
 
 
-async def wave(live, schedulers, models, allocation, *, retrieval=True):
+async def wave(live, schedulers, models, allocation, *, retrieval=True, openjev=None):
     def context_for(agent):
         tick = live.sim.clock.tick
         observations = [
@@ -70,7 +70,8 @@ async def wave(live, schedulers, models, allocation, *, retrieval=True):
             context = context_for(agent)
             request = Request(
                 context,
-                StructuredBenchmark(model["model"], model["port"], model["sha256"]),
+                openjev
+                or StructuredBenchmark(model["model"], model["port"], model["sha256"]),
                 tuple(ROUTINE.values()),
                 8,
             )
