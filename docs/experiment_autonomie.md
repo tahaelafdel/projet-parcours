@@ -29,3 +29,35 @@ Attente déclarée : davantage de messages relayés dans Q (alertes), donc un co
 ## Exclusions
 
 Un run est exclu seulement s’il ne termine pas les 336 pas ou si le serveur du modèle tombe en cours de route ; il est alors relancé une fois avec la même graine, et les deux tentatives sont rapportées. Un run où moins de 80 % des décisions du modèle sont appliquées est conservé mais signalé.
+
+## Résultats (15 runs sur 15, collectés le 15 novembre 2026)
+
+Tous les runs ont atteint 336 pas. Dans P et Q, les 504 décisions du modèle ont été appliquées dans chaque run. Données : `results/autonomie/summary.csv` et `paired.csv`.
+
+| Mesure (moyenne des 5 graines) | A règles | P action seule | Q autonome |
+|---|---|---|---|
+| Consensus moyen J1–J7 | 0,317 | 0,317 | 0,355 |
+| Exactitude finale de la cause | 0,50 | 0,50 | 0,67 |
+| Infections cumulées | 47,8 | 45,8 | 46,4 |
+| Contacts par jour | 1 293 | 1 088 | 1 096 |
+| Précautions finales | 0,36 | 0,56 | 0,56 |
+| Émergence d’un récit commun | 0 sur 5 | 0 sur 5 | 0 sur 5 |
+| Durée murale par run | 7 s | 105 s | 393 s |
+
+Dans Q, chaque run compte 10 changements de croyance appliqués et 3 refusés (cause jamais reçue), 51 à 53 alertes transmises et 27 à 30 refusées (rien à transmettre), et 0 à 8 lieux choisis.
+
+### Selon les critères fixés avant les résultats
+
+- **Consensus, Q − P :** +0,038 pour chacune des cinq graines. La direction est constante, mais l’écart reste sous le seuil de 0,05 : **aucun effet observé** au sens du plan. Q − A donne le même +0,038.
+- **Infections, Q − P :** +4, −1, 0, 0, 0 (médiane 0) : **aucun effet observé**. Q − A : 0, −4, −5, +5, −3.
+- **Attente déclarée** (consensus plus élevé dans Q) : direction confirmée, ampleur sous le seuil.
+
+### Lecture
+
+- **Les croyances ne varient pas avec la graine.** Changements de croyance, consensus et exactitude sont identiques d’une graine à l’autre : la diffusion des messages ne dépend pas du hasard dans ce scénario, seule l’épidémie en dépend. Les cinq graines répètent donc la même dynamique de croyances, ce qui explique l’écart rigoureusement constant de +0,038. Elles ne constituent pas cinq observations indépendantes pour cette mesure, comme déjà constaté dans M12 (consensus de 31,67 % dans tous les runs).
+- **L’autonomie améliore surtout l’exactitude.** Dix habitants confiés au modèle adoptent la cause du bulletin qu’ils avaient reçue mais que les règles ne leur faisaient pas adopter, d’où une exactitude finale de 0,67 au lieu de 0,50.
+- **Les alertes se propagent peu.** Une cinquantaine d’alertes par run n’ont pas fait émerger de récit commun : les destinataires appliquent les mêmes seuils de confiance que pour les autres messages, et la plupart avaient déjà reçu le bulletin.
+- **L’effet sur l’épidémie vient du modèle, pas de l’autonomie.** Avec Phi-4 mini, avec ou sans autonomie, les habitants confiés au modèle prennent plus de précautions (0,56 contre 0,36) et les contacts baissent d’environ 16 %. Les infections baissent de 3 en médiane par rapport aux règles, dans quatre graines sur cinq, sous le seuil de 3 habitants dans ce sens pour le plan.
+- **Coût :** l’autonomie multiplie la durée d’un run par environ 3,7 par rapport au même modèle limité à l’action.
+
+Ces résultats décrivent un monde fictif, un seul modèle et une seule allocation de 18 habitants. Ils ne disent rien de comportements humains réels.

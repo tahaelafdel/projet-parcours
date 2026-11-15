@@ -28,4 +28,4 @@ OpenJEV reste limité au choix de l’action. Il note chaque option par une ques
 - Les raisons de Phi-4 mini sont très répétitives (« Prévenir la propagation de l’épidémie ») et sont souvent recopiées d’une décision à l’autre, puisque la décision précédente est dans le contexte.
 - Le modèle peut faire adopter à un habitant une cause qu’il a reçue même si les règles l’en auraient empêché. Le sceptique du quartier bas a ainsi adopté la thèse du dispensaire : le moteur vérifie que l’information a été reçue, pas que le profil la rendrait crédible.
 - Les choix restent bornés : quatre actions, un lieu parmi six, une personne parmi huit. Les habitants n’ont ni plan sur plusieurs jours ni conversation libre.
-- Les décisions autonomes changent la diffusion des récits et les contacts. Aucune campagne à plusieurs graines n’a encore mesuré cet effet.
+- Effet mesuré sur cinq graines ([campagne](experiment_autonomie.md)) : consensus J1–J7 +0,038 et exactitude finale +0,17 par rapport au même modèle sans autonomie, sous le seuil fixé à l’avance pour le consensus ; aucun effet sur les infections.
