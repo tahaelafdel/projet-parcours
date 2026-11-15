@@ -7,3 +7,6 @@ Critères de H6 tels que le protocole les fixe. `B_tout_grand` doit coûter moin
 Faisabilité. Un run complet tout-grand peut approcher le plafond de 8 100 s par run sur le CPU actuel. Avant d'engager cinq runs, un pilote de 24 heures sur la graine 4207 mesure le temps par appel dans les deux bras. Le pilote n'entre pas dans les paires. Si le temps extrapolé dépasse le plafond, la campagne complète n'est pas lancée et la décision est consignée ici, sans réduire l'échelle d'un seul bras.
 
 Pilote exécuté (graine 4207, 24 h, retrieval actif). Le bras `B` a appliqué ses 36 décisions en 49 s. Le bras `B_tout_grand` a appliqué ses 120 décisions en 336 s, sans repli ni délai dépassé. Extrapolation linéaire à 14 jours : environ 690 s pour `B` (cohérent avec les 604 à 800 s mesurés) et environ 4 700 s pour `B_tout_grand`, sous le plafond de 8 100 s. La campagne complète est donc faisable : cinq runs `B_tout_grand`, soit environ 6,5 h de calcul CPU. Le bras `B` n'est pas relancé.
+
+
+Statut. La campagne complète n'a pas été lancée, à la demande de l'auteur du projet. Seul le pilote de 24 heures existe.
