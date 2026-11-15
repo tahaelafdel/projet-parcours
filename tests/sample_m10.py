@@ -1,40 +1,30 @@
-"""Produit une démonstration complète de Corvale avec les règles locales."""
+"""Produit une démonstration complète de Corvale, avec Gemma si demandé."""
 
-import sys
+import argparse
+import asyncio
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from backend.api.session import Live, Replay
-from backend.config import load_run
-from backend.replay import Journal, digest
-from backend.simulation.baseline import Baseline
-from backend.simulation.world import Scenario
+from backend.api.sample import record
+from backend.api.session import Replay
+from backend.replay import digest
 
 
 if __name__ == "__main__":
-    target, database, *archives = map(Path, sys.argv[1:])
-    config = Path("configs/runs/baseline.yaml")
-    run = load_run(config)
-    sim = Baseline(Scenario(run, Path("configs/scenarios/corvale_map.yaml")))
-    from backend.api.app import replay_metadata
-
-    with target.open("x", encoding="utf-8") as stream:
-        live = Live(
-            sim, None, database, Journal(stream, replay_metadata(config, run, False))
-        )
-        originals = [digest(live.frame)]
-        try:
-            for _ in range(live.end):
-                live.update(advance=True)
-                originals.append(digest(live.frame))
-        finally:
-            live.repo.close()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("target", type=Path)
+    parser.add_argument("database", type=Path)
+    parser.add_argument("archive", nargs="?", type=Path)
+    parser.add_argument("--hybrid", action="store_true")
+    args = parser.parse_args()
+    target, database = args.target, args.database
+    originals = asyncio.run(record(target, database, args.hybrid))
     replay = Replay(target)
     assert [digest(frame) for frame in replay.frames] == originals
-    if archives:
-        with ZipFile(archives[0], "x", compression=ZIP_DEFLATED) as archive:
+    if args.archive:
+        with ZipFile(args.archive, "x", compression=ZIP_DEFLATED) as archive:
             archive.write(target, "Corvale.jsonl")
             archive.write(database, "audit.sqlite3")
-        with ZipFile(archives[0]) as archive:
+        with ZipFile(args.archive) as archive:
             assert archive.testzip() is None
     print(f"M10_OK frames={len(originals)} hash={digest(originals)}")

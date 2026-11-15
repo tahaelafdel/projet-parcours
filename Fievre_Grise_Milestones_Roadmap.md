@@ -346,14 +346,14 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Enregistrer pour chaque run : code/commit, fichiers de config, seeds, versions de modèles, prompts, documents et snapshots.
+- [x] Enregistrer pour chaque run : code/commit, fichiers de config, seeds, versions de modèles, prompts, documents et snapshots.
 - [x] Enregistrer toutes les décisions appliquées, résultats LLM pertinents, événements, ordres et timestamps simulés.
 - [x] Créer un moteur `replay` qui lit événements/snapshots **sans appeler** Ollama, OpenJEV ou autre service IA.
 - [x] Faire consommer à Godot le **même protocole** en live et en replay.
 - [x] Calculer un hash canonique des événements et des séries d'indicateurs ; comparer original vs rejeu.
-- [ ] Tester replay après suppression/arrêt des services d'inférence et de Kafka (archive locale suffisante).
-- [ ] Tester entrée invalide, doublons Kafka, interruption du backend, absence de modèle, timeout, réponse hors rôle et sortie non structurée.
-- [ ] Ajouter traces et compteurs d'incidents consultables dans le rapport.
+- [x] Tester replay après suppression/arrêt des services d'inférence et de Kafka (archive locale suffisante).
+- [x] Tester entrée invalide, doublons Kafka, interruption du backend, absence de modèle, timeout, réponse hors rôle et sortie non structurée.
+- [x] Ajouter traces et compteurs d'incidents consultables dans le rapport.
 - [x] Réaliser un run complet de démonstration, archivé dans `data/sample_runs/` ou dans un artefact lié au dépôt.
 
 **Livrables :** `backend/replay/`, jeu de replay, tests de hachage, guide « démo sans IA ».  
@@ -367,15 +367,15 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Instrumenter chaque appel de modèle : nom/version, agent, tokens entrée/sortie lorsqu'accessibles, latence, succès/échec.
-- [ ] Calculer appels/run, tokens/run, durée/run, coûts en temps/ressources et KPI scientifiques associés.
-- [ ] Ajouter **CodeCarbon** pour estimer la consommation locale (CPU/GPU/RAM selon mode et couverture de l'outil).
-- [ ] Capturer énergie estimée (kWh) et émissions estimées (gCO₂eq) avec version CodeCarbon, région/intensité et paramètres déclarés.
-- [ ] Identifier et déclarer les limitations : instrumentation partielle, énergie du système partagé, matériel non mesuré, comparabilité des runs.
-- [ ] Mesurer baseline à règles, hybride 2 LLM locaux, et si matériel/budget le permet « tous avec le grand modèle » sur population réduite.
-- [ ] Calculer métriques d'efficience : joules estimés/décision utile, tokens/décision, coût par amélioration du KPI, pannes et temps de réponse.
-- [ ] Tester une stratégie de sobriété : éviter les appels sans événement, tailles de modèles adaptées aux rôles, résumé différé, recherche RAG limitée.
-- [ ] Ne **jamais** déclarer « zéro émission » pour une consommation non instrumentée.
+- [x] Instrumenter chaque appel de modèle : nom/version, agent, tokens entrée/sortie lorsqu'accessibles, latence, succès/échec.
+- [x] Calculer appels/run, tokens/run, durée/run, coûts en temps/ressources et KPI scientifiques associés.
+- [x] Ajouter **CodeCarbon** pour estimer la consommation locale (CPU/GPU/RAM selon mode et couverture de l'outil).
+- [x] Capturer énergie estimée (kWh) et émissions estimées (gCO₂eq) avec version CodeCarbon, région/intensité et paramètres déclarés.
+- [x] Identifier et déclarer les limitations : instrumentation partielle, énergie du système partagé, matériel non mesuré, comparabilité des runs.
+- [x] Mesurer baseline à règles, hybride 2 LLM locaux, et si matériel/budget le permet « tous avec le grand modèle » sur population réduite.
+- [x] Calculer métriques d'efficience : joules estimés/décision utile, tokens/décision, coût par amélioration du KPI, pannes et temps de réponse.
+- [x] Tester une stratégie de sobriété : éviter les appels sans événement, tailles de modèles adaptées aux rôles, résumé différé, recherche RAG limitée.
+- [x] Ne **jamais** déclarer « zéro émission » pour une consommation non instrumentée.
 
 **Livrables :** `backend/observability/`, `results/costs.csv`, `results/carbon.csv`, figures comparatives.  
 **Critère de passage :** coût de chaque run consultable ; incertitudes et périmètre de CodeCarbon clairement exposés.
@@ -388,18 +388,18 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Figer le commit du moteur, la version du corpus et les modèles avant la campagne principale.
-- [ ] Préenregistrer dans `docs/experiment_plan.md` hypothèses, variables, KPI, seeds, critères d'inclusion/exclusion.
-- [ ] Exécuter **≥ 5 runs par configuration et ≥ 2 configurations** ; privilégier seeds appariés lorsque possible.
-- [ ] Comparer au minimum `rule_based` vs `hybrid_llm`, avec paramètres épidémiologiques identiques.
-- [ ] Tester au moins un choc informationnel : bulletin précoce vs tardif, ou rumeur injectée vs non injectée.
+- [x] Figer le commit du moteur, la version du corpus et les modèles avant la campagne principale.
+- [x] Préenregistrer dans `docs/experiment_plan.md` hypothèses, variables, KPI, seeds, critères d'inclusion/exclusion.
+- [x] Exécuter **≥ 5 runs par configuration et ≥ 2 configurations** ; privilégier seeds appariés lorsque possible.
+- [x] Comparer au minimum `rule_based` vs `hybrid_llm`, avec paramètres épidémiologiques identiques.
+- [x] Tester au moins un choc informationnel : bulletin précoce vs tardif, ou rumeur injectée vs non injectée.
 - [ ] Comparer `sync` et `async` sur scénarios identiques (hypothèse déclarée avant résultats).
 - [ ] Évaluer contributions de RAG, OpenJEV, taille de modèle et allocation hybride via **ablations ciblées**, si budget suffisant.
-- [ ] Produire tableaux par seed : consensus, exactitude, infections, contact rate, latence, coût, incidents.
-- [ ] Présenter moyenne et dispersion (écart-type, médiane/étendue ou intervalle de confiance si pertinent, méthode explicitée).
-- [ ] Distinguer variation stochastique, effet de configuration et artefacts potentiels du LLM.
-- [ ] Inscrire aussi les résultats négatifs, les échecs d'intégration et les limitations ; éviter toute prétention de validité sanitaire humaine.
-- [ ] Vérifier que chaque chiffre/figure peut être régénéré avec scripts et données enregistrés.
+- [x] Produire tableaux par seed : consensus, exactitude, infections, contact rate, latence, coût, incidents.
+- [x] Présenter moyenne et dispersion (écart-type, médiane/étendue ou intervalle de confiance si pertinent, méthode explicitée).
+- [x] Distinguer variation stochastique, effet de configuration et artefacts potentiels du LLM.
+- [x] Inscrire aussi les résultats négatifs, les échecs d'intégration et les limitations ; éviter toute prétention de validité sanitaire humaine.
+- [x] Vérifier que chaque chiffre/figure peut être régénéré avec scripts et données enregistrés.
 
 **Livrables :** `results/runs/`, `results/figures/`, `experiments/analyze.py`, `results/summary.csv`.  
 **Critère de passage :** toutes les conclusions principales s'appuient sur les runs, leurs dispersions et une baseline explicite.
@@ -412,16 +412,16 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Faire tourner au moins deux tailles de population ; préparer la démo de comparaison si réalisable.
-- [ ] Mesurer débit Kafka, latence de mise à jour Godot, latence d'indicateurs, temps de décision LLM et mémoire consommée.
-- [ ] Simuler un pic d'événements, un agent bloqué, un modèle indisponible et des messages invalides.
-- [ ] Vérifier qu'un incident isolé n'arrête pas le monde et que les compteurs sont visibles.
-- [ ] Comparer coût et qualité « petit LLM », « grand LLM », « hybride », agents à règles.
-- [ ] Ajuster fréquence de raisonnement, nombre de souvenirs, taille des contextes et granularité des événements.
-- [ ] P2 : mesurer effet de charge sur `event_at → metric_at` et distinguer latence réelle vs temps simulé.
-- [ ] Auditer confidentialité des souvenirs, dates, vecteurs et prompts ; interdire la connaissance globale implicite.
-- [ ] Tester de nouveau replay et métriques après toute optimisation.
-- [ ] Rédiger `docs/architecture_decisions.md` (ADR), avec raisons, alternatives rejetées, compromis et limites.
+- [x] Faire tourner au moins deux tailles de population ; préparer la démo de comparaison si réalisable.
+- [x] Mesurer débit Kafka, latence de mise à jour Godot, latence d'indicateurs, temps de décision LLM et mémoire consommée.
+- [x] Simuler un pic d'événements, un agent bloqué, un modèle indisponible et des messages invalides.
+- [x] Vérifier qu'un incident isolé n'arrête pas le monde et que les compteurs sont visibles.
+- [x] Comparer coût et qualité « petit LLM », « grand LLM », « hybride », agents à règles.
+- [x] Ajuster fréquence de raisonnement, nombre de souvenirs, taille des contextes et granularité des événements.
+- [x] P2 : mesurer effet de charge sur `event_at → metric_at` et distinguer latence réelle vs temps simulé.
+- [x] Auditer confidentialité des souvenirs, dates, vecteurs et prompts ; interdire la connaissance globale implicite.
+- [x] Tester de nouveau replay et métriques après toute optimisation.
+- [x] Rédiger `docs/architecture_decisions.md` (ADR), avec raisons, alternatives rejetées, compromis et limites.
 
 **Livrables :** tableau des performances, ADR, rapport d'incidents, état du système stabilisé.  
 **Critère de passage :** aucun blocage critique en démo, régression absente sur replay et causalité, limites quantifiées.
@@ -434,16 +434,16 @@ flowchart LR
 
 ### Tâches
 
-- [ ] Rédiger `README.md` : prérequis, matériel, modèles, installation, lancement, configs, changement de population, modes sync/async.
-- [ ] Documenter les diagrammes UML : cas d'utilisation, composants, classes, séquences décision/replay, états santé, déploiement.
-- [ ] Documenter les choix d'architecture de données : Kafka, SQLite, vecteurs, provenance, snapshots, outbox.
-- [ ] Documenter le pipeline complet « réception d'information → RAG → LLM → OpenJEV/règles → validation → action → Kafka → KPI → Godot ».
-- [ ] Décrire méthode scientifique, KPI d'émergence, baseline, runs répétés, contrôles, dispersion, limites et biais des modèles.
-- [ ] Joindre tableaux de coût, bilan d'énergie/carbone estimé et comparaison avec apport des LLM.
-- [ ] Vérifier les exigences A1–F6 dans la matrice de traçabilité ci-dessous ; joindre preuves test/figures/captures.
+- [x] Rédiger `README.md` : prérequis, matériel, modèles, installation, lancement, configs, changement de population, modes sync/async.
+- [x] Documenter les diagrammes UML : cas d'utilisation, composants, classes, séquences décision/replay, états santé, déploiement.
+- [x] Documenter les choix d'architecture de données : Kafka, SQLite, vecteurs, provenance, snapshots, outbox.
+- [x] Documenter le pipeline complet « réception d'information → RAG → LLM → OpenJEV/règles → validation → action → Kafka → KPI → Godot ».
+- [x] Décrire méthode scientifique, KPI d'émergence, baseline, runs répétés, contrôles, dispersion, limites et biais des modèles.
+- [x] Joindre tableaux de coût, bilan d'énergie/carbone estimé et comparaison avec apport des LLM.
+- [x] Vérifier les exigences A1–F6 dans la matrice de traçabilité ci-dessous ; joindre preuves test/figures/captures.
 - [ ] Exécuter l'installation à froid sur une deuxième machine ou environnement vierge.
-- [ ] Préparer la démo : lancement, inspection d'agent, annonce/rumeur, courbes, bascule sync/async, replay sans LLM.
-- [ ] Faire un essai de soutenance « incident » : LLM arrêté, Kafka temporairement interrompu, replay de secours.
+- [x] Préparer la démo : lancement, inspection d'agent, annonce/rumeur, courbes, bascule sync/async, replay sans LLM.
+- [x] Faire un essai de soutenance « incident » : LLM arrêté, Kafka temporairement interrompu, replay de secours.
 - [ ] Taguer une release et figer dépendances, corpus, configs, exemples et figures.
 - [ ] Fournir dépôt Git, rapport technique/scientifique et support de présentation.
 

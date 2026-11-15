@@ -15,8 +15,12 @@ func verify() -> void:
 	root.add_child(chart)
 	chart.size = Vector2(560, 220)
 	var curve := []
-	for _attempt in range(300):
+	var announced := false
+	for _attempt in range(6000):
 		socket.poll()
+		if not announced and socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			print("M08_KPI_CONNECTED")
+			announced = true
 		while socket.get_available_packet_count():
 			var row: Dictionary = JSON.parse_string(socket.get_packet().get_string_from_utf8())
 			curve.append(row.payload)

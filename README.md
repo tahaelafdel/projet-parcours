@@ -1,5 +1,22 @@
 # FIÈVRE GRISE
 
+FIÈVRE GRISE est une simulation fictive de diffusion d'informations et d'épidémie à Corvale. Le moteur Python simule des habitants et un modèle SEIR spatial. Godot affiche la ville et les indicateurs. Deux modèles Gemma locaux peuvent proposer des actions, qui passent par un validateur. SQLite conserve les traces et Kafka transporte les événements de la baseline instrumentée.
+
+Le projet reste en cours de qualification. Les comparaisons M12 synchrones sont disponibles sur cinq graines, ainsi que les mesures de charge M13. La comparaison asynchrone complète et une répétition interactive restent à mener. OpenJEV dispose d'un adaptateur expérimental et n'est pas activé dans le pilote.
+
+Les mesures locales documentées ont été réalisées sous Windows 11 avec un Intel Core i5-13400F, environ 32 Go de RAM et une RTX 5060. Les modèles GGUF ont été exécutés sur CPU. Les temps varient avec le matériel et les autres activités.
+
+## Utilisation et résultats
+
+- [Démarrer la visualisation Godot](docs/visualisation_m04.md) et [utiliser les modèles locaux](docs/modeles_m06.md).
+- [Rejouer une archive sans service d'inférence](docs/rejeu_m10.md).
+- [Consulter le protocole et les KPI](docs/scientific_protocol.md), [la campagne hybride](docs/experiment_hybrid_m12.md) et [les coûts estimés](docs/sobriete_m11.md).
+- [Comprendre les composants et les flux](docs/architecture.md) et [suivre les tâches restantes](Fievre_Grise_Milestones_Roadmap.md).
+- [Lire le rapport technique et scientifique](docs/rapport_technique.md) et [la matrice des exigences](docs/tracabilite.md).
+- [Préparer une démonstration et son secours](docs/demo_soutenance.md).
+
+Pour changer la population de la baseline console, employer `--population` avec la commande ci-dessous. La passerelle lit `configs/runs/baseline.yaml`. Le mode `sync` ou `async` se règle dans ce fichier pour le pilote à modèles locaux. La campagne hybride complète possède son propre lanceur décrit dans le rapport M12.
+
 ## Démarrage M01
 
 Le test de démarrage requiert Git et Python 3.11 ou 3.12. Le fichier `Fievre_Grise_M01_M02.bundle` contient le dépôt local à cloner.
@@ -84,4 +101,4 @@ python -B -m unittest discover -s tests -v
 
 L'enveloppe par run hybride est de **504 tentatives**, **580 608 tokens** et **2 h 15 sur la configuration CPU mesurée**. Le pilote comprend 74 appels locaux Gemma 3 et trois mesures de temps à règles avec le moteur historique. Revalider la durée sur le moteur intégré avant la campagne : les frais réels de Kafka, Godot, RAG, NetworkX et CodeCarbon ne sont pas couverts par le pilote.
 
-Aucune campagne A/B, installation ou implémentation de jalon ultérieur n'a été lancée. Le projet historique, les archives de modèles et la roadmap téléchargée n'ont pas été modifiés. SHA-256 de la roadmap téléchargée avant mise à jour : `977e8b5f6c13244edc278dee421408eb7177ad2ac8b8b4f30de8242374bc1603`.
+Ce bilan décrit l'état au terme de M00. Les campagnes et qualifications ultérieures sont référencées au début de ce document.

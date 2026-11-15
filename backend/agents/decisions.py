@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from enum import StrEnum
 from typing import Protocol
 
@@ -52,6 +52,13 @@ class DecisionProvider(Protocol):
     async def decide(
         self, context: Context, allowed_actions: tuple[Action, ...]
     ) -> Proposal: ...
+
+
+def observed_context(context):
+    data = asdict(context)
+    del data["market_open"]
+    del data["care_accessible"]
+    return data
 
 
 class Rules:

@@ -1,4 +1,5 @@
 import asyncio
+import json
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -62,6 +63,9 @@ class M06(unittest.TestCase):
 
         asyncio.run(exercise())
         self.assertEqual(provider.generate.await_count, 3)
+        prompt = provider.generate.await_args_list[0].args[0]
+        payload = json.loads(prompt.split("\n", 2)[2].split("<end_of_turn>", 1)[0])
+        self.assertTrue({"state", "since", "severe"}.isdisjoint(payload["resident"]))
         self.assertEqual(
             [e["status"] for e in engine.log],
             ["ok", "ok", "fallback", "fallback", "budget"],

@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from ..config import load_run
@@ -13,8 +14,10 @@ from .benchmark_m07 import StructuredBenchmark
 from .scheduler import Request, Scheduler
 
 
-async def run(config, mode, interval):
+async def run(config, mode, interval, seed=None):
     settings = load_run(config)
+    if seed is not None:
+        settings = replace(settings, seed=seed)
     sim = Baseline(Scenario(settings, Path("configs/scenarios/corvale_map.yaml")))
     scheduler = Scheduler(mode or settings.mode)
     profiles = {
@@ -50,6 +53,7 @@ async def run(config, mode, interval):
         return {
             "mode": scheduler.mode,
             "seed": settings.seed,
+            "interval_seconds": interval,
             "tick": sim.clock.tick,
             "counters": dict(scheduler.counters),
             "journal": scheduler.journal,

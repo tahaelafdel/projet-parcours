@@ -7,15 +7,25 @@ from dataclasses import asdict
 from pathlib import Path
 from time import perf_counter
 
-from .decisions import Action, Context, Proposal, Rules, current_actions, resolve
+from .decisions import (
+    Action,
+    Context,
+    Proposal,
+    Rules,
+    current_actions,
+    observed_context,
+    resolve,
+)
 from .openjev_adapter import OpenJEV
 from .providers.llamacpp import LlamaCpp
 
 
 class StructuredBenchmark:
-    def __init__(self, model, port):
+    def __init__(self, model, port, sha256=None):
         self.model = model
+        self.sha256 = sha256
         self.provider = LlamaCpp(port)
+        self.evidence = {}
 
     async def decide(self, context, allowed_actions):
         schema = {
@@ -25,7 +35,8 @@ class StructuredBenchmark:
             "properties": {"action": {"enum": list(allowed_actions)}},
         }
         data = json.dumps(
-            {"context": asdict(context), "actions": allowed_actions}, ensure_ascii=False
+            {"context": observed_context(context), "actions": allowed_actions},
+            ensure_ascii=False,
         )
         prompt = (
             "<start_of_turn>user\nChoisis une action pour ce personnage fictif. "
@@ -33,16 +44,20 @@ class StructuredBenchmark:
             + data
             + "<end_of_turn>\n<start_of_turn>model\n"
         )
-        result = await self.provider.generate(
-            prompt, schema, timeout=30, max_tokens=128
-        )
+        self.evidence = {
+            "model": self.model,
+            "model_sha256": self.sha256,
+            "prompt": prompt,
+        }
+        result = await self.provider.generate(prompt, schema, timeout=30, max_tokens=32)
+        self.evidence.update(asdict(result))
         decoded = json.loads(result.text)
         if not isinstance(decoded, dict) or set(decoded) != {"action"}:
             raise ValueError("Réponse structurée invalide")
         return Proposal(
             Action(decoded["action"]),
             "Choix structuré",
-            {"model": self.model, "prompt": prompt, **asdict(result)},
+            self.evidence,
         )
 
 

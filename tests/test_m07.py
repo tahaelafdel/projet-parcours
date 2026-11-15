@@ -1,4 +1,5 @@
 import asyncio
+import io
 import json
 import unittest
 from dataclasses import replace
@@ -17,13 +18,32 @@ from backend.agents.decisions import (
     resolve,
     world_context,
 )
-from backend.agents.openjev_adapter import decode
+from backend.agents.openjev_adapter import OpenJEV, decode
 from backend.config import load_run
 from backend.simulation.baseline import Baseline, decision_reason
 from backend.simulation.world import Scenario
 
 
 class M07(unittest.TestCase):
+    def test_openjev_receives_only_observed_context(self):
+        context = Context("a", 8, 8, 8, "parent", "domicile", False, False, "maintenir")
+        payload = {
+            "answers": {
+                "action": {
+                    "type": "choice", "choice": "FOLLOW_ROUTINE",
+                    "probabilities": {"FOLLOW_ROUTINE": 1.0},
+                }
+            }
+        }
+        with patch("backend.agents.openjev_adapter.build_opener") as opener:
+            opener.return_value.open.return_value = io.BytesIO(json.dumps(payload).encode())
+            proposal = asyncio.run(OpenJEV("test").decide(context, (Action.FOLLOW_ROUTINE,)))
+            request = opener.return_value.open.call_args.args[0]
+        state = json.loads(request.data)["state"]
+        self.assertEqual(proposal.action, Action.FOLLOW_ROUTINE)
+        self.assertNotIn("market_open", state)
+        self.assertNotIn("care_accessible", state)
+
     def test_benchmark_uses_same_context_and_candidates(self):
         async def generate(self, prompt, schema, **kwargs):
             context = json.loads(prompt.split("\n", 2)[2].split("<end_of_turn>", 1)[0])
@@ -38,7 +58,10 @@ class M07(unittest.TestCase):
         for (context, allowed), rule, gemma in zip(
             self_contexts, rows[::2], rows[1::2], strict=True
         ):
-            self.assertEqual(context, json.loads(json.dumps(rule["context"])))
+            observed = json.loads(json.dumps(rule["context"]))
+            del observed["market_open"]
+            del observed["care_accessible"]
+            self.assertEqual(context, observed)
             self.assertEqual(allowed, rule["allowed"])
             self.assertEqual(gemma["status"], "accepted")
 

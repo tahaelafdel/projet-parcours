@@ -1,11 +1,10 @@
 import asyncio
 import json
-from dataclasses import asdict
 from math import isclose, isfinite
 from time import perf_counter
 from urllib.request import ProxyHandler, Request, build_opener
 
-from .decisions import Action, Proposal
+from .decisions import Action, Proposal, observed_context
 
 LABELS = {
     Action.FOLLOW_ROUTINE: "Suivre sa routine",
@@ -53,7 +52,7 @@ class OpenJEV:
         candidates = {action: LABELS[action] for action in allowed_actions}
         body = {
             "model": self.model,
-            "state": asdict(context),
+            "state": observed_context(context),
             "questions": {
                 "action": {
                     "type": "choice",

@@ -1,6 +1,8 @@
 import asyncio
+import hashlib
 import json
 import sqlite3
+import subprocess
 from contextlib import AsyncExitStack, asynccontextmanager, closing, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -18,6 +20,10 @@ from ..replay import Journal
 from ..memory.repository import CORPUS
 from .session import Live, Replay, packet
 
+MAP_CONFIG = Path("configs/scenarios/corvale_map.yaml")
+MODEL_CONFIG = Path("configs/models/llamacpp_m06.yaml")
+PROFILE_CONFIG = Path("configs/scenarios/profils_m06.yaml")
+
 
 class Command(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -27,8 +33,8 @@ class Command(BaseModel):
 
 async def clock(session, scheduler=None):
     if scheduler:
-        models = mapping(Path("configs/models/llamacpp_m06.yaml"))
-        profiles = mapping(Path("configs/scenarios/profils_m06.yaml"))
+        models = mapping(MODEL_CONFIG)
+        profiles = mapping(PROFILE_CONFIG)
     last_request = {}
     submitted = 0
     archived = 0
@@ -62,7 +68,16 @@ def decision_context(session, agent):
     )
 
 
-async def scheduled_step(session, scheduler, models, profiles, last_request, submitted):
+async def scheduled_step(
+    session,
+    scheduler,
+    models,
+    profiles,
+    last_request,
+    submitted,
+    *,
+    require_episode=True,
+):
     sim = session.sim
     tick = sim.clock.tick
     requests = []
@@ -72,21 +87,25 @@ async def scheduled_step(session, scheduler, models, profiles, last_request, sub
                 submitted >= 3
                 or agent not in sim.world.residents
                 or agent in scheduler.pending
+                or sum(row["agent"] == agent for row in scheduler.journal) >= 2
             ):
                 continue
-            episodes = session.repo.visible(agent, tick, ("episode",))
-            if not episodes or episodes[0]["id"] == last_request.get(agent):
-                continue
+            if require_episode:
+                episodes = session.repo.visible(agent, tick, ("episode",))
+                if not episodes or episodes[0]["id"] == last_request.get(agent):
+                    continue
+                last_request[agent] = episodes[0]["id"]
             model = models[profile["size"]]
             requests.append(
                 Request(
                     decision_context(session, agent),
-                    StructuredBenchmark(model["model"], model["port"]),
+                    StructuredBenchmark(
+                        model["model"], model["port"], model.get("sha256")
+                    ),
                     tuple(ROUTINE[a] for a in profile["allowed"]),
                     8,
                 )
             )
-            last_request[agent] = episodes[0]["id"]
             submitted += 1
     proposals = await scheduler.collect(
         requests, lambda agent: decision_context(session, agent)
@@ -112,9 +131,7 @@ def make_app(
                     raise ValueError(
                         "La passerelle attend la configuration de base à règles"
                     )
-                sim = Baseline(
-                    Scenario(run, Path("configs/scenarios/corvale_map.yaml"))
-                )
+                sim = Baseline(Scenario(run, MAP_CONFIG))
                 if record:
                     record.parent.mkdir(parents=True, exist_ok=True)
                 stream = (
@@ -238,16 +255,27 @@ def make_app(
 
 
 def replay_metadata(config, run, local_models):
-    import hashlib
-
     root = Path(__file__).resolve().parents[1]
+    commit = None
+    try:
+        commit = subprocess.check_output(
+            ["git", "rev-parse", "--verify", "HEAD"],
+            cwd=root.parent,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    configuration = mapping(config)
     return {
+        "commit": commit,
         "seed": run.seed,
         "scenario": run.scenario,
-        "configuration": mapping(config),
-        "models": mapping(Path("configs/models/llamacpp_m06.yaml"))
-        if local_models
-        else {},
+        "configuration": configuration,
+        "map_configuration": mapping(MAP_CONFIG),
+        "ollama_configuration": mapping(config.parent / configuration["models"]),
+        "models": mapping(MODEL_CONFIG) if local_models else {},
+        "profiles": mapping(PROFILE_CONFIG) if local_models else {},
         "corpus": json.loads(CORPUS.read_bytes()),
         "code_sha256": {
             str(p.relative_to(root)).replace("\\", "/"): hashlib.sha256(

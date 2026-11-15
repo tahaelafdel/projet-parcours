@@ -31,9 +31,12 @@ class Decisions:
     async def choose(self, resident, profile, tick, stimulus, evidence):
         size = profile["size"]
         fallback, reason = decision_reason(resident)
+        observed = asdict(resident)
+        for key in ("state", "since", "severe"):
+            del observed[key]
         prompt_data = {
             "tick": tick,
-            "resident": asdict(resident),
+            "resident": observed,
             "profile": profile,
             "message": stimulus,
             "sources": evidence,

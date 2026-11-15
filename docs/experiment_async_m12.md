@@ -1,0 +1,15 @@
+# M12 · Pilote apparié du mode asynchrone
+
+Plan fixé avant exécution. Réutiliser le pilote M08 pour les cinq graines M00. Comparer les deux modes entre les pas 88 et 97 après le bulletin de J4, avec un commerçant Gemma 1B et un parent Gemma 4B. Chaque agent reçoit une tentative au pas 88 et dispose de huit secondes. En mode asynchrone, le moteur avance puis attend une seconde par pas tant qu’il reste une requête. En mode synchrone, il attend les deux réponses ou leur échéance. Alterner l’ordre des modes par graine.
+
+On s’attend à davantage de réponses écartées comme périmées en asynchrone, puisque le moteur d’origine valide uniquement une réponse du même pas. Pour chaque paire, conserver les deux journaux, le nombre de réponses acceptées et périmées, les délais dépassés, la durée murale et les états finaux de la simulation. Inclure tous les résultats.
+
+Ce pilote vérifie la conséquence de la politique de rejet M08. H5 demande une comparaison sur des runs longs avec un délai bulletin–action restreint à 72 heures. La période d’observation de ce pilote et ses deux personnages ne couvrent pas ce critère.
+
+Les cinq paires ont abouti. En synchrone, les 10 réponses ont été acceptées. En asynchrone, les 10 réponses ont été écartées comme périmées. Aucun délai dépassé ni réponse invalide n’a été observé. Les états SEIR à 97 h sont identiques entre modes pour chaque graine. Ces résultats reflètent la règle actuelle de validité des décisions et la cadence choisie. Ils ne permettent pas d’évaluer H5 sur 72 heures.
+
+Avant le pilote prolongé, le plan est le suivant. Conserver les cinq graines, les deux agents, leurs modèles, le pas de demande 88 et la cadence du pilote précédent. Mesurer les mêmes conditions jusqu'au pas 169, soit plus de 72 heures après le bulletin à 81 h. Relever le délai restreint du moteur, la couverture du bulletin, le nombre de réponses tardives, le consensus et le nombre d'infectieux. L'hypothèse H5 anticipe un délai asynchrone supérieur d'au moins une heure. Ce pilote réduit documente les mécanismes avec deux décisions par run et ne remplace pas les 504 opportunités par run du protocole principal.
+
+Le pilote prolongé a abouti sur les cinq graines. Les 60 habitants ont reçu le bulletin dans chaque run. Le délai moyen restreint est inférieur de 0,267 heure en mode asynchrone pour chacune des cinq paires. Aucun écart n'atteint le seuil H5 d'une heure dans le sens annoncé. Les dix décisions asynchrones ont été écartées comme périmées et les dix décisions synchrones ont été acceptées. Le nombre d'infectieux à 169 h et le consensus coïncident par paire.
+
+L'indicateur utilise les décisions reliées à une croyance issue du bulletin et attribuées aux règles. Les décisions générées par le LLM ne portent pas ce lien de causalité. Les délais produits couvrent les 60 destinataires et décrivent ce mécanisme de mesure. Ils ne permettent pas d'attribuer directement une réponse au LLM. H5 reste à évaluer sur les runs complets et avec une traçabilité comparable des actions générées.
