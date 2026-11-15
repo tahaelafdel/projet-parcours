@@ -1,0 +1,26 @@
+# Modèles génératifs locaux servis sur GPU par llama.cpp (build b12421, CUDA 13.5).
+# Fichiers GGUF extraits des archives Ollama ; empreintes SHA-256 vérifiées à l'extraction.
+runner: llama.cpp b12421 cuda-13.5 x64
+context: 2048
+gpu_layers: 99
+models:
+  gemma3-1b:
+    file: gemma3-1b.gguf
+    port: 18901
+    sha256: 2f8c3d137f2496dcb4019e17a50f2974b89c1be1a742db3c80cc86f91cafeeef
+  llama3.2-3b:
+    file: llama3.2-3b.gguf
+    port: 18902
+    sha256: dde5aa3fc5ffc17176b5e8bdc82f587b24b2678c6c66101bf7da77af9f7ccdff
+  phi4-mini:
+    file: phi4-mini.gguf
+    port: 18903
+    sha256: 3c168af1dea0a414299c7d9077e100ac763370e5a98b3c53801a958a47f0a5db
+  qwen3-4b:
+    file: qwen3-4b.gguf
+    port: 18904
+    sha256: 3e4cb14174460404e7a233e531675303b2fbf7749c02f91864fe311ab6344e4f
+  gemma3-4b:
+    file: gemma3-4b.gguf
+    port: 18905
+    sha256: f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1

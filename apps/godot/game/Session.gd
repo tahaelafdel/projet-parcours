@@ -10,6 +10,14 @@ signal command_finished(ok: bool, message: String)
 signal failed(message: String)
 
 const START_TIMEOUT := 90.0
+## Modèles génératifs servis sur GPU (miroir de configs/models/gpu.yaml).
+const MODELS := {
+	"gemma3-1b": {"nom": "Gemma 3 1B", "fichier": "gemma3-1b.gguf", "port": 18901},
+	"llama3.2-3b": {"nom": "Llama 3.2 3B", "fichier": "llama3.2-3b.gguf", "port": 18902},
+	"phi4-mini": {"nom": "Phi-4 mini", "fichier": "phi4-mini.gguf", "port": 18903},
+	"qwen3-4b": {"nom": "Qwen3 4B", "fichier": "qwen3-4b.gguf", "port": 18904},
+	"gemma3-4b": {"nom": "Gemma 3 4B", "fichier": "gemma3-4b.gguf", "port": 18905},
+}
 
 var options := {}
 var frame := {}
@@ -27,6 +35,8 @@ var retry := 0.0
 var log_lines: PackedStringArray = []
 var pipes: Array = []
 var openjev_pid := -1
+var health_url := ""
+var decider_name := ""
 var phase := ""
 var phase_wait := 0.0
 var poll_clock := 0.0
@@ -56,11 +66,12 @@ func _notification(what: int) -> void:
 
 
 ## options : mode ("live", "replay" ou "connect"), population, seed,
-## temporal ("sync" ou "async"), decisions ("rules", "openjev_part", "openjev_all"
-## ou "gemma"), journal (bool), replay (chemin), url.
+## temporal ("sync" ou "async"), decider ("rules", "openjev", "gemma_pilot" ou un
+## modèle de MODELS), share ("part" : 30 %, "all" : tous), journal (bool), replay, url.
 func start(new_options: Dictionary) -> void:
 	stop()
 	options = new_options.duplicate()
+	_normalize_decider()
 	frame = {}
 	log_lines = []
 	last_error = ""
@@ -73,17 +84,61 @@ func start(new_options: Dictionary) -> void:
 	else:
 		var port := _free_port(int(Reglages.get_value("simulation/port")))
 		base = "http://127.0.0.1:%d" % port
-		if mode == "live" and str(options.get("decisions", "rules")).begins_with("openjev"):
-			# OpenJEV d'abord : la passerelle ne démarre qu'une fois le modèle chargé.
+		var decider := str(options.get("decider", "rules"))
+		if mode == "live" and (decider == "openjev" or MODELS.has(decider)):
+			# Le modèle d'abord : la passerelle ne démarre qu'une fois le modèle chargé.
 			gateway_port = port
-			phase = "openjev_probe"
+			decider_name = decider
+			health_url = "http://127.0.0.1:%d/health" % (8791 if decider == "openjev" else int(MODELS[decider].port))
+			phase = "probe"
 			phase_wait = 0.0
 			poll_clock = 1.0
-			status_changed.emit("Recherche du serveur OpenJEV…")
+			status_changed.emit("Recherche du serveur %s…" % decider_label(decider))
 			return
 		if not _launch(port):
 			return
 	_connect_stream()
+
+
+## Compatibilité avec l'ancienne option « decisions ».
+func _normalize_decider() -> void:
+	if options.has("decider"):
+		return
+	var old := str(options.get("decisions", "gemma_pilot" if options.get("models", false) else "rules"))
+	match old:
+		"openjev_part":
+			options.decider = "openjev"
+			options.share = "part"
+		"openjev_all":
+			options.decider = "openjev"
+			options.share = "all"
+		"gemma":
+			options.decider = "gemma_pilot"
+		_:
+			options.decider = old
+
+
+func decider_label(name: String) -> String:
+	if name == "openjev":
+		return "OpenJEV 2B"
+	return str(MODELS[name].nom) if MODELS.has(name) else name
+
+
+func _launch_model(name: String) -> bool:
+	var runner := Reglages.llamacpp_runner()
+	var file := Reglages.models_folder().path_join(str(MODELS[name].fichier))
+	if not FileAccess.file_exists(runner) or not FileAccess.file_exists(file):
+		_fail("Modèle ou llama.cpp introuvable : %s · %s. Réglez les chemins dans Paramètres › Simulation." % [runner, file])
+		return false
+	var args := PackedStringArray(["-m", file, "-ngl", "99", "-c", "2048", "-np", "1", "--host", "127.0.0.1", "--port", str(int(MODELS[name].port))])
+	var result := OS.execute_with_pipe(runner, args, false)
+	if result.is_empty() or int(result.get("pid", -1)) <= 0:
+		_fail("Impossible de lancer %s." % runner)
+		return false
+	openjev_pid = int(result.pid)
+	pipes.append_array([result.get("stdio"), result.get("stderr")])
+	status_changed.emit("Chargement de %s sur le GPU…" % decider_label(name))
+	return true
 
 
 func _launch_openjev() -> bool:
@@ -113,17 +168,21 @@ func _launch_openjev() -> bool:
 
 func _on_health(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	health_busy = false
-	if not phase.begins_with("openjev"):
+	if phase == "":
 		return
-	var ready := result == HTTPRequest.RESULT_SUCCESS and code == 200 and "ready" in body.get_string_from_utf8()
+	var text := body.get_string_from_utf8()
+	var ready := result == HTTPRequest.RESULT_SUCCESS and code == 200 and (text.contains("ready") or text.contains("ok"))
 	if ready:
 		phase = ""
-		status_changed.emit("OpenJEV prêt. Démarrage de la simulation…")
+		status_changed.emit("%s prêt. Démarrage de la simulation…" % decider_label(decider_name))
 		if _launch(gateway_port):
 			_connect_stream()
-	elif phase == "openjev_probe":
-		phase = "openjev_loading"
-		_launch_openjev()
+	elif phase == "probe":
+		phase = "loading"
+		if decider_name == "openjev":
+			_launch_openjev()
+		else:
+			_launch_model(decider_name)
 
 
 func stop() -> void:
@@ -186,12 +245,14 @@ func _launch(port: int) -> bool:
 		args.append_array(["--replay", str(options.get("replay", ""))])
 	else:
 		args.append_array(["--population", str(int(options.get("population", 60))), "--seed", str(int(options.get("seed", 4207))), "--mode", str(options.get("temporal", "sync"))])
-		var decisions := str(options.get("decisions", "gemma" if options.get("models", false) else "rules"))
-		if decisions == "gemma":
+		var decider := str(options.get("decider", "rules"))
+		var share := 0 if options.get("share", "part") == "all" else maxi(1, roundi(int(options.get("population", 60)) * 0.3))
+		if decider == "gemma_pilot":
 			args.append("--local-models")
-		elif decisions.begins_with("openjev"):
-			var share := 0 if decisions == "openjev_all" else maxi(1, roundi(int(options.get("population", 60)) * 0.3))
+		elif decider == "openjev":
 			args.append_array(["--openjev", "open-jev", "--openjev-agents", str(share)])
+		elif MODELS.has(decider):
+			args.append_array(["--llm", decider, "--openjev-agents", str(share)])
 		if options.get("journal", false):
 			var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 			args.append_array(["--journal", "results/parties/partie-%s.jsonl" % stamp])
@@ -247,18 +308,18 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	_read_logs()
-	if phase.begins_with("openjev"):
+	if phase != "":
 		phase_wait += delta
 		poll_clock += delta
 		if openjev_pid > 0 and not OS.is_process_running(openjev_pid):
-			_fail("Le serveur OpenJEV s'est arrêté au démarrage.")
+			_fail("Le serveur %s s'est arrêté au démarrage." % decider_label(decider_name))
 			return
 		if phase_wait > 240.0:
-			_fail("OpenJEV n'est pas prêt après 4 minutes.")
+			_fail("%s n'est pas prêt après 4 minutes." % decider_label(decider_name))
 			return
 		if poll_clock >= 1.0 and not health_busy:
 			poll_clock = 0.0
-			health_busy = health.request("http://127.0.0.1:8791/health") == OK
+			health_busy = health.request(health_url) == OK
 		return
 	if pid > 0 and not OS.is_process_running(pid) and frame.is_empty():
 		_fail("La passerelle s'est arrêtée au démarrage.")

@@ -494,7 +494,7 @@ func update_agents(data: Dictionary, pulses: Array) -> void:
 			agent.body.material_override = mat(UiTheme.STATES.get(state, Color.WHITE), 0.7, UiTheme.STATES.I * 0.35 if state == "I" else Color(0, 0, 0))
 			if state == "I":
 				pulse(id, "exposure")
-		agent.marker.visible = str(info.get("provider", "rules")) == "openjev"
+		agent.marker.visible = str(info.get("provider", "rules")) != "rules"
 		var action := str(info.get("action", "maintenir"))
 		agent.ring.visible = ACTION_COLORS.has(action)
 		if agent.ring.visible:

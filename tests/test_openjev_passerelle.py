@@ -6,7 +6,9 @@ from pathlib import Path
 
 from backend.agents.decisions import Action, Proposal
 from backend.agents.scheduler import Scheduler
-from backend.api.app import openjev_agents, openjev_step
+from backend.agents.chat_model import ChatDecision
+from backend.agents.openjev_adapter import OpenJEV
+from backend.api.app import decider, openjev_agents, openjev_step
 from backend.api.session import Live
 from backend.config import load_run
 from backend.simulation.baseline import Baseline
@@ -65,6 +67,16 @@ class OpenJEVGateway(unittest.TestCase):
                 self.live.frame["agents"][agent]["decision"]["reason"],
                 "Maximum du score OpenJEV",
             )
+
+
+class Deciders(unittest.TestCase):
+    def test_decider_builds_openjev_or_gpu_model(self):
+        provider, label = decider({"model": "open-jev"})
+        self.assertIsInstance(provider, OpenJEV)
+        self.assertEqual(label, "openjev")
+        provider, label = decider({"llm": "phi4-mini"})
+        self.assertIsInstance(provider, ChatDecision)
+        self.assertEqual((label, provider.port), ("phi4-mini", 18903))
 
 
 if __name__ == "__main__":

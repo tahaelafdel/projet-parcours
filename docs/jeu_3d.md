@@ -53,3 +53,8 @@ Coût mesuré : environ 0,45 s par décision, sans gain en parallèle. Avec 60 h
 Le dossier OpenJEV (`openjev-src`, `openjev-venv`, `openjev-checkpoint-local`) se règle dans **Paramètres › Simulation** ou par `FIEVRE_OPENJEV`. Par défaut, le jeu le cherche dans `../../work` depuis la racine du projet.
 
 Vérification (`VerifyGame3D.gd -- openjev`, 40 habitants, 12 confiés à OpenJEV) : 3 réussites sur 3. À la première vague, 10 puis 12 puis 12 décisions OpenJEV ont été appliquées ; les autres ont été refusées par le validateur et remplacées par les règles. [Capture](jeu3d_openjev.png).
+
+
+## Modèles génératifs sur GPU
+
+Le décideur peut aussi être l’un des cinq modèles génératifs servis sur le GPU par llama.cpp CUDA. Détails, comparaison et vérification : [modèles sur GPU](modeles_gpu.md).

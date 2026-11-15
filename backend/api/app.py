@@ -13,7 +13,8 @@ from pydantic import BaseModel, ConfigDict
 
 from ..config import load_run, mapping
 from ..agents.benchmark_m07 import StructuredBenchmark
-from ..agents.decisions import ROUTINE, world_context
+from ..agents.decisions import ROUTINE, current_actions, world_context
+from ..agents.chat_model import ChatDecision
 from ..agents.openjev_adapter import OpenJEV
 from ..agents.scheduler import Request, Scheduler
 from ..simulation.baseline import Baseline, decision_reason
@@ -24,6 +25,7 @@ from .session import Live, Replay, packet
 
 MAP_CONFIG = Path("configs/scenarios/corvale_map.yaml")
 MODEL_CONFIG = Path("configs/models/llamacpp_m06.yaml")
+GPU_CONFIG = Path("configs/models/gpu.yaml")
 PROFILE_CONFIG = Path("configs/scenarios/profils_m06.yaml")
 
 
@@ -42,6 +44,17 @@ def openjev_agents(residents, count):
     return sorted(ordered[int(i * step)] for i in range(count))
 
 
+def decider(spec):
+    """OpenJEV ou un modèle génératif de configs/models/gpu.yaml."""
+    if spec.get("llm"):
+        name = spec["llm"]
+        model = mapping(GPU_CONFIG)["models"][name]
+        return ChatDecision(
+            name, spec.get("port") or model["port"], model["sha256"]
+        ), name
+    return OpenJEV(spec.get("model", "open-jev"), spec.get("port", 8791)), "openjev"
+
+
 async def openjev_step(session, scheduler, provider, agents):
     """Une vague de décisions OpenJEV, un habitant après l'autre."""
     sim = session.sim
@@ -51,9 +64,10 @@ async def openjev_step(session, scheduler, provider, agents):
     for agent in agents:
         if session.paused:
             break
-        request = Request(
-            decision_context(session, agent), provider, tuple(ROUTINE.values()), 8
-        )
+        context = decision_context(session, agent)
+        # Seules les actions réalisables à cet instant sont proposées au modèle.
+        allowed = tuple(a for a in ROUTINE.values() if a in current_actions(context))
+        request = Request(context, provider, allowed, 8)
         accepted.update(
             await scheduler.collect(
                 [request], lambda key: decision_context(session, key)
@@ -64,9 +78,9 @@ async def openjev_step(session, scheduler, provider, agents):
 
 async def clock(session, scheduler=None, openjev=None):
     if openjev:
-        provider = OpenJEV(openjev.get("model", "open-jev"), openjev.get("port", 8791))
+        provider, label = decider(openjev)
         agents = openjev_agents(session.sim.world.residents, openjev.get("agents", 0))
-        session.assigned = dict.fromkeys(agents, "openjev")
+        session.assigned = dict.fromkeys(agents, label)
     if scheduler and not openjev:
         models = mapping(MODEL_CONFIG)
         profiles = mapping(PROFILE_CONFIG)

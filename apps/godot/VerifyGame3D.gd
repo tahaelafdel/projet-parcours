@@ -59,8 +59,12 @@ func verify() -> void:
 		return
 	# Lancement d'une partie.
 	var options := {"mode": "live", "population": 40, "seed": 7301, "temporal": "sync", "models": false, "journal": false}
-	if mode == "openjev":
-		options["decisions"] = "openjev_part"
+	var model_mode := mode == "openjev" or mode.begins_with("llm-")
+	var model_label := "openjev" if mode == "openjev" else mode.trim_prefix("llm-")
+	var reason := "Maximum du score OpenJEV" if mode == "openjev" else "Choix du modèle " + model_label
+	if model_mode:
+		options["decider"] = model_label
+		options["share"] = "part"
 	if mode == "replay":
 		options = {"mode": "replay", "replay": reglages.default_archive()}
 	if mode == "connect":
@@ -76,7 +80,7 @@ func verify() -> void:
 		fail("Échec du lancement : " + session.last_error)
 		return
 	var expected: int = session.frame.agents.size()
-	if mode in ["launch", "openjev"] and expected != 40:
+	if (mode == "launch" or model_mode) and expected != 40:
 		fail("Population demandée non appliquée : %d" % expected)
 		return
 	if not await until(func(): return game.town.agents.size() == expected):
@@ -126,24 +130,24 @@ func verify() -> void:
 	if not await until(func(): return not session.frame.get("paused", true)):
 		fail("La simulation ne reprend pas")
 		return
-	if mode == "openjev":
-		# OpenJEV décide réellement : au moins une décision appliquée porte sa raison.
+	if model_mode:
+		# Le modèle décide réellement : au moins une décision appliquée porte sa raison.
 		var assigned := []
 		for id in session.frame.agents:
-			if session.frame.agents[id].get("provider") == "openjev":
+			if session.frame.agents[id].get("provider") == model_label:
 				assigned.append(id)
 		if assigned.size() != 12:
-			fail("Habitants OpenJEV attendus : 12, obtenus %d" % assigned.size())
+			fail("Habitants confiés au modèle attendus : 12, obtenus %d" % assigned.size())
 			return
 		session.command("speed", 4)
 		var decided := func():
 			for id in assigned:
 				var decision = session.frame.agents[id].get("decision")
-				if decision is Dictionary and decision.get("reason") == "Maximum du score OpenJEV":
+				if decision is Dictionary and decision.get("reason") == reason:
 					return true
 			return false
 		if not await until(decided, 120.0):
-			fail("Aucune décision OpenJEV appliquée")
+			fail("Aucune décision du modèle appliquée")
 			return
 		await process_frame
 		if not game.town.agents[assigned[0]].marker.visible:
@@ -152,15 +156,15 @@ func verify() -> void:
 		var count := 0
 		for id in assigned:
 			var decision = session.frame.agents[id].get("decision")
-			if decision is Dictionary and decision.get("reason") == "Maximum du score OpenJEV":
+			if decision is Dictionary and decision.get("reason") == reason:
 				count += 1
-		print("OPENJEV_DECISIONS %d/%d tick=%d" % [count, assigned.size(), int(session.frame.tick)])
+		print("MODEL_DECISIONS %s %d/%d tick=%d" % [model_label, count, assigned.size(), int(session.frame.tick)])
 		game.select_agent(assigned[0])
 		await process_frame
-		if not "OpenJEV" in game.hud.inspector.get_parsed_text():
-			fail("Inspecteur sans mention d'OpenJEV")
+		if not "Décidé par" in game.hud.inspector.get_parsed_text():
+			fail("Inspecteur sans mention du modèle")
 			return
-	if mode != "openjev":
+	if not model_mode:
 		game.follow_selected()
 	await create_timer(1.0).timeout
 	if args.size() > 2:

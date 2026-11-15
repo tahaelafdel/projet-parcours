@@ -42,8 +42,8 @@ func _ready() -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(0.04, 0.08, 0.1, 0.84)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	shade.custom_minimum_size.x = 520
-	shade.offset_right = 520
+	shade.custom_minimum_size.x = 590
+	shade.offset_right = 590
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(shade)
 	_build_main()
@@ -74,7 +74,7 @@ func _page(name: String, left := true) -> VBoxContainer:
 	var holder := MarginContainer.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE if left else Control.PRESET_CENTER)
 	if left:
-		holder.offset_right = 520
+		holder.offset_right = 590
 	for side in ["left", "right", "top", "bottom"]:
 		holder.add_theme_constant_override("margin_" + side, 56)
 	ui.add_child(holder)
@@ -144,26 +144,45 @@ func _build_new_game() -> void:
 	temporal.add_item("Asynchrone : le monde avance sans attendre")
 	column.add_child(temporal)
 	fields.temporal = temporal
-	column.add_child(UiTheme.label("Décisions des habitants", 17, UiTheme.MUTED))
-	var decisions := OptionButton.new()
-	decisions.add_item("Règles seulement")
-	decisions.add_item("OpenJEV pour 30 % des habitants")
-	decisions.add_item("OpenJEV pour tous les habitants")
-	decisions.add_item("Gemma 1B et 4B (pilote, 2 habitants)")
-	decisions.select(1 if Reglages.openjev_ready_on_disk() else 0)
-	column.add_child(decisions)
-	fields.decisions = decisions
+	column.add_child(UiTheme.label("Qui décide pour les habitants", 17, UiTheme.MUTED))
+	var decider_row := HBoxContainer.new()
+	decider_row.add_theme_constant_override("separation", 8)
+	column.add_child(decider_row)
+	var decider := OptionButton.new()
+	decider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ids := ["rules", "openjev"]
+	decider.add_item("Règles du moteur")
+	decider.add_item("OpenJEV 2B (GPU)")
+	for name in Session.MODELS:
+		decider.add_item("%s (GPU)" % Session.MODELS[name].nom)
+		ids.append(name)
+	decider.add_item("Gemma 1B et 4B, pilote CPU")
+	ids.append("gemma_pilot")
+	decider.select(1 if Reglages.openjev_ready_on_disk() else 0)
+	decider_row.add_child(decider)
+	var share := OptionButton.new()
+	share.add_item("30 % des habitants")
+	share.add_item("Tous les habitants")
+	decider_row.add_child(share)
+	fields.decider = decider
+	fields.decider_ids = ids
+	fields.share = share
 	var decisions_hint := UiTheme.label("", 14, UiTheme.MUTED)
 	decisions_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(decisions_hint)
-	var hints := [
-		"Les règles du moteur décident pour tout le monde.",
-		"OpenJEV 2B, lancé sur le GPU par le jeu, décide pour un habitant sur trois. Environ 0,5 s par décision.",
-		"OpenJEV décide pour chacun : la ville marque une pause d’environ 30 s à chaque vague de décisions.",
-		"Exige les serveurs Gemma déjà actifs (ports 18891 et 18892).",
-	]
-	decisions.item_selected.connect(func(index: int): decisions_hint.text = hints[index])
-	decisions_hint.text = hints[decisions.selected]
+	var refresh_hint := func(_index := 0):
+		var chosen: String = ids[decider.selected]
+		share.disabled = chosen in ["rules", "gemma_pilot"]
+		if chosen == "rules":
+			decisions_hint.text = "Les règles du moteur décident pour tout le monde."
+		elif chosen == "gemma_pilot":
+			decisions_hint.text = "Exige les serveurs Gemma déjà actifs (ports 18891 et 18892)."
+		elif chosen == "openjev":
+			decisions_hint.text = "Modèle de décision lancé par le jeu. Environ 0,5 à 1,4 s par habitant."
+		else:
+			decisions_hint.text = "Modèle génératif lancé sur le GPU par le jeu. Environ 0,2 à 0,35 s par habitant."
+	decider.item_selected.connect(refresh_hint)
+	refresh_hint.call()
 	var journal := CheckButton.new()
 	journal.text = "Enregistrer un journal rejouable"
 	column.add_child(journal)
@@ -233,7 +252,8 @@ func _start_live() -> void:
 		"population": int(fields.population.value),
 		"seed": int(fields.seed.value),
 		"temporal": "sync" if fields.temporal.selected == 0 else "async",
-		"decisions": ["rules", "openjev_part", "openjev_all", "gemma"][fields.decisions.selected],
+		"decider": fields.decider_ids[fields.decider.selected],
+		"share": "all" if fields.share.selected == 1 else "part",
 		"journal": fields.journal.button_pressed,
 	})
 

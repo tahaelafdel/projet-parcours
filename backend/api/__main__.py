@@ -24,10 +24,14 @@ def main():
         help="Faire décider les habitants par OpenJEV (identifiant du service, port 8791)",
     )
     parser.add_argument(
+        "--llm",
+        help="Faire décider les habitants par un modèle de configs/models/gpu.yaml",
+    )
+    parser.add_argument(
         "--openjev-agents",
         type=int,
         default=0,
-        help="Nombre d'habitants décidés par OpenJEV (0 : tous)",
+        help="Nombre d'habitants décidés par OpenJEV ou le modèle (0 : tous)",
     )
     parser.add_argument("--population", type=int, help="Remplace la population")
     parser.add_argument("--seed", type=int, help="Remplace la graine")
@@ -51,7 +55,9 @@ def main():
             {"population": args.population, "seed": args.seed, "mode": args.mode},
             {"model": args.openjev, "agents": args.openjev_agents}
             if args.openjev
-            else None,
+            else (
+                {"llm": args.llm, "agents": args.openjev_agents} if args.llm else None
+            ),
         ),
         host="127.0.0.1",
         port=args.port,

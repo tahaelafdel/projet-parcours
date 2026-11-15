@@ -23,6 +23,8 @@ const DEFAULTS := {
 	"simulation/port": 8765,
 	"simulation/archive": "",
 	"openjev/dossier": "",
+	"modeles/llamacpp": "",
+	"modeles/dossier": "",
 }
 
 var values := DEFAULTS.duplicate()
@@ -116,3 +118,20 @@ func openjev_folder() -> String:
 func openjev_ready_on_disk() -> bool:
 	var folder := openjev_folder()
 	return DirAccess.dir_exists_absolute(folder.path_join("openjev-src")) and DirAccess.dir_exists_absolute(folder.path_join("openjev-checkpoint-local"))
+
+
+## Serveur llama.cpp avec CUDA pour les modèles génératifs sur GPU.
+func llamacpp_runner() -> String:
+	var configured: String = get_value("modeles/llamacpp")
+	if configured != "":
+		return configured
+	var exe := "llama-server.exe" if OS.get_name() == "Windows" else "llama-server"
+	return openjev_folder().path_join("llamacpp-cuda").path_join(exe)
+
+
+## Dossier des fichiers GGUF.
+func models_folder() -> String:
+	var configured: String = get_value("modeles/dossier")
+	if configured != "":
+		return configured
+	return openjev_folder().path_join("m00-models")
