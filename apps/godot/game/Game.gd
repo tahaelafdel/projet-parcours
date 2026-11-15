@@ -1,4 +1,7 @@
 extends Node3D
+const Town := preload("res://game/Town.gd")
+const CameraRig := preload("res://game/CameraRig.gd")
+const Hud := preload("res://game/Hud.gd")
 ## Partie en cours : la ville, la caméra et l'interface, alimentées par Session.
 
 const MENU_SCENE := "res://game/Menu.tscn"

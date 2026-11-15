@@ -1,4 +1,8 @@
 extends Node3D
+const UiTheme := preload("res://game/UiTheme.gd")
+const Town := preload("res://game/Town.gd")
+const CameraRig := preload("res://game/CameraRig.gd")
+const SettingsPanel := preload("res://game/SettingsPanel.gd")
 ## Menu principal : Corvale en fond, nouvelle partie, rejeu, connexion,
 ## paramètres, à propos et sortie.
 

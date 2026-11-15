@@ -1,5 +1,5 @@
-class_name Town
 extends Node3D
+const UiTheme := preload("res://game/UiTheme.gd")
 ## Corvale en 3D, construite à partir de la carte envoyée par la passerelle.
 ## Toutes les formes sont générées : aucune ressource externe.
 

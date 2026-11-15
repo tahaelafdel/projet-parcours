@@ -1,4 +1,3 @@
-class_name CameraRig
 extends Node3D
 ## Caméra d'observation : orbite, déplacement, zoom, suivi d'un habitant
 ## et mode cinématique automatique. Aucun personnage joueur.

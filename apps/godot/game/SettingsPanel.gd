@@ -1,5 +1,5 @@
-class_name SettingsPanel
 extends PanelContainer
+const UiTheme := preload("res://game/UiTheme.gd")
 ## Écran des paramètres, partagé par le menu principal et le menu pause.
 
 signal closed

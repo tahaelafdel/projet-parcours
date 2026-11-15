@@ -1,5 +1,6 @@
-class_name Hud
 extends Control
+const UiTheme := preload("res://game/UiTheme.gd")
+const SettingsPanel := preload("res://game/SettingsPanel.gd")
 ## Interface en partie : état, commandes, inspecteur, courbe, événements,
 ## chargement, menu pause et bilan de fin.
 

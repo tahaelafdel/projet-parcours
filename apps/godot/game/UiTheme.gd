@@ -1,4 +1,3 @@
-class_name UiTheme
 extends RefCounted
 ## Thème commun du menu, de l'interface en partie et des panneaux.
 
