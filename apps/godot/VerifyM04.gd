@@ -56,7 +56,13 @@ func verify() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
-		await RenderingServer.frame_post_draw
+		# Attente bornée : une fenêtre non dessinée (masquée ou réduite) n'émet
+		# jamais frame_post_draw et bloquait la vérification sans message.
+		var drawn := [false]
+		RenderingServer.frame_post_draw.connect(func(): drawn[0] = true, CONNECT_ONE_SHOT)
+		if not await until(func(): return drawn[0]):
+			fail("Rendu de la capture absent")
+			return
 		if root.get_texture().get_image().save_png(args[0]) != OK:
 			fail("Écriture de la capture impossible")
 			return
