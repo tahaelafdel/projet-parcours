@@ -20,7 +20,7 @@ OpenJEV reste limité au choix de l’action. Il note chaque option par une ques
 ## Vérification
 
 - `tests/test_autonomie.py` : croyance jamais reçue refusée, cause reçue adoptée puis transmise à un proche (le message apparaît dans sa mémoire), lieu choisi suivi par les déplacements, sortie refusée pour un habitant qui reste chez lui, décision mémorisée et rappelée, aucune cause reçue plus tard proposée plus tôt.
-- Essai réel avec Phi-4 mini, 10 habitants, deux vagues de décisions après le bulletin : 20 décisions sur 20 acceptées. Six habitants ont adopté la cause du bulletin, sept alertes ont été transmises, deux lieux ont été choisis.
+- Essai réel avec Phi-4 mini, 10 habitants, deux vagues de décisions après le bulletin : 20 décisions sur 20 acceptées. Six habitants ont adopté la cause du bulletin, neuf alertes ont été transmises (cinq puis quatre), deux lieux ont été choisis.
 - Jeu (`VerifyGame3D.gd`) : Phi-4 mini et OpenJEV, 12 décisions sur 12 appliquées à la première vague ; rejeu et partie à règles inchangés. [Capture](jeu3d_autonomie.png).
 
 ## Limites observées
