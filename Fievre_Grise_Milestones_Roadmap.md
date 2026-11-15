@@ -444,8 +444,8 @@ flowchart LR
 - [ ] Exécuter l'installation à froid sur une deuxième machine ou environnement vierge. *(venv vierge sur la même machine uniquement)*
 - [x] Préparer la démo : lancement, inspection d'agent, annonce/rumeur, courbes, bascule sync/async, replay sans LLM.
 - [x] Faire un essai de soutenance « incident » : LLM arrêté, Kafka temporairement interrompu, replay de secours.
-- [ ] Taguer une release et figer dépendances, corpus, configs, exemples et figures.
-- [ ] Fournir dépôt Git, rapport technique/scientifique et support de présentation.
+- [x] Taguer une release et figer dépendances, corpus, configs, exemples et figures. *(tag v1.0.0, `requirements.lock`)*
+- [x] Fournir dépôt Git, rapport technique/scientifique et support de présentation. *(support : docs/support_soutenance.md et deck de 11 diapositives)*
 
 **Livrables :** dépôt final, rapport, UML, support, vidéo/captures si souhaité, run archivé.  
 **Critère de passage :** tous les points de la définition de terminé (section 0.2) passent en démonstration.
@@ -761,7 +761,7 @@ La convention `simulated_at` représente ici des secondes depuis le début du ru
 ### Checklist finale de publication
 
 - [ ] Toutes les cases **P0** des jalons M00–M14 validées. *(restent l'installation sur une seconde machine et la remise finale)*
-- [ ] Release avec dépendances et versions de modèles documentées.
+- [x] Release avec dépendances et versions de modèles documentées. *(v1.0.0)*
 - [x] Corpus fictif et scénarios inclus.
 - [x] Modes sync/async et taille de population paramétrables.
 - [x] 2+ LLM locaux réellement utilisés + baseline à règles.
@@ -772,7 +772,7 @@ La convention `simulated_at` représente ici des secondes depuis le début du ru
 - [x] Replay sans LLM confirmé par test automatisé.
 - [x] ≥5 runs/config, ≥2 configs, dispersion et comparaisons disponibles.
 - [x] Coûts et bilan énergétique/carbone estimatif documentés.
-- [ ] Rapport scientifique et technique, diagrammes UML, README et support oral prêts.
+- [x] Rapport scientifique et technique, diagrammes UML, README et support oral prêts.
 
 ---
 
