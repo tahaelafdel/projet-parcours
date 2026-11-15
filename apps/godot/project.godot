@@ -2,13 +2,23 @@ config_version=5
 
 [application]
 config/name="FIÈVRE GRISE"
-run/main_scene="res://Main.tscn"
+run/main_scene="res://game/Menu.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 
+[autoload]
+
+Reglages="*res://game/Reglages.gd"
+Session="*res://game/Session.gd"
+
+[debug]
+
+gdscript/warnings/inference_on_variant=1
+
 [display]
-window/size/viewport_width=1180
-window/size/viewport_height=760
+window/size/viewport_width=1600
+window/size/viewport_height=900
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

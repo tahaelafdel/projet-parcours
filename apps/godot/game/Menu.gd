@@ -1,0 +1,228 @@
+extends Node3D
+## Menu principal : Corvale en fond, nouvelle partie, rejeu, connexion,
+## paramètres, à propos et sortie.
+
+const GAME_SCENE := "res://game/Game.tscn"
+
+var town: Town
+var rig: CameraRig
+var ui: Control
+var pages := {}
+var fields := {}
+var file_dialog: FileDialog
+
+
+func _ready() -> void:
+	if "--smoke" in OS.get_cmdline_user_args():
+		print("FIEVRE_GRISE_GODOT_OK")
+		get_tree().quit()
+		return
+	town = Town.new()
+	add_child(town)
+	var preview := _load_preview()
+	if not preview.is_empty():
+		town.build(preview.map)
+		town.update_agents(preview.agents, [])
+	rig = CameraRig.new()
+	rig.input_enabled = false
+	add_child(rig)
+	rig.frame_bounds(town.bounds)
+	rig.cinematic = true
+	town.set_hour(17.5)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	ui = Control.new()
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.theme = UiTheme.make()
+	layer.add_child(ui)
+	var shade := ColorRect.new()
+	shade.color = Color(0.04, 0.08, 0.1, 0.84)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	shade.custom_minimum_size.x = 520
+	shade.offset_right = 520
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(shade)
+	_build_main()
+	_build_new_game()
+	_build_connect()
+	_build_about()
+	_build_settings()
+	file_dialog = FileDialog.new()
+	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	file_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	file_dialog.filters = PackedStringArray(["*.jsonl ; Journaux de session Corvale"])
+	file_dialog.title = "Choisir une archive à rejouer"
+	file_dialog.size = Vector2i(900, 600)
+	file_dialog.file_selected.connect(_start_replay)
+	ui.add_child(file_dialog)
+	show_page("main")
+
+
+func _load_preview() -> Dictionary:
+	var file := FileAccess.open("res://data/corvale_map.json", FileAccess.READ)
+	if file == null:
+		return {}
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	return data if data is Dictionary else {}
+
+
+func _page(name: String, left := true) -> VBoxContainer:
+	var holder := MarginContainer.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE if left else Control.PRESET_CENTER)
+	if left:
+		holder.offset_right = 520
+	for side in ["left", "right", "top", "bottom"]:
+		holder.add_theme_constant_override("margin_" + side, 56)
+	ui.add_child(holder)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	holder.add_child(column)
+	pages[name] = holder
+	return column
+
+
+func show_page(name: String) -> void:
+	for key in pages:
+		pages[key].visible = key == name
+
+
+func _build_main() -> void:
+	var column := _page("main")
+	column.add_child(UiTheme.label("FIÈVRE GRISE", 52, UiTheme.TEXT))
+	column.add_child(UiTheme.label("Corvale · une ville, une épidémie, des récits", 19, UiTheme.ACCENT))
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = 26
+	column.add_child(spacer)
+	fields.start_button = UiTheme.button(column, "Nouvelle simulation", func(): show_page("new"), 50)
+	UiTheme.button(column, "Rejouer une archive", _open_replay, 50)
+	UiTheme.button(column, "Se connecter à une passerelle", func(): show_page("connect"), 50)
+	UiTheme.button(column, "Paramètres", _open_settings, 50)
+	UiTheme.button(column, "À propos", func(): show_page("about"), 50)
+	UiTheme.button(column, "Quitter", _quit, 50)
+	var foot := UiTheme.label("Simulation sans joueur : réglez une partie, puis observez.", 15, UiTheme.MUTED)
+	column.add_child(foot)
+
+
+func _build_new_game() -> void:
+	var column := _page("new")
+	column.add_child(UiTheme.label("Nouvelle simulation", 34))
+	column.add_child(UiTheme.label("Population", 17, UiTheme.MUTED))
+	var population_row := HBoxContainer.new()
+	var population := HSlider.new()
+	population.min_value = 20
+	population.max_value = 120
+	population.step = 10
+	population.value = 60
+	population.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	population.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var population_label := UiTheme.label("60 habitants", 17)
+	population_label.custom_minimum_size.x = 130
+	population.value_changed.connect(func(v: float): population_label.text = "%d habitants" % int(v))
+	population_row.add_child(population)
+	population_row.add_child(population_label)
+	column.add_child(population_row)
+	fields.population = population
+	column.add_child(UiTheme.label("Graine aléatoire", 17, UiTheme.MUTED))
+	var seed_row := HBoxContainer.new()
+	var seed := SpinBox.new()
+	seed.min_value = 0
+	seed.max_value = 999999
+	seed.value = 4207
+	seed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seed_row.add_child(seed)
+	UiTheme.button(seed_row, "Tirer", func(): seed.value = randi() % 100000)
+	column.add_child(seed_row)
+	fields.seed = seed
+	column.add_child(UiTheme.label("Mode temporel", 17, UiTheme.MUTED))
+	var temporal := OptionButton.new()
+	temporal.add_item("Synchrone : le monde attend les décisions")
+	temporal.add_item("Asynchrone : le monde avance sans attendre")
+	column.add_child(temporal)
+	fields.temporal = temporal
+	var models := CheckButton.new()
+	models.text = "Modèles locaux Gemma 1B et 4B"
+	column.add_child(models)
+	fields.models = models
+	column.add_child(UiTheme.label("Exige les serveurs Gemma actifs (ports 18891 et 18892).", 14, UiTheme.MUTED))
+	var journal := CheckButton.new()
+	journal.text = "Enregistrer un journal rejouable"
+	column.add_child(journal)
+	fields.journal = journal
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	column.add_child(actions)
+	fields.launch = UiTheme.button(actions, "Lancer la simulation", _start_live, 48)
+	UiTheme.button(actions, "Retour", func(): show_page("main"), 48)
+
+
+func _build_connect() -> void:
+	var column := _page("connect")
+	column.add_child(UiTheme.label("Passerelle existante", 34))
+	column.add_child(UiTheme.label("Adresse d’une passerelle déjà lancée (python -B -m backend.api).", 16, UiTheme.MUTED))
+	var url := LineEdit.new()
+	url.text = OS.get_environment("FIEVRE_API_URL") if OS.has_environment("FIEVRE_API_URL") else "http://127.0.0.1:%d" % int(Reglages.get_value("simulation/port"))
+	column.add_child(url)
+	fields.url = url
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	column.add_child(actions)
+	UiTheme.button(actions, "Se connecter", func(): start_game({"mode": "connect", "url": url.text.strip_edges()}), 48)
+	UiTheme.button(actions, "Retour", func(): show_page("main"), 48)
+
+
+func _build_about() -> void:
+	var column := _page("about")
+	column.add_child(UiTheme.label("À propos", 34))
+	var text := RichTextLabel.new()
+	text.fit_content = true
+	text.custom_minimum_size = Vector2(400, 0)
+	text.text = "Corvale est une ville fictive de deux quartiers. Une épidémie SEIR circule par les contacts, pendant que des récits sur sa cause circulent par les messages.\n\nLes habitants décident de leurs contacts selon des règles ou, si vous les activez, avec des modèles de langage locaux. Le moteur Python valide chaque décision : toute infection vient du moteur, jamais d’un modèle.\n\nRien ici n’est une prévision sanitaire.\n\nCommandes en partie : clic gauche sur un habitant pour l’inspecter, clic droit pour tourner, molette pour zoomer, ZQSD ou flèches pour se déplacer, F pour suivre, C pour la caméra cinématique, H pour masquer l’interface, Échap pour le menu."
+	column.add_child(text)
+	UiTheme.button(column, "Retour", func(): show_page("main"), 48)
+
+
+func _build_settings() -> void:
+	var holder := CenterContainer.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(holder)
+	var panel := SettingsPanel.new()
+	panel.closed.connect(func(): show_page("main"))
+	holder.add_child(panel)
+	pages.settings = holder
+
+
+func _open_settings() -> void:
+	pages.settings.get_child(0).refresh()
+	show_page("settings")
+
+
+func _quit() -> void:
+	Session.stop()
+	get_tree().quit()
+
+
+func _open_replay() -> void:
+	var archive := Reglages.default_archive()
+	file_dialog.current_path = archive
+	file_dialog.popup_centered()
+
+
+func _start_live() -> void:
+	start_game({
+		"mode": "live",
+		"population": int(fields.population.value),
+		"seed": int(fields.seed.value),
+		"temporal": "sync" if fields.temporal.selected == 0 else "async",
+		"models": fields.models.button_pressed,
+		"journal": fields.journal.button_pressed,
+	})
+
+
+func _start_replay(path: String) -> void:
+	start_game({"mode": "replay", "replay": path})
+
+
+func start_game(options: Dictionary) -> void:
+	Session.start(options)
+	get_tree().change_scene_to_file(GAME_SCENE)

@@ -1,0 +1,267 @@
+extends Node
+## Partie en cours (autoload « Session ») : lance la passerelle Python,
+## reçoit les états par WebSocket et envoie les interventions.
+## Reste inactive tant que start() n'est pas appelée.
+
+signal frame_received(frame: Dictionary)
+signal connection_changed(online: bool)
+signal status_changed(text: String)
+signal command_finished(ok: bool, message: String)
+signal failed(message: String)
+
+const START_TIMEOUT := 90.0
+
+var options := {}
+var frame := {}
+var base := ""
+var pid := -1
+var socket: WebSocketPeer
+var request: HTTPRequest
+var in_flight := ""
+var queued: Array = []
+var online := false
+var last_error := ""
+var active := false
+var waited := 0.0
+var retry := 0.0
+var log_lines: PackedStringArray = []
+var pipes: Array = []
+
+
+func _ready() -> void:
+	request = HTTPRequest.new()
+	request.timeout = 5
+	request.request_completed.connect(_on_command_result)
+	add_child(request)
+	get_tree().auto_accept_quit = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		stop()
+		get_tree().quit()
+	elif what == NOTIFICATION_PREDELETE:
+		stop()
+
+
+## options : mode ("live", "replay" ou "connect"), population, seed,
+## temporal ("sync" ou "async"), models (bool), journal (bool), replay (chemin), url.
+func start(new_options: Dictionary) -> void:
+	stop()
+	options = new_options.duplicate()
+	frame = {}
+	log_lines = []
+	last_error = ""
+	waited = 0.0
+	active = true
+	var mode: String = options.get("mode", "live")
+	if mode == "connect":
+		base = str(options.get("url", "http://127.0.0.1:8765")).trim_suffix("/")
+		status_changed.emit("Connexion à %s…" % base)
+	else:
+		var port := _free_port(int(Reglages.get_value("simulation/port")))
+		base = "http://127.0.0.1:%d" % port
+		if not _launch(port):
+			return
+	_connect_stream()
+
+
+func stop() -> void:
+	active = false
+	queued = []
+	in_flight = ""
+	if socket:
+		socket.close()
+		socket = null
+	if pid > 0:
+		if OS.get_name() == "Windows":
+			OS.execute("taskkill", PackedStringArray(["/PID", str(pid), "/T", "/F"]))
+		elif OS.is_process_running(pid):
+			OS.kill(pid)
+	pid = -1
+	pipes = []
+	_set_online(false)
+
+
+func is_replay() -> bool:
+	return frame.get("mode", "") == "replay"
+
+
+func command(action: String, value: Variant = null) -> bool:
+	if not online:
+		return false
+	if not in_flight.is_empty():
+		# Une commande attend sa réponse : la suivante est mise en file, pas perdue.
+		if queued.size() < 8:
+			queued.append([action, value])
+			return true
+		return false
+	return _send(action, value)
+
+
+func _send(action: String, value: Variant) -> bool:
+	var body := {"action": action, "value": value}
+	if request.request(base + "/commands", ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(body)) != OK:
+		command_finished.emit(false, "Connexion indisponible.")
+		return false
+	in_flight = action
+	return true
+
+
+func _launch(port: int) -> bool:
+	var root := Reglages.project_root()
+	if not DirAccess.dir_exists_absolute(root.path_join("backend")):
+		_fail("Dossier du projet introuvable : %s\nRéglez-le dans Paramètres › Simulation." % root)
+		return false
+	var args := PackedStringArray(["-B", "-m", "backend.api", "--port", str(port)])
+	if options.get("mode") == "replay":
+		args.append_array(["--replay", str(options.get("replay", ""))])
+	else:
+		args.append_array(["--population", str(int(options.get("population", 60))), "--seed", str(int(options.get("seed", 4207))), "--mode", str(options.get("temporal", "sync"))])
+		if options.get("models", false):
+			args.append("--local-models")
+		if options.get("journal", false):
+			var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+			args.append_array(["--journal", "results/parties/partie-%s.jsonl" % stamp])
+	var python := Reglages.python_path()
+	var result: Dictionary
+	if OS.get_name() == "Windows":
+		var line := "cd /d \"%s\" && \"%s\" %s" % [root, python, " ".join(_quoted(args))]
+		result = OS.execute_with_pipe("cmd.exe", PackedStringArray(["/c", line]), false)
+	else:
+		var line := "cd '%s' && exec '%s' %s" % [root, python, " ".join(_quoted(args))]
+		result = OS.execute_with_pipe("/bin/sh", PackedStringArray(["-c", line]), false)
+	if result.is_empty() or int(result.get("pid", -1)) <= 0:
+		_fail("Impossible de lancer la passerelle avec %s." % python)
+		return false
+	pid = int(result.pid)
+	pipes = [result.get("stdio"), result.get("stderr")]
+	status_changed.emit("Démarrage de la simulation…")
+	return true
+
+
+func _quoted(args: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for arg in args:
+		out.append("\"%s\"" % arg if " " in arg else arg)
+	return out
+
+
+func _free_port(start_port: int) -> int:
+	for port in range(start_port, start_port + 20):
+		var probe := StreamPeerTCP.new()
+		if probe.connect_to_host("127.0.0.1", port) != OK:
+			return port
+		var deadline := Time.get_ticks_msec() + 250
+		while Time.get_ticks_msec() < deadline:
+			probe.poll()
+			if probe.get_status() != StreamPeerTCP.STATUS_CONNECTING:
+				break
+			OS.delay_msec(10)
+		var busy := probe.get_status() == StreamPeerTCP.STATUS_CONNECTED
+		probe.disconnect_from_host()
+		if not busy:
+			return port
+	return start_port
+
+
+func _connect_stream() -> void:
+	socket = WebSocketPeer.new()
+	socket.inbound_buffer_size = 4194304
+	socket.connect_to_url(base.replace("https://", "wss://").replace("http://", "ws://") + "/stream")
+
+
+func _process(delta: float) -> void:
+	if not active:
+		return
+	_read_logs()
+	if pid > 0 and not OS.is_process_running(pid) and frame.is_empty():
+		_fail("La passerelle s'est arrêtée au démarrage.")
+		return
+	if socket == null:
+		return
+	socket.poll()
+	var state := socket.get_ready_state()
+	if state == WebSocketPeer.STATE_OPEN:
+		retry = 0.0
+		var budget := 64
+		while socket.get_ready_state() == WebSocketPeer.STATE_OPEN and socket.get_available_packet_count() > 0 and budget > 0:
+			budget -= 1
+			var packet: Variant = JSON.parse_string(socket.get_packet().get_string_from_utf8())
+			if packet is Dictionary:
+				_receive(packet)
+	elif state == WebSocketPeer.STATE_CLOSED:
+		_set_online(false)
+		if frame.is_empty():
+			waited += delta
+			if waited > START_TIMEOUT:
+				_fail("Aucun état reçu de la passerelle après %d s." % int(START_TIMEOUT))
+				return
+		retry += delta
+		if retry >= 0.8:
+			retry = 0.0
+			_connect_stream()
+
+
+func _receive(packet: Dictionary) -> void:
+	if packet.get("type") == "snapshot":
+		frame = packet
+	elif frame.is_empty() or packet.get("session") != frame.get("session") or packet.get("base_revision") != frame.get("revision"):
+		socket.close()
+		return
+	else:
+		frame.agents.merge(packet.agents, true)
+		frame.curve.resize(int(packet.curve_from))
+		frame.curve.append_array(packet.curve)
+		for key in packet:
+			if key not in ["type", "agents", "curve", "curve_from"]:
+				frame[key] = packet[key]
+	_set_online(true)
+	frame_received.emit(frame)
+
+
+func _set_online(value: bool) -> void:
+	if online != value:
+		online = value
+		connection_changed.emit(value)
+
+
+func _read_logs() -> void:
+	for pipe in pipes:
+		if pipe == null:
+			continue
+		var chunk: PackedByteArray = pipe.get_buffer(8192)
+		if chunk.is_empty():
+			continue
+		for line in chunk.get_string_from_utf8().split("\n", false):
+			log_lines.append(line.strip_edges())
+	if log_lines.size() > 60:
+		log_lines = log_lines.slice(log_lines.size() - 60)
+
+
+func log_tail(count := 14) -> String:
+	return "\n".join(log_lines.slice(maxi(0, log_lines.size() - count)))
+
+
+func _fail(message: String) -> void:
+	_read_logs()
+	var text := message
+	if not log_lines.is_empty():
+		text += "\n\nJournal de la passerelle :\n" + log_tail()
+	stop()
+	last_error = text
+	failed.emit(text)
+
+
+func _on_command_result(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var action := in_flight
+	in_flight = ""
+	if not queued.is_empty() and online:
+		var next: Array = queued.pop_front()
+		call_deferred("_send", next[0], next[1])
+	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
+		var captions := {"bulletin": "Bulletin annoncé au prochain pas.", "rumeur": "Rumeur injectée au prochain pas.", "fermer_marche": "Marché fermé au prochain pas."}
+		command_finished.emit(true, captions.get(action, ""))
+	else:
+		var response: Variant = JSON.parse_string(body.get_string_from_utf8())
+		command_finished.emit(false, str(response.get("detail", "Commande refusée.")) if response is Dictionary else "Connexion indisponible.")

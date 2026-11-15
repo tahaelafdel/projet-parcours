@@ -4,6 +4,7 @@ import json
 import sqlite3
 import subprocess
 from contextlib import AsyncExitStack, asynccontextmanager, closing, suppress
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -113,6 +114,25 @@ async def scheduled_step(
     return proposals, submitted
 
 
+def apply_overrides(run, overrides):
+    """Remplace population, graine ou mode sans modifier le fichier de run."""
+    changes = {}
+    if overrides.get("population") is not None:
+        population = int(overrides["population"])
+        if not 2 <= population <= 200:
+            raise ValueError("population: entre 2 et 200 habitants attendus")
+        changes.update(
+            population=population, roles={"rule": population, "small": 0, "large": 0}
+        )
+    if overrides.get("seed") is not None:
+        changes["seed"] = int(overrides["seed"])
+    if overrides.get("mode") is not None:
+        if overrides["mode"] not in ("sync", "async"):
+            raise ValueError("mode: sync ou async attendu")
+        changes["mode"] = overrides["mode"]
+    return replace(run, **changes) if changes else run
+
+
 def make_app(
     config: Path,
     record: Path | None = None,
@@ -121,12 +141,13 @@ def make_app(
     local_models: bool = False,
     projection: Path | None = None,
     journal_path: Path | None = None,
+    overrides: dict | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         async with AsyncExitStack() as stack:
             if replay is None:
-                run = load_run(config)
+                run = apply_overrides(load_run(config), overrides or {})
                 if run.roles["small"] or run.roles["large"]:
                     raise ValueError(
                         "La passerelle attend la configuration de base à règles"

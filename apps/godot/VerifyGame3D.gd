@@ -1,0 +1,147 @@
+extends SceneTree
+## Vérifie le jeu 3D de bout en bout.
+## godot --path apps/godot --script res://VerifyGame3D.gd -- [launch|connect] [CAPTURE.png]
+## « launch » : le jeu lance lui-même la passerelle (Python et projet détectés,
+## ou FIEVRE_PYTHON / FIEVRE_PROJET). « connect » : passerelle déjà lancée (FIEVRE_API_URL).
+
+func _initialize() -> void:
+	call_deferred("verify")
+
+
+func until(predicate: Callable, seconds := 10.0) -> bool:
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000)
+	while Time.get_ticks_msec() < deadline:
+		if predicate.call():
+			return true
+		await create_timer(0.05).timeout
+	return predicate.call()
+
+
+func fail(message: String) -> void:
+	push_error(message)
+	var session = root.get_node("Session")
+	session.stop()
+	quit(1)
+
+
+func verify() -> void:
+	var args := OS.get_cmdline_user_args()
+	var mode := args[0] if not args.is_empty() else "launch"
+	var reglages = root.get_node("Reglages")
+	var session = root.get_node("Session")
+	# Paramètres : enregistrement et relecture dans un fichier de test.
+	reglages.path = "user://reglages_verification.cfg"
+	reglages.set_value("interface/echelle", 1.25)
+	reglages.set_value("camera/sensibilite", 1.7)
+	if reglages.save() != OK:
+		fail("Paramètres non enregistrés")
+		return
+	reglages.values = reglages.DEFAULTS.duplicate()
+	reglages.load_file()
+	if absf(float(reglages.get_value("interface/echelle")) - 1.25) > 0.001 or absf(float(reglages.get_value("camera/sensibilite")) - 1.7) > 0.001:
+		fail("Paramètres non relus")
+		return
+	reglages.values = reglages.DEFAULTS.duplicate()
+	reglages.apply()
+	# Menu principal.
+	var menu = load("res://game/Menu.tscn").instantiate()
+	root.add_child(menu)
+	await process_frame
+	for page in ["main", "new", "connect", "about", "settings"]:
+		if not menu.pages.has(page):
+			fail("Page de menu absente : " + page)
+			return
+	menu.show_page("new")
+	menu.fields.population.value = 40
+	menu.fields.seed.value = 7301
+	if menu.town.agents.size() == 0:
+		fail("Fond du menu vide")
+		return
+	# Lancement d'une partie.
+	var options := {"mode": "live", "population": 40, "seed": 7301, "temporal": "sync", "models": false, "journal": false}
+	if mode == "replay":
+		options = {"mode": "replay", "replay": reglages.default_archive()}
+	if mode == "connect":
+		options = {"mode": "connect", "url": OS.get_environment("FIEVRE_API_URL") if OS.has_environment("FIEVRE_API_URL") else "http://127.0.0.1:8765"}
+	session.start(options)
+	menu.queue_free()
+	var game = load("res://game/Game.tscn").instantiate()
+	root.add_child(game)
+	if not await until(func(): return not session.frame.is_empty() or session.last_error != "", 90.0):
+		fail("Aucun état reçu")
+		return
+	if session.last_error != "":
+		fail("Échec du lancement : " + session.last_error)
+		return
+	var expected: int = session.frame.agents.size()
+	if mode == "launch" and expected != 40:
+		fail("Population demandée non appliquée : %d" % expected)
+		return
+	if not await until(func(): return game.town.agents.size() == expected):
+		fail("Habitants 3D incomplets")
+		return
+	var buildings := 0
+	for label in game.town.labels:
+		buildings += 1
+	if buildings < 6:
+		fail("Lieux publics manquants")
+		return
+	# Sélection d'un habitant par un clic à l'écran, sinon par la liste.
+	var ids: Array = session.frame.agents.keys()
+	ids.sort()
+	var target: String = ids[min(5, ids.size() - 1)]
+	game.select_agent(target)
+	await process_frame
+	if not target.replace("_", " ") in game.hud.inspector.get_parsed_text():
+		fail("Inspecteur non mis à jour")
+		return
+	if not game.town.agents[target].halo.visible:
+		fail("Sélection 3D invisible")
+		return
+	# Intervention, démarrage de l'horloge et avancée du temps.
+	if session.is_replay() == false:
+		if not session.command("rumeur"):
+			fail("Commande rumeur non envoyée")
+			return
+		if not await until(func(): return session.in_flight == ""):
+			fail("Commande rumeur sans réponse")
+			return
+	session.command("pause")
+	await until(func(): return session.in_flight == "")
+	var start_tick := int(session.frame.tick)
+	if not await until(func(): return int(session.frame.tick) >= start_tick + 3, 30.0):
+		fail("L'horloge n'avance pas")
+		return
+	# Menu pause : la simulation s'arrête puis reprend.
+	game.hud.toggle_pause_menu(true)
+	if not await until(func(): return session.frame.get("paused", false)):
+		fail("Le menu pause n'arrête pas la simulation")
+		return
+	if game.rig.input_enabled:
+		fail("Caméra active sous le menu pause")
+		return
+	game.hud.toggle_pause_menu(false)
+	if not await until(func(): return not session.frame.get("paused", true)):
+		fail("La simulation ne reprend pas")
+		return
+	game.follow_selected()
+	await create_timer(1.0).timeout
+	if args.size() > 2:
+		# Capture en vue d'ensemble à une heure donnée (ex. 11 pour le plein jour).
+		session.command("speed", 4)
+		await until(func(): return session.in_flight == "")
+		var wanted := int(args[2])
+		await until(func(): return int(session.frame.tick) >= wanted, 60.0)
+		session.command("pause")
+		game.rig.reset_view()
+		game.rig.goal_distance *= 0.7
+		await create_timer(2.5).timeout
+	if args.size() > 1:
+		var drawn := [false]
+		RenderingServer.frame_post_draw.connect(func(): drawn[0] = true, CONNECT_ONE_SHOT)
+		if await until(func(): return drawn[0], 5.0):
+			root.get_texture().get_image().save_png(args[1])
+	print("GAME3D_OK mode=%s agents=%d tick=%d" % [mode, expected, int(session.frame.tick)])
+	session.stop()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://reglages_verification.cfg"))
+	quit()

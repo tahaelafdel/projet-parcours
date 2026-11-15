@@ -6,6 +6,12 @@ Le projet reste en cours de qualification. Les comparaisons M12 synchrones sont 
 
 Les mesures locales documentées ont été réalisées sous Windows 11 avec un Intel Core i5-13400F, environ 32 Go de RAM et une RTX 5060. Les modèles GGUF ont été exécutés sur CPU. Les temps varient avec le matériel et les autres activités.
 
+## Jouer à Corvale en 3D
+
+`godot --path apps/godot` ouvre le jeu : une simulation en 3D sans joueur, avec menu principal, paramètres, partie, menu pause et bilan de fin. **Nouvelle simulation** règle la population (20 à 120), la graine, le mode synchrone ou asynchrone, les modèles Gemma locaux et l'enregistrement d'un journal, puis lance elle-même la passerelle Python. **Rejouer une archive** lit un journal scellé, par exemple `Corvale_M10.jsonl`, sans modèle ni Kafka.
+
+Le jeu cherche Python dans `.venv` à la racine du projet. Sinon, régler l'interpréteur et le dossier du projet dans **Paramètres › Simulation**, ou définir `FIEVRE_PYTHON` et `FIEVRE_PROJET`. En partie : clic gauche pour inspecter un habitant, clic droit pour tourner, molette pour zoomer, ZQSD ou flèches pour se déplacer, F pour suivre l'habitant choisi, C pour la caméra cinématique, H pour masquer l'interface, Espace pour la pause et Échap pour le menu. Détails et vérification : [le jeu 3D](docs/jeu_3d.md).
+
 ## Utilisation et résultats
 
 - [Démarrer la visualisation Godot](docs/visualisation_m04.md) et [utiliser les modèles locaux](docs/modeles_m06.md).
@@ -60,7 +66,7 @@ La baseline peut conserver ses événements dans SQLite avec `--database`. Un pu
 
 ## Carte et visualisation M04
 
-Lancer `python -B -m backend.api` dans l'environnement du projet puis `godot --path apps/godot` dans un autre terminal. Le bouton **Démarrer** lance l'horloge. Les commandes, la lecture d'un enregistrement et le test de reconnexion sont décrits dans [le guide Godot de Corvale](docs/visualisation_m04.md).
+La vue analytique 2D d'origine reste disponible : lancer `python -B -m backend.api` dans l'environnement du projet puis `godot --path apps/godot res://Main.tscn` dans un autre terminal. Le bouton **Démarrer** lance l'horloge. Les commandes, la lecture d'un enregistrement et le test de reconnexion sont décrits dans [le guide Godot de Corvale](docs/visualisation_m04.md).
 
 ## Mémoire et recherche M05
 

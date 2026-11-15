@@ -18,6 +18,9 @@ def main():
     parser.add_argument("--journal", type=Path)
     parser.add_argument("--replay", type=Path)
     parser.add_argument("--local-models", action="store_true")
+    parser.add_argument("--population", type=int, help="Remplace la population")
+    parser.add_argument("--seed", type=int, help="Remplace la graine")
+    parser.add_argument("--mode", choices=("sync", "async"), help="Mode temporel")
     parser.add_argument("--projection", type=Path)
     parser.add_argument(
         "--memory-db", type=Path, default=Path("results/memory.sqlite3")
@@ -34,6 +37,7 @@ def main():
             args.local_models,
             args.projection,
             args.journal,
+            {"population": args.population, "seed": args.seed, "mode": args.mode},
         ),
         host="127.0.0.1",
         port=args.port,

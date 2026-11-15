@@ -6,7 +6,7 @@ Depuis la racine du projet, installer les dépendances du fichier `requirements.
 
 ```text
 python -B -m backend.api --record results/corvale-direct.jsonl
-godot --path apps/godot
+godot --path apps/godot res://Main.tscn
 ```
 
 Choisir **Quartier bas**, puis cliquer sur un habitant de la carte ou le choisir dans l'inspecteur. Le commerçant `commercant_quartier_bas_01` reçoit la rumeur de la démonstration. Cliquer sur **Injecter la rumeur**, puis **Démarrer**. Le premier pas applique la commande. L'inspecteur affiche le message reçu, sa source et la cause retenue par l'habitant. À partir de 08 h, il affiche aussi la dernière règle appliquée et sa justification. Le bulletin et la fermeture du marché utilisent le même mécanisme. Les trois interventions sont autorisées dans le scénario Corvale, et les interventions en attente prennent effet au prochain pas.
@@ -17,7 +17,7 @@ Pour revoir la scène, arrêter le serveur d'enregistrement puis lancer la lectu
 
 ```text
 python -B -m backend.api --replay results/corvale-direct.jsonl
-godot --path apps/godot
+godot --path apps/godot res://Main.tscn
 ```
 
 ## Passerelle et vérifications
