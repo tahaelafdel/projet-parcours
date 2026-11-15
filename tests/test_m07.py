@@ -30,14 +30,19 @@ class M07(unittest.TestCase):
         payload = {
             "answers": {
                 "action": {
-                    "type": "choice", "choice": "FOLLOW_ROUTINE",
+                    "type": "choice",
+                    "choice": "FOLLOW_ROUTINE",
                     "probabilities": {"FOLLOW_ROUTINE": 1.0},
                 }
             }
         }
         with patch("backend.agents.openjev_adapter.build_opener") as opener:
-            opener.return_value.open.return_value = io.BytesIO(json.dumps(payload).encode())
-            proposal = asyncio.run(OpenJEV("test").decide(context, (Action.FOLLOW_ROUTINE,)))
+            opener.return_value.open.return_value = io.BytesIO(
+                json.dumps(payload).encode()
+            )
+            proposal = asyncio.run(
+                OpenJEV("test").decide(context, (Action.FOLLOW_ROUTINE,))
+            )
             request = opener.return_value.open.call_args.args[0]
         state = json.loads(request.data)["state"]
         self.assertEqual(proposal.action, Action.FOLLOW_ROUTINE)
