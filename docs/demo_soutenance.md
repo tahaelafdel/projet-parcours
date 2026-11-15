@@ -19,3 +19,15 @@ Le pilote interactif utilise deux profils et trois tentatives au maximum. L'éta
 Arrêter la passerelle, puis lancer `python -B -m backend.api --replay ../Corvale_M10.jsonl` et rouvrir Godot. Démarrer la lecture. Les interventions sur le scénario sont désactivées. Le [guide de rejeu](rejeu_m10.md) explique la vérification du sceau.
 
 Pour montrer la reprise Kafka et le repli sans modèle, utiliser les résultats de [l'essai automatisé d'incident](soutenance_incident.md). Avant une soutenance réelle, répéter ces étapes avec les fichiers et exécutables du poste prévu.
+
+## Répétition du 15 novembre 2026
+
+Répétition automatisée sur le poste de développement (Godot 4.4.1, Python 3.12, RTX 5060), avec les scripts de vérification Godot.
+
+| Étape | Résultat |
+| --- | --- |
+| Direct à règles : passerelle, Godot, inspection d'un habitant, rumeur injectée, reconnexion | Réussi (`M04_GODOT_OK`, pas 10). [Capture](demo_m14_direct.png) |
+| Direct avec Gemma 1B et 4B (`--local-models`) | 1 réussite sur 2 essais. Le premier essai s'est bloqué côté Godot après la reconnexion WebSocket et a été arrêté au bout de 150 s, sans message d'erreur. Le second a réussi en 10 s, avec 3 décisions acceptées dans `/causality`. Cause non identifiée. |
+| Secours : rejeu de `Corvale_M10.jsonl` dans Godot | Réussi (`M10_GODOT_OK`, pas 2). |
+
+La vérification M04 en lecture attend la rumeur manuelle de l'enregistrement M04. Elle échoue logiquement sur l'archive M10, qui n'en contient pas, et ne constitue pas un défaut du rejeu. La bascule sync/async et l'annonce du bulletin n'ont pas été rejouées. Cette répétition est automatisée : la démonstration manuelle devant le jury, sur le poste prévu, reste à faire. En cas de blocage avec les modèles, relancer Godot ou passer au rejeu de secours.
