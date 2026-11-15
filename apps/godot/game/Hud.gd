@@ -410,6 +410,18 @@ func _refresh_inspector(frame: Dictionary) -> void:
 	text += "Cause retenue : %s\nConfiance : %.0f %%\n" % [str(agent.beliefs.cause_presumee).replace("_", " "), float(agent.trust) * 100]
 	if agent.decision is Dictionary:
 		text += "\n[b]Dernière décision[/b] : %s\n%s\n" % [agent.decision.action, agent.decision.reason]
+		var choix: Dictionary = agent.decision.get("choix", {})
+		var lines := {
+			"croyance": "Croit désormais : %s",
+			"prevenu": "A prévenu : %s",
+			"lieu": "Va vers : %s",
+			"croyance_refusee": "[color=#f2d098]Croyance refusée (jamais reçue) : %s[/color]",
+			"prevenu_refuse": "[color=#f2d098]Alerte refusée (rien à transmettre) : %s[/color]",
+			"lieu_refuse": "[color=#f2d098]Sortie refusée (reste chez soi) : %s[/color]",
+		}
+		for key in lines:
+			if choix.has(key):
+				text += lines[key] % str(choix[key]).replace("_", " ") + "\n"
 	else:
 		text += "\nPremière décision en attente.\n"
 	if not agent.memories.is_empty():

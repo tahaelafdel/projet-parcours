@@ -39,6 +39,9 @@ class Context:
     intention: str
     facts: tuple[str, ...] = ()
     memories: tuple[str, ...] = ()
+    # Choix en plus de l'action, chacun avec ses valeurs permises :
+    # (("croyance", (...)), ("prevenir", (...)), ("aller", (...))).
+    choices: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -58,6 +61,10 @@ def observed_context(context):
     data = asdict(context)
     del data["market_open"]
     del data["care_accessible"]
+    if data["choices"]:
+        data["choices"] = {name: list(values) for name, values in data["choices"]}
+    else:
+        del data["choices"]
     return data
 
 

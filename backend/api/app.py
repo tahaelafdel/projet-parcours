@@ -64,10 +64,13 @@ async def openjev_step(session, scheduler, provider, agents):
     for agent in agents:
         if session.paused:
             break
-        context = decision_context(session, agent)
+        # Raison, croyance, alerte et lieu : modèles génératifs seulement.
+        # OpenJEV note chaque option séparément (environ 9 s pour quatre questions).
+        autonomy = isinstance(provider, ChatDecision)
+        context = decision_context(session, agent, autonomy=autonomy)
         # Seules les actions réalisables à cet instant sont proposées au modèle.
         allowed = tuple(a for a in ROUTINE.values() if a in current_actions(context))
-        request = Request(context, provider, allowed, 8)
+        request = Request(context, provider, allowed, 20 if autonomy else 8)
         accepted.update(
             await scheduler.collect(
                 [request], lambda key: decision_context(session, key)
@@ -108,16 +111,23 @@ async def clock(session, scheduler=None, openjev=None):
                 archived = len(scheduler.journal)
 
 
-def decision_context(session, agent):
+def decision_context(session, agent, autonomy=False):
     sim = session.sim
     resident = sim.world.residents[agent]
     tick = sim.clock.tick
     hits = session.repo.search(
         agent, "bulletin rumeur contacts boutique", through_tick=tick, limit=3
     )
-    return world_context(
-        sim, resident, decision_reason(resident)[0], memories=[r["text"] for r in hits]
+    context = world_context(
+        sim,
+        resident,
+        decision_reason(resident)[0],
+        facts=session.last_decision(agent) if autonomy else (),
+        memories=[r["text"] for r in hits],
     )
+    if autonomy:
+        context = replace(context, choices=session.choices_for(agent, tick))
+    return context
 
 
 async def scheduled_step(

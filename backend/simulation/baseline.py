@@ -86,6 +86,8 @@ class Baseline:
                 < self.disease["p_severe_per_infection"]
             )
 
+    goals: dict | None = None
+
     def draw(self, stream: str, tick: int, subject: str, kind: str) -> float:
         seed = self.scenario.run.seed
         prefix = sha256(f"m00:v1:{seed}:{stream}".encode()).digest()[:8]
@@ -131,44 +133,69 @@ class Baseline:
                     else resident.trust,
                 },
             )
-            updates = {}
-            if "aid" in entry:
-                updates["aide"] = "oui" if entry["aid"] else "non"
-            if (
-                entry.get("claim") == "puits"
-                and resident.trust < 0.60
-                and resident.profile != "sceptique"
-            ):
-                updates.update(
-                    cause_presumee="puits",
-                    gravite_percue="moderee",
-                    geste_preconise="reduire",
-                )
-            if (
-                entry.get("claim") == "contact_rapproche"
-                and resident.trust >= 0.50
-                and resident.profile != "sceptique"
-            ):
-                updates.update(
-                    cause_presumee="contact_rapproche",
-                    gravite_percue="moderee",
-                    geste_preconise="reduire",
-                )
-            changes = {k: v for k, v in updates.items() if resident.beliefs.get(k) != v}
-            if changes:
-                resident.beliefs.update(changes)
-                yield Event(
-                    tick,
-                    "belief",
-                    resident_id,
-                    {
-                        "source": entry["id"],
-                        "changes": changes,
-                        "trust": resident.trust,
-                        "cause_accurate": resident.beliefs["cause_presumee"]
-                        == self.data["beliefs"]["cause_truth"],
-                    },
-                )
+            yield from self.adopt(resident, entry, tick)
+
+    def adopt(self, resident: Resident, entry: dict, tick: int) -> Iterator[Event]:
+        """Mise à jour des croyances d'un destinataire selon sa confiance."""
+        updates = {}
+        if "aid" in entry:
+            updates["aide"] = "oui" if entry["aid"] else "non"
+        if (
+            entry.get("claim") == "puits"
+            and resident.trust < 0.60
+            and resident.profile != "sceptique"
+        ):
+            updates.update(
+                cause_presumee="puits",
+                gravite_percue="moderee",
+                geste_preconise="reduire",
+            )
+        if (
+            entry.get("claim") == "contact_rapproche"
+            and resident.trust >= 0.50
+            and resident.profile != "sceptique"
+        ):
+            updates.update(
+                cause_presumee="contact_rapproche",
+                gravite_percue="moderee",
+                geste_preconise="reduire",
+            )
+        changes = {k: v for k, v in updates.items() if resident.beliefs.get(k) != v}
+        if changes:
+            resident.beliefs.update(changes)
+            yield Event(
+                tick,
+                "belief",
+                resident.id,
+                {
+                    "source": entry["id"],
+                    "changes": changes,
+                    "trust": resident.trust,
+                    "cause_accurate": resident.beliefs["cause_presumee"]
+                    == self.data["beliefs"]["cause_truth"],
+                },
+            )
+
+    def warn(self, sender: str, target: str, claim: str, tick: int) -> Iterator[Event]:
+        """Un habitant prévient un proche de la cause qu'il croit vraie."""
+        resident = self.world.residents[target]
+        entry = {"id": f"alerte:{sender}:{tick}", "claim": claim}
+        yield Event(
+            tick,
+            "message",
+            target,
+            {
+                "source": entry["id"],
+                "claim": claim,
+                "aid": None,
+                "sender": sender,
+                "sent_tick": tick,
+                "trust": min(resident.trust, 0.35)
+                if claim == "puits"
+                else resident.trust,
+            },
+        )
+        yield from self.adopt(resident, entry, tick)
 
     def destination(self, resident: Resident, minute: int) -> str:
         if self.sir:
@@ -177,6 +204,15 @@ class Baseline:
             return resident.home
         if resident.action == "dispensaire":
             return "dispensaire" if 8 * 60 <= minute < 16 * 60 else resident.home
+        goal = (self.goals or {}).get(resident.id)
+        if goal and self.clock.tick < goal[1]:
+            hours = self.data["places"].get(goal[0], {}).get("open_hours")
+            if (
+                hours
+                and hours[0] * 60 <= minute < hours[1] * 60
+                and not (goal[0] == "marche" and self.market_closed)
+            ):
+                return goal[0]
         if resident.action == "reduire" and (
             minute >= 12 * 60 or resident.profile == "parent"
         ):

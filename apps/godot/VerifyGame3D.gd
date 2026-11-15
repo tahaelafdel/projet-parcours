@@ -143,7 +143,7 @@ func verify() -> void:
 		var decided := func():
 			for id in assigned:
 				var decision = session.frame.agents[id].get("decision")
-				if decision is Dictionary and decision.get("reason") == reason:
+				if decision is Dictionary and decision.has("choix"):
 					return true
 			return false
 		if not await until(decided, 120.0):
@@ -156,9 +156,11 @@ func verify() -> void:
 		var count := 0
 		for id in assigned:
 			var decision = session.frame.agents[id].get("decision")
-			if decision is Dictionary and decision.get("reason") == reason:
+			# Une décision de modèle appliquée porte ses choix autonomes validés.
+			if decision is Dictionary and decision.has("choix"):
 				count += 1
 		print("MODEL_DECISIONS %s %d/%d tick=%d" % [model_label, count, assigned.size(), int(session.frame.tick)])
+		var _reason := reason
 		game.select_agent(assigned[0])
 		await process_frame
 		if not "Décidé par" in game.hud.inspector.get_parsed_text():

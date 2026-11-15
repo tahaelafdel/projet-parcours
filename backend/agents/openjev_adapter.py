@@ -61,6 +61,17 @@ class OpenJEV:
                 }
             },
         }
+        prompts = {
+            "croyance": "Quelle cause cet habitant croit-il vraie, d'après ce qu'il a reçu ?",
+            "prevenir": "Qui cet habitant prévient-il de ce qu'il croit ?",
+            "aller": "Où cet habitant va-t-il ensuite ?",
+        }
+        for name, values in context.choices:
+            body["questions"][name] = {
+                "type": "choice",
+                "criteria": {value: value.replace("_", " ") for value in values},
+                "instructions": prompts.get(name, name),
+            }
         raw = json.dumps(body, ensure_ascii=False).encode()
         if len(raw) > 4096:
             raise ValueError("Contexte OpenJEV hors limite locale")
@@ -70,7 +81,17 @@ class OpenJEV:
             with build_opener(ProxyHandler({})).open(
                 Request(self.url, raw, {"Content-Type": "application/json"}), timeout=25
             ) as response:
-                result = decode(json.load(response), candidates)
+                payload = json.load(response)
+                result = decode(payload, candidates)
+                choices = {}
+                for name, values in context.choices:
+                    answer = payload["answers"][name]
+                    scores = answer["probabilities"]
+                    if set(scores) != set(values):
+                        raise ValueError("Candidats OpenJEV incompatibles : " + name)
+                    choices[name] = min(scores, key=lambda key: (-scores[key], key))
+                if choices:
+                    result.evidence["choix"] = choices
             result.evidence["latency_ms"] = (perf_counter() - start) * 1000
             return result
 

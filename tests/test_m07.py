@@ -66,6 +66,8 @@ class M07(unittest.TestCase):
             observed = json.loads(json.dumps(rule["context"]))
             del observed["market_open"]
             del observed["care_accessible"]
+            # Sans choix supplémentaires, le prompt n'en mentionne pas.
+            self.assertEqual(observed.pop("choices"), [])
             self.assertEqual(context, observed)
             self.assertEqual(allowed, rule["allowed"])
             self.assertEqual(gemma["status"], "accepted")

@@ -5,11 +5,14 @@ from pathlib import Path
 from typing import TextIO
 from uuid import uuid4
 
-from ..simulation.baseline import Baseline
+from ..simulation.baseline import Baseline, Event
 from ..memory.repository import MemoryRepository
 from ..memory.session import ResidentMemory
 from ..graphs import Indicators
 from ..replay import Journal, read_journal
+
+
+CLAIMS = ("contact_rapproche", "puits")
 
 
 class Live:
@@ -33,6 +36,7 @@ class Live:
         self.decisions = {}
         self.accepted = set()
         self.assigned = {}
+        self.claims = {}
         self.repo = MemoryRepository(database, self.id)
         self.memories = ResidentMemory(self.repo, sim)
         self.indicators = Indicators(self.repo.db, self.id)
@@ -135,6 +139,8 @@ class Live:
                 pulses,
                 reasons,
             )
+            if overrides:
+                self.apply_choices(overrides, pulses)
             self.memories.summarize(sim.clock.tick)
         self.revision += 1
         previous = self.frame
@@ -144,6 +150,124 @@ class Live:
                 packet(self.frame, previous), self.frame, self.archive_events, inference
             )
             self.archive_events.clear()
+
+    # --- Autonomie des habitants confiés à un modèle -------------------------
+
+    def choices_for(self, agent, tick):
+        """Valeurs permises pour les choix d'un habitant, d'après ce qu'il sait."""
+        sim = self.sim
+        resident = sim.world.residents[agent]
+        known = {
+            claim
+            for claim, (_, received) in self.claims.get(agent, {}).items()
+            if received <= tick
+        }
+        beliefs = sorted(known | {resident.beliefs["cause_presumee"]})
+        near = sorted(sim.world.social.get(agent, set()))
+        here = sorted(
+            r.id
+            for r in sim.world.residents.values()
+            if r.location == resident.location and r.id != agent
+        )
+        people = list(dict.fromkeys(near + here))[:8]
+        hour = tick % 24
+        places = sorted(
+            place
+            for place, data in sim.data["places"].items()
+            if data["open_hours"][0] <= hour < data["open_hours"][1]
+            and not (place == "marche" and sim.market_closed)
+        )
+        return (
+            ("croyance", tuple(beliefs)),
+            ("prevenir", ("personne", *people)),
+            ("aller", ("nulle_part", *places)),
+        )
+
+    def last_decision(self, agent):
+        decision = self.decisions.get(agent)
+        if not decision or agent not in self.assigned:
+            return ()
+        text = f"Ma dernière décision ({decision['tick']} h) : {decision['action']}."
+        if decision.get("reason"):
+            text += " " + decision["reason"]
+        return (text,)
+
+    def apply_choices(self, overrides, pulses):
+        """Valide puis applique croyance, alerte et lieu choisis par un modèle."""
+        sim = self.sim
+        if sim.goals is None:
+            sim.goals = {}
+        for agent in sorted(self.accepted):
+            if agent not in overrides:
+                continue
+            proposal, context, _ = overrides[agent]
+            # Sans choix (OpenJEV), la décision est seulement mémorisée.
+            choice = (proposal.evidence or {}).get("choix") or {}
+            tick = context.tick
+            allowed = dict(self.choices_for(agent, tick))
+            resident = sim.world.residents[agent]
+            applied = {}
+            belief = choice.get("croyance")
+            if (
+                belief in allowed["croyance"]
+                and belief != resident.beliefs["cause_presumee"]
+            ):
+                source = self.claims.get(agent, {}).get(belief, ("reflexion", tick))[0]
+                resident.beliefs["cause_presumee"] = belief
+                self.observe(
+                    [
+                        Event(
+                            tick,
+                            "belief",
+                            agent,
+                            {
+                                "source": source,
+                                "changes": {"cause_presumee": belief},
+                                "trust": resident.trust,
+                                "cause_accurate": belief
+                                == sim.data["beliefs"]["cause_truth"],
+                                "origin": "modele",
+                            },
+                        )
+                    ],
+                    pulses,
+                )
+                applied["croyance"] = belief
+            elif belief not in allowed["croyance"] and belief is not None:
+                applied["croyance_refusee"] = belief
+            target = choice.get("prevenir")
+            claim = resident.beliefs["cause_presumee"]
+            if target in allowed["prevenir"] and target != "personne":
+                if claim in CLAIMS:
+                    self.observe(sim.warn(agent, target, claim, tick), pulses)
+                    applied["prevenu"] = target
+                else:
+                    applied["prevenu_refuse"] = target
+            place = choice.get("aller")
+            if place in allowed["aller"] and place != "nulle_part":
+                if resident.action in ("isoler", "dispensaire"):
+                    applied["lieu_refuse"] = place
+                else:
+                    hours = sim.data["clock"]["decision_hours"]
+                    later = [h for h in hours if h > tick % 24]
+                    until = tick - tick % 24 + (later[0] if later else 24 + hours[0])
+                    sim.goals[agent] = (place, until)
+                    applied["lieu"] = place
+            reason = str(choice.get("raison", proposal.reason))
+            self.repo.add(
+                owner=agent,
+                layer="episode",
+                event=f"decision:{tick}:{agent}",
+                source="moi",
+                created=tick,
+                available=tick,
+                received=tick,
+                title=f"Ma décision de {tick % 24} h",
+                text=f"J'ai choisi {resident.action}. {reason}".strip(),
+                reliability=1.0,
+            )
+            if agent in self.decisions:
+                self.decisions[agent] = self.decisions[agent] | {"choix": applied}
 
     def observe(self, events, pulses, reasons=None):
         for event in events:
@@ -180,6 +304,11 @@ class Live:
                 self.decisions[key] = shown | {"reason": reasons[key]}
             elif event.kind in {"message", "belief", "exposure"}:
                 pulses.append({"kind": event.kind, "agent": key})
+                if event.kind == "message" and event.payload.get("claim") in CLAIMS:
+                    self.claims.setdefault(key, {})[event.payload["claim"]] = (
+                        event.payload["source"],
+                        event.tick,
+                    )
                 if event.kind == "message":
                     item["source_event_id"] = self.memories.receive(event)
                     sender = event.payload.get("sender")
