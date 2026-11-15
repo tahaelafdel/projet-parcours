@@ -31,6 +31,7 @@ class Live:
         self.end = sim.data["clock"]["days"] * 24
         self.allowed = sim.data.get("interactive_actions", []) if not sim.sir else []
         self.decisions = {}
+        self.accepted = set()
         self.repo = MemoryRepository(database, self.id)
         self.memories = ResidentMemory(self.repo, sim)
         self.indicators = Indicators(self.repo.db, self.id)
@@ -115,16 +116,20 @@ class Live:
                 self.observe(sim.broadcast(entry), pulses)
             self.pending.clear()
             reasons = {}
+            self.accepted = set()
+
+            def validated(verdict):
+                if verdict["status"] == "accepted":
+                    self.accepted.add(verdict["agent"])
+                if self.journal:
+                    self.archive_events.append(verdict | {"kind": "validation"})
+
             self.observe(
                 sim.step(
                     reasons.__setitem__,
                     self.memories.recall,
                     overrides=overrides,
-                    on_validation=lambda verdict: (
-                        self.archive_events.append(verdict | {"kind": "validation"})
-                        if self.journal
-                        else None
-                    ),
+                    on_validation=validated,
                 ),
                 pulses,
                 reasons,
@@ -157,6 +162,16 @@ class Live:
                 previous = self.decisions.get(key, {}).get("action", "maintenir")
                 item["previous_action"] = previous
                 if reasons[key].startswith("Contacts rapprochés retenus"):
+                    item["rule_source"] = "belief"
+                accepted = key in self.accepted
+                item["decided_by"] = "model" if accepted else "rules"
+                # Lien causal côté moteur : la croyance du bulletin est tenue
+                # au moment de la décision, quel que soit l'auteur du texte.
+                resident = self.sim.world.residents[key]
+                if (
+                    accepted
+                    and resident.beliefs["cause_presumee"] == "contact_rapproche"
+                ):
                     item["rule_source"] = "belief"
                 event = type(event)(event.tick, event.kind, key, item)
                 self.decisions[key] = item | {"reason": reasons[key]}
