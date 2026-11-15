@@ -23,14 +23,14 @@
 | C7 | Mesuré | [Événement vers projection sous charge](charge_m13.md). Le rendu à l'écran reste distinct. |
 | C8 | Partiel | [Runs à 20, 60 et 120 habitants](charge_m13.md). La comparaison interactive reste à répéter. |
 | D1 | Pilote | [Visualisation Godot](visualisation_m04.md). |
-| D2 | Partiel | [Inspection](visualisation_m04.md) et [mémoire](memoire_m05.md). Une démonstration interactive complète reste à répéter. |
+| D2 | Vérifié en répétition automatisée | [Inspection](visualisation_m04.md), [mémoire](memoire_m05.md) et [répétition du 15 novembre](demo_soutenance.md). La démonstration manuelle devant le jury reste à faire. |
 | D3 | Pilote | [Injection et propagation](visualisation_m04.md). |
 | E1 | Vérifié | [Cinq paires règles–hybride](experiment_hybrid_m12.md). |
 | E2 | Vérifié | [Tableaux par graine et dispersion](resultats_m12.md). |
 | E3 | Vérifié | [Rejeu scellé hors inférence](rejeu_m10.md). |
 | E4 | Partiel | [Coûts et carbone](sobriete_m11.md) et [coûts M12](experiment_hybrid_m12.md). L'énergie des runs longs M12 n'a pas été mesurée. |
 | E5 | Partiel | [Pilote tout grand à 12 habitants](sobriete_m11.md). H6 à population et horizon identiques reste ouvert. |
-| F1 | Partiel | [Recherche mémoire et provenance](memoire_m05.md), [audit des prompts](audit_memoire_m13.md). L'effet propre du retrieval en campagne reste à isoler. |
+| F1 | Vérifié, effet nul | [Recherche mémoire et provenance](memoire_m05.md), [audit des prompts](audit_memoire_m13.md), [ablation sur cinq graines](experiment_rag_m12.md) : aucun effet mesuré sur les retournements de récit ni sur la couverture. |
 | F2 | Vérifié sur échantillon | [Huit requêtes annotées](memoire_m05.md), précision 5/8 et rappel 5/5 sur le jeu interne. |
 | F3 | Documenté | [Architecture et décisions de stockage](architecture.md). |
 | F4 | Vérifié | [Schémas et quarantaine](events_m03.md). |

@@ -1,6 +1,6 @@
 # FIÈVRE GRISE · Trame de présentation
 
-Cette trame accompagne le [rapport technique](rapport_technique.md) et les archives de résultats. Les essais asynchrones complets et les ablations restent à terminer.
+Cette trame accompagne le [rapport technique](rapport_technique.md) et les archives de résultats.
 
 ## 1. Question et monde étudié
 
@@ -41,10 +41,17 @@ Cette trame accompagne le [rapport technique](rapport_technique.md) et les archi
 - En secours, lire l'archive scellée avec les services d'inférence et Kafka arrêtés.
 - L'essai automatisé couvre aussi la coupure Kafka, les doublons et le repli sans modèle. [Déroulé](demo_soutenance.md) · [Incidents](soutenance_incident.md).
 
-## 7. Travaux encore ouverts
+## 7. Ablations et OpenJEV
 
-- Comparaison sync/async sur des runs complets avec une lignée comparable des actions LLM.
-- Ablations de la mémoire et d'OpenJEV, ainsi que comparaison à taille et horizon égaux avec le grand modèle partout.
-- Installation complète sur un environnement vierge et répétition interactive de la soutenance.
+- Retrieval retiré sur cinq graines : 0 retournement de récit et couverture identique (0,506) dans les deux bras. Aucun effet mesuré sur ces indicateurs.
+- Sync contre async sur cinq paires à deux agents LLM : délai restreint identique entre modes. H5 n'est pas tranchée à cette échelle.
+- OpenJEV 2B servi en local sur GPU : 3 actions valides et 2 accords sur 3 cas annotés, comme les règles et Gemma.
+- Les ablations OpenJEV et tout grand sont planifiées et pilotées sur 24 heures, mais non exécutées faute de temps de calcul.
+
+## 8. Travaux encore ouverts
+
+- Comparaison sync/async avec davantage d'agents LLM sur des runs complets.
+- Campagnes OpenJEV et tout grand sur cinq graines.
+- Installation complète sur une seconde machine et démonstration manuelle sur le poste prévu.
 
 Ces résultats décrivent un monde fictif et ses règles. Ils ne constituent pas une prévision sanitaire.

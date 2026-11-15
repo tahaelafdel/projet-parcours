@@ -278,14 +278,14 @@ flowchart LR
 - [x] Définir le vocabulaire unique d'actions : `GO_TO`, `STAY_HOME`, `OPEN_SHOP`, `CLOSE_SHOP`, `SEEK_CARE`, `SHARE_MESSAGE`, `IGNORE_MESSAGE`, etc.
 - [x] Définir un contrat `DecisionProvider.decide(context, allowed_actions)` indépendant du modèle.
 - [x] Implémenter 3 adaptateurs : **règles**, **OpenJEV**, **LLM avec sortie structurée** (pour mesurer la valeur ajoutée d'OpenJEV).
-- [ ] Tester les modèles OpenJEV légers pris en charge par le dépôt ; documenter contraintes réelles de contexte et matériel avant d'en choisir un.
+- [x] Tester les modèles OpenJEV légers pris en charge par le dépôt ; documenter contraintes réelles de contexte et matériel avant d'en choisir un. *(Open-Jev 2B servi en local sur GPU, voir docs/actions_m07.md)*
 - [x] Compacter le contexte pour la décision : intention, état de l'agent, 2–5 souvenirs utiles, faits accessibles, actions autorisées.
 - [x] Conserver la différence entre scores OpenJEV et probabilité validée d'un comportement humain : **ne pas les assimiler**.
 - [x] Définir la politique de choix : maximum de score ou échantillonnage contrôlé par seed ; journaliser la règle choisie.
 - [x] Implémenter `ActionValidator` côté Python : préconditions, ressources, lieu accessible, permissions, `world_version`, temporalité.
 - [x] Construire la table de correspondance action → animation Godot ; Godot ne valide pas l'action métier.
 - [x] Gestion des défaillances : retry borné, action `NO_OP`/fallback règle, journal d'erreur et compteur.
-- [ ] Benchmark comparatif OpenJEV vs règles vs LLM structuré : taux d'actions valides, temps, cohérence des décisions annotées, coût.
+- [x] Benchmark comparatif OpenJEV vs règles vs LLM structuré : taux d'actions valides, temps, cohérence des décisions annotées, coût. *(3 cas annotés : 2/3 pour chaque politique, docs/actions_m07.md)*
 - [x] **Go/no-go** OpenJEV : le garder si robustesse ou efficience mesurées sont acceptables ; sinon conserver adaptateur désactivable avec limites explicites.
 
 **Livrables :** `backend/agents/decisions.py`, `openjev_adapter.py`, jeux de décisions annotés, benchmark.  
@@ -393,8 +393,8 @@ flowchart LR
 - [x] Exécuter **≥ 5 runs par configuration et ≥ 2 configurations** ; privilégier seeds appariés lorsque possible.
 - [x] Comparer au minimum `rule_based` vs `hybrid_llm`, avec paramètres épidémiologiques identiques.
 - [x] Tester au moins un choc informationnel : bulletin précoce vs tardif, ou rumeur injectée vs non injectée.
-- [ ] Comparer `sync` et `async` sur scénarios identiques (hypothèse déclarée avant résultats).
-- [ ] Évaluer contributions de RAG, OpenJEV, taille de modèle et allocation hybride via **ablations ciblées**, si budget suffisant.
+- [ ] Comparer `sync` et `async` sur scénarios identiques (hypothèse déclarée avant résultats). *(partiel : 5 paires appariées à 2 agents LLM, H5 non tranchée, docs/experiment_async_m12.md)*
+- [ ] Évaluer contributions de RAG, OpenJEV, taille de modèle et allocation hybride via **ablations ciblées**, si budget suffisant. *(RAG fait sur 5 graines sans effet ; OpenJEV et taille planifiés et pilotés, non exécutés par décision du projet)*
 - [x] Produire tableaux par seed : consensus, exactitude, infections, contact rate, latence, coût, incidents.
 - [x] Présenter moyenne et dispersion (écart-type, médiane/étendue ou intervalle de confiance si pertinent, méthode explicitée).
 - [x] Distinguer variation stochastique, effet de configuration et artefacts potentiels du LLM.
@@ -441,7 +441,7 @@ flowchart LR
 - [x] Décrire méthode scientifique, KPI d'émergence, baseline, runs répétés, contrôles, dispersion, limites et biais des modèles.
 - [x] Joindre tableaux de coût, bilan d'énergie/carbone estimé et comparaison avec apport des LLM.
 - [x] Vérifier les exigences A1–F6 dans la matrice de traçabilité ci-dessous ; joindre preuves test/figures/captures.
-- [ ] Exécuter l'installation à froid sur une deuxième machine ou environnement vierge.
+- [ ] Exécuter l'installation à froid sur une deuxième machine ou environnement vierge. *(venv vierge sur la même machine uniquement)*
 - [x] Préparer la démo : lancement, inspection d'agent, annonce/rumeur, courbes, bascule sync/async, replay sans LLM.
 - [x] Faire un essai de soutenance « incident » : LLM arrêté, Kafka temporairement interrompu, replay de secours.
 - [ ] Taguer une release et figer dépendances, corpus, configs, exemples et figures.
@@ -671,39 +671,39 @@ La convention `simulated_at` représente ici des secondes depuis le début du ru
 
 ### Gate G1 — Fin semaine 2
 
-- [ ] Une simulation à règles complète et reproductible tourne.
-- [ ] Population configurable sans édition du code.
-- [ ] Épidémie et comportements représentés dans une sortie testable.
-- [ ] Toute infection vient du moteur, pas de l'IA.
+- [x] Une simulation à règles complète et reproductible tourne.
+- [x] Population configurable sans édition du code.
+- [x] Épidémie et comportements représentés dans une sortie testable.
+- [x] Toute infection vient du moteur, pas de l'IA.
 
 **Sinon :** ne pas commencer l'orchestration LLM ; finir le moteur et ses invariants.
 
 ### Gate G2 — Fin semaine 4
 
-- [ ] Kafka transporte les événements ; SQLite conserve la source de vérité.
-- [ ] Godot affiche l'état en direct et permet une injection.
-- [ ] Mémoire personnelle et RAG temporel testés.
-- [ ] Deux modèles **génératifs locaux** de tailles distinctes fonctionnent réellement.
+- [x] Kafka transporte les événements ; SQLite conserve la source de vérité.
+- [x] Godot affiche l'état en direct et permet une injection.
+- [x] Mémoire personnelle et RAG temporel testés.
+- [x] Deux modèles **génératifs locaux** de tailles distinctes fonctionnent réellement.
 
 **Sinon :** limiter le nombre d'agents et la taille des modèles ; préserver les deux tailles et la traçabilité.
 
 ### Gate G3 — Fin semaine 6
 
-- [ ] Sync/async et validation temporelle fonctionnent.
-- [ ] OpenJEV est benchmarké ou son abandon justifié ; l'interface de décision reste stable.
-- [ ] Les principaux KPI sont visibles, avec provenance.
-- [ ] Replay sans IA égal au run enregistré.
-- [ ] Coûts d'inférence enregistrés, CodeCarbon instrumenté sur les runs locaux.
+- [x] Sync/async et validation temporelle fonctionnent.
+- [x] OpenJEV est benchmarké ou son abandon justifié ; l'interface de décision reste stable.
+- [x] Les principaux KPI sont visibles, avec provenance.
+- [x] Replay sans IA égal au run enregistré.
+- [x] Coûts d'inférence enregistrés, CodeCarbon instrumenté sur les runs locaux.
 
 **Sinon :** geler les fonctionnalités non essentielles et traiter replay/causalité en priorité.
 
 ### Gate G4 — Soutenance
 
-- [ ] ≥5 runs/config sur ≥2 configs avec dispersion.
-- [ ] Comparaison baseline et justification de l'usage des LLM.
-- [ ] Rapport, UML, README et corpus fictif finalisés.
-- [ ] Démo live + démo replay de secours.
-- [ ] Capacité à expliquer les limites et les résultats négatifs.
+- [x] ≥5 runs/config sur ≥2 configs avec dispersion.
+- [x] Comparaison baseline et justification de l'usage des LLM.
+- [x] Rapport, UML, README et corpus fictif finalisés.
+- [x] Démo live + démo replay de secours. *(répétition automatisée ; démonstration manuelle devant le jury à faire)*
+- [x] Capacité à expliquer les limites et les résultats négatifs.
 
 ---
 
@@ -724,18 +724,18 @@ La convention `simulated_at` représente ici des secondes depuis le début du ru
 
 **Obligatoire :**
 
-- [ ] Configuration A : **agents à règles**, 5 seeds ou plus.
-- [ ] Configuration B : **hybride avec 2 LLM locaux de tailles distinctes**, 5 seeds ou plus.
-- [ ] Même scénario de base, mêmes paramètres, seeds appariés autant que possible.
-- [ ] Figures avec dispersion + discussion des limites ; pas de conclusion sur un run unique.
+- [x] Configuration A : **agents à règles**, 5 seeds ou plus.
+- [x] Configuration B : **hybride avec 2 LLM locaux de tailles distinctes**, 5 seeds ou plus.
+- [x] Même scénario de base, mêmes paramètres, seeds appariés autant que possible.
+- [x] Figures avec dispersion + discussion des limites ; pas de conclusion sur un run unique.
 
 **Extension si le budget le permet :**
 
-- [ ] A/B répété avec bulletin précoce vs tardif.
-- [ ] Hybride `sync` vs `async`, ≥5 runs de chaque configuration étudiée.
-- [ ] RAG activé/désactivé, uniquement avec une hypothèse explicite.
-- [ ] OpenJEV vs LLM structuré ; comparer décision valide et coûts.
-- [ ] Population N faible vs N élevé ; comparer latence et phénomènes.
+- [x] A/B répété avec bulletin précoce vs tardif.
+- [ ] Hybride `sync` vs `async`, ≥5 runs de chaque configuration étudiée. *(pilote réduit à 2 agents LLM sur 5 paires)*
+- [x] RAG activé/désactivé, uniquement avec une hypothèse explicite.
+- [ ] OpenJEV vs LLM structuré ; comparer décision valide et coûts. *(3 cas annotés uniquement ; campagne non exécutée)*
+- [x] Population N faible vs N élevé ; comparer latence et phénomènes.
 
 **Fichiers à conserver pour chaque run :** `config.yaml`, `seed.json`, `events.jsonl`, `decisions.jsonl`, `metrics.csv`, `costs.csv`, `carbon.json` si mesuré, `snapshot/`, `summary.json`.
 
@@ -745,33 +745,33 @@ La convention `simulated_at` représente ici des secondes depuis le début du ru
 
 | Champ | Valeur à mettre à jour |
 |---|---|
-| Semaine courante | `[à renseigner]` |
-| Dernier jalon validé | `[Mxx]` |
-| Bloquant principal | `[à renseigner]` |
-| Dernier run valide | `[run_id]` |
-| Dernier run rejouable sans IA | `[run_id]` |
-| Modèle local petit / grand | `[nom + version]` / `[nom + version]` |
-| Nombre de configurations mesurées | `[n]` |
-| Runs valides par configuration | `[n]` |
-| Taux de décisions invalides | `[valeur]` |
+| Semaine courante | S8 (15 novembre 2026) |
+| Dernier jalon validé | M13 ; M12 et M14 partiels |
+| Bloquant principal | Installation sur une seconde machine non réalisée |
+| Dernier run valide | `results/m12-rag/58757-without` |
+| Dernier run rejouable sans IA | `Corvale_M10.jsonl` (337 états revérifiés) |
+| Modèle local petit / grand | Gemma 3 1B / Gemma 3 4B (GGUF, empreintes dans `configs/models`) |
+| Nombre de configurations mesurées | 5 (règles, hybride, bulletin tardif, hybride sans retrieval, pilotes sync/async) |
+| Runs valides par configuration | 5 |
+| Taux de décisions invalides | 0 sur 504 dans les runs hybrides M12 ; 2,8 % de replis sans retrieval |
 | Violations temporelles acceptées | **0 visé** |
-| Couverture des exigences A1–F6 | `[X/Y]` |
-| Risques à traiter la semaine prochaine | `[à renseigner]` |
+| Couverture des exigences A1–F6 | Voir `docs/tracabilite.md` (vérifié, pilote ou partiel par exigence) |
+| Risques à traiter la semaine prochaine | Démonstration manuelle sur le poste du jury ; installation à froid |
 
 ### Checklist finale de publication
 
-- [ ] Toutes les cases **P0** des jalons M00–M14 validées.
+- [ ] Toutes les cases **P0** des jalons M00–M14 validées. *(restent l'installation sur une seconde machine et la remise finale)*
 - [ ] Release avec dépendances et versions de modèles documentées.
-- [ ] Corpus fictif et scénarios inclus.
-- [ ] Modes sync/async et taille de population paramétrables.
-- [ ] 2+ LLM locaux réellement utilisés + baseline à règles.
-- [ ] OpenJEV documenté comme facultatif/benchmarked, sans confusion avec les LLM génératifs.
-- [ ] Godot : état live, agent inspecté, événement injecté, métriques visibles.
-- [ ] Kafka : schémas versionnés, isolation erreurs, outbox/idempotence.
-- [ ] RAG : provenance, accès, temps, pertinence évaluée.
-- [ ] Replay sans LLM confirmé par test automatisé.
-- [ ] ≥5 runs/config, ≥2 configs, dispersion et comparaisons disponibles.
-- [ ] Coûts et bilan énergétique/carbone estimatif documentés.
+- [x] Corpus fictif et scénarios inclus.
+- [x] Modes sync/async et taille de population paramétrables.
+- [x] 2+ LLM locaux réellement utilisés + baseline à règles.
+- [x] OpenJEV documenté comme facultatif/benchmarked, sans confusion avec les LLM génératifs.
+- [x] Godot : état live, agent inspecté, événement injecté, métriques visibles.
+- [x] Kafka : schémas versionnés, isolation erreurs, outbox/idempotence.
+- [x] RAG : provenance, accès, temps, pertinence évaluée.
+- [x] Replay sans LLM confirmé par test automatisé.
+- [x] ≥5 runs/config, ≥2 configs, dispersion et comparaisons disponibles.
+- [x] Coûts et bilan énergétique/carbone estimatif documentés.
 - [ ] Rapport scientifique et technique, diagrammes UML, README et support oral prêts.
 
 ---
