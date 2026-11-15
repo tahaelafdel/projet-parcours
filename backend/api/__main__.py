@@ -33,6 +33,11 @@ def main():
         default=0,
         help="Nombre d'habitants décidés par OpenJEV ou le modèle (0 : tous)",
     )
+    parser.add_argument(
+        "--embeddings",
+        metavar="URL",
+        help="Serveur d'embeddings llama.cpp pour la recherche mémoire (ex. BGE-M3)",
+    )
     parser.add_argument("--population", type=int, help="Remplace la population")
     parser.add_argument("--seed", type=int, help="Remplace la graine")
     parser.add_argument("--mode", choices=("sync", "async"), help="Mode temporel")
@@ -58,6 +63,7 @@ def main():
             else (
                 {"llm": args.llm, "agents": args.openjev_agents} if args.llm else None
             ),
+            args.embeddings,
         ),
         host="127.0.0.1",
         port=args.port,

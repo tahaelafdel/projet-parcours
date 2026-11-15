@@ -31,7 +31,7 @@
 | E4 | Partiel | [Coûts et carbone](sobriete_m11.md) et [coûts M12](experiment_hybrid_m12.md). L'énergie des runs longs M12 n'a pas été mesurée. |
 | E5 | Partiel | [Pilote tout grand à 12 habitants](sobriete_m11.md). H6 à population et horizon identiques reste ouvert. |
 | F1 | Vérifié, effet nul | [Recherche mémoire et provenance](memoire_m05.md), [audit des prompts](audit_memoire_m13.md), [ablation sur cinq graines](experiment_rag_m12.md) : aucun effet mesuré sur les retournements de récit ni sur la couverture. |
-| F2 | Vérifié sur échantillon | [Huit requêtes annotées](memoire_m05.md), précision 5/8 et rappel 5/5 sur le jeu interne. |
+| F2 | Vérifié sur échantillon | [Seize requêtes annotées](memoire_m05.md), dont huit paraphrases fixées avant la mesure : aucune fuite ; BGE-M3 sur GPU en option, gain faible et mitigé sur ce petit corpus. |
 | F3 | Documenté | [Architecture et décisions de stockage](architecture.md). |
 | F4 | Vérifié | [Schémas et quarantaine](events_m03.md). |
 | F5 | Vérifié | [Analyses reproductibles](experiment_hybrid_m12.md) et scripts `experiments/`. |

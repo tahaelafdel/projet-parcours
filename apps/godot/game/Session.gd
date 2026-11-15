@@ -35,6 +35,8 @@ var retry := 0.0
 var log_lines: PackedStringArray = []
 var pipes: Array = []
 var openjev_pid := -1
+var embed_pid := -1
+const EMBED_PORT := 18910
 var health_url := ""
 var decider_name := ""
 var phase := ""
@@ -93,6 +95,7 @@ func start(new_options: Dictionary) -> void:
 			phase = "probe"
 			phase_wait = 0.0
 			poll_clock = 1.0
+			_launch_embeddings()
 			status_changed.emit("Recherche du serveur %s…" % decider_label(decider))
 			return
 		if not _launch(port):
@@ -122,6 +125,20 @@ func decider_label(name: String) -> String:
 	if name == "openjev":
 		return "OpenJEV 2B"
 	return str(MODELS[name].nom) if MODELS.has(name) else name
+
+
+## BGE-M3 sur le GPU pour la recherche mémoire des habitants décidés par un modèle.
+## Sans fichier ou si le lancement échoue, la passerelle garde la recherche lexicale.
+func _launch_embeddings() -> void:
+	var runner := Reglages.llamacpp_runner()
+	var file := Reglages.embeddings_model()
+	if not FileAccess.file_exists(runner) or not FileAccess.file_exists(file):
+		return
+	var args := PackedStringArray(["-m", file, "--embedding", "--pooling", "cls", "-ngl", "99", "-c", "4096", "-ub", "4096", "-b", "4096", "--host", "127.0.0.1", "--port", str(EMBED_PORT)])
+	var result := OS.execute_with_pipe(runner, args, false)
+	if not result.is_empty() and int(result.get("pid", -1)) > 0:
+		embed_pid = int(result.pid)
+		pipes.append_array([result.get("stdio"), result.get("stderr")])
 
 
 func _launch_model(name: String) -> bool:
@@ -191,6 +208,9 @@ func stop() -> void:
 	if openjev_pid > 0:
 		_kill(openjev_pid)
 	openjev_pid = -1
+	if embed_pid > 0:
+		_kill(embed_pid)
+	embed_pid = -1
 	queued = []
 	in_flight = ""
 	if socket:
@@ -247,6 +267,8 @@ func _launch(port: int) -> bool:
 		args.append_array(["--population", str(int(options.get("population", 60))), "--seed", str(int(options.get("seed", 4207))), "--mode", str(options.get("temporal", "sync"))])
 		var decider := str(options.get("decider", "rules"))
 		var share := 0 if options.get("share", "part") == "all" else maxi(1, roundi(int(options.get("population", 60)) * 0.3))
+		if embed_pid > 0:
+			args.append_array(["--embeddings", "http://127.0.0.1:%d" % EMBED_PORT])
 		if decider == "gemma_pilot":
 			args.append("--local-models")
 		elif decider == "openjev":

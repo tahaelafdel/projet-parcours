@@ -41,6 +41,7 @@ func _ready() -> void:
 	_text(simulation, "openjev/dossier", "Dossier OpenJEV (openjev-src, openjev-venv, openjev-checkpoint-local)", Reglages.openjev_folder())
 	_text(simulation, "modeles/llamacpp", "Serveur llama.cpp CUDA (llama-server)", Reglages.llamacpp_runner())
 	_text(simulation, "modeles/dossier", "Dossier des modèles GGUF", Reglages.models_folder())
+	_text(simulation, "modeles/embeddings", "Modèle d’embeddings (BGE-M3)", Reglages.embeddings_model())
 	simulation.add_child(UiTheme.label("Champs vides : valeurs détectées automatiquement.", 15, UiTheme.MUTED))
 	status = UiTheme.label("", 15, UiTheme.WARM)
 	column.add_child(status)

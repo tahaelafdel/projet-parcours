@@ -31,3 +31,8 @@ La mémoire vidéo indiquée est l’occupation totale de la carte pendant le te
 Le menu **Nouvelle simulation** propose maintenant le décideur (règles, OpenJEV ou l’un des cinq modèles sur GPU) et la part des habitants qui lui est confiée (30 % ou tous). Le jeu lance lui-même le modèle sur le GPU, attend qu’il soit prêt puis démarre la passerelle avec `--llm MODELE` ou `--openjev`. Vérification de bout en bout avec 40 habitants dont 12 confiés au modèle : 12 décisions sur 12 appliquées dès la première vague pour Phi-4 mini, Qwen3 4B et OpenJEV.
 
 Les chemins de llama.cpp et des modèles se règlent dans **Paramètres › Simulation**. Par défaut, le jeu les cherche dans `../../work/llamacpp-cuda` et `../../work/m00-models` depuis la racine du projet.
+
+
+## Embeddings
+
+BGE-M3 est aussi servi sur le GPU pour la recherche mémoire quand un modèle décide pour les habitants. Détails et évaluation : [mémoire](memoire_m05.md#embeddings-neuronaux-15-novembre-2026).

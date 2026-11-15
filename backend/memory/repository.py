@@ -1,10 +1,12 @@
 import json
+import logging
 import re
 import sqlite3
 import unicodedata
 from collections import Counter
 from math import sqrt
 from pathlib import Path
+from urllib.request import ProxyHandler, Request, build_opener
 
 from ..ports import MemoryRepository as MemoryPort
 
@@ -27,6 +29,49 @@ def words(text):
     return re.findall(
         r"[^\W_]+", "".join(c for c in normalized if not unicodedata.combining(c))
     )
+
+
+class NeuralEmbedder:
+    """Embeddings d'un modèle local servi par llama.cpp (`--embedding`)."""
+
+    def __init__(self, url: str, version: str = "bge-m3-q8_0"):
+        self.url = url.rstrip("/")
+        self.version = version
+
+    def embed(self, texts):
+        request = Request(
+            self.url + "/v1/embeddings",
+            json.dumps({"input": list(texts)}).encode(),
+            {"Content-Type": "application/json"},
+        )
+        with build_opener(ProxyHandler({})).open(request, timeout=10) as reply:
+            data = sorted(json.load(reply)["data"], key=lambda item: item["index"])
+        vectors = []
+        for item in data:
+            vector = item["embedding"]
+            norm = sqrt(sum(value * value for value in vector)) or 1
+            vectors.append([value / norm for value in vector])
+        return vectors
+
+
+_EMBEDDER = None
+
+
+def configure_embeddings(embedder):
+    """Active (ou désactive avec None) les embeddings neuronaux pour la recherche."""
+    global _EMBEDDER
+    _EMBEDDER = embedder
+
+
+def embedder():
+    return _EMBEDDER
+
+
+# Les similarités BGE-M3 dépendent beaucoup de la longueur de la requête (0,2 à 0,6
+# pour une même pertinence). Le score neuronal est donc relatif aux candidats
+# autorisés : 0 à la moyenne, 1 au meilleur. Il est combiné au vecteur de
+# concepts, qui porte les associations propres à Corvale (eau et puits, etc.).
+NEURAL_WEIGHT = 0.5
 
 
 def embed(text):
@@ -52,6 +97,10 @@ class MemoryRepository(MemoryPort):
                 );
                 CREATE INDEX IF NOT EXISTS memory_scope ON memory(run, owner, available_from);
                 CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(text, tokenize='unicode61 remove_diacritics 2');
+                CREATE TABLE IF NOT EXISTS memory_vectors (
+                    id INTEGER NOT NULL, model TEXT NOT NULL, vector TEXT NOT NULL,
+                    PRIMARY KEY (id, model)
+                );
             """)
         except BaseException:
             self.db.close()
@@ -157,12 +206,17 @@ class MemoryRepository(MemoryPort):
                 (expression,),
             )
         }
+        neural = self._neural_scores(query, candidates)
         q = embed(query)
         scored = []
         for row in candidates:
             semantic = sum(
                 q.get(k, 0) * v for k, v in json.loads(row["vector"]).items()
             )
+            if neural is not None:
+                semantic = (1 - NEURAL_WEIGHT) * semantic + NEURAL_WEIGHT * neural[
+                    row["id"]
+                ]
             match = row["id"] in lexical
             if match or semantic:
                 recent = 1 / (1 + (through_tick - row["available_from"]) / 24)
@@ -174,6 +228,51 @@ class MemoryRepository(MemoryPort):
                 )
                 scored.append((score, row["id"], row))
         return [self.public(row) for _, _, row in sorted(scored, reverse=True)[:limit]]
+
+    def _neural_scores(self, query, candidates):
+        """Similarité neuronale des candidats autorisés, ou None sans modèle."""
+        model = embedder()
+        if model is None:
+            return None
+        try:
+            known = {
+                row[0]: json.loads(row[1])
+                for row in self.db.execute(
+                    "SELECT m.id, v.vector FROM allowed_memory m JOIN memory_vectors v "
+                    "ON v.id = m.id AND v.model = ?",
+                    (model.version,),
+                )
+            }
+            missing = [row for row in candidates if row["id"] not in known]
+            if missing:
+                vectors = model.embed(r["title"] + " " + r["text"] for r in missing)
+                with self.db:
+                    self.db.executemany(
+                        "INSERT OR REPLACE INTO memory_vectors VALUES (?,?,?)",
+                        [
+                            (row["id"], model.version, json.dumps(vector))
+                            for row, vector in zip(missing, vectors, strict=True)
+                        ],
+                    )
+                known.update(
+                    (row["id"], vector)
+                    for row, vector in zip(missing, vectors, strict=True)
+                )
+            query_vector = model.embed([query])[0]
+        except (OSError, ValueError, KeyError) as error:
+            logging.warning("Embeddings indisponibles, repli lexical : %s", error)
+            return None
+        cosines = {
+            row["id"]: sum(a * b for a, b in zip(query_vector, known[row["id"]]))
+            for row in candidates
+        }
+        mean = sum(cosines.values()) / len(cosines)
+        best = max(cosines.values())
+        spread = best - mean
+        return {
+            key: max(0.0, (value - mean) / spread) if spread > 1e-6 else 0.0
+            for key, value in cosines.items()
+        }
 
     def retrieve(self, agent_id: str, query: str, *, through_tick: int) -> list[str]:
         return [

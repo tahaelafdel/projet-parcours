@@ -25,6 +25,7 @@ const DEFAULTS := {
 	"openjev/dossier": "",
 	"modeles/llamacpp": "",
 	"modeles/dossier": "",
+	"modeles/embeddings": "",
 }
 
 var values := DEFAULTS.duplicate()
@@ -135,3 +136,11 @@ func models_folder() -> String:
 	if configured != "":
 		return configured
 	return openjev_folder().path_join("m00-models")
+
+
+## Modèle d'embeddings GGUF (BGE-M3) pour la recherche mémoire.
+func embeddings_model() -> String:
+	var configured: String = get_value("modeles/embeddings")
+	if configured != "":
+		return configured
+	return openjev_folder().path_join("embeddings/bge-m3-q8_0.gguf")

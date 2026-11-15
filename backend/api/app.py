@@ -20,7 +20,7 @@ from ..agents.scheduler import Request, Scheduler
 from ..simulation.baseline import Baseline, decision_reason
 from ..simulation.world import Scenario
 from ..replay import Journal
-from ..memory.repository import CORPUS
+from ..memory.repository import CORPUS, NeuralEmbedder, configure_embeddings
 from .session import Live, Replay, packet
 
 MAP_CONFIG = Path("configs/scenarios/corvale_map.yaml")
@@ -194,10 +194,14 @@ def make_app(
     journal_path: Path | None = None,
     overrides: dict | None = None,
     openjev: dict | None = None,
+    embeddings: str | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         async with AsyncExitStack() as stack:
+            if embeddings:
+                configure_embeddings(NeuralEmbedder(embeddings))
+                stack.callback(configure_embeddings, None)
             if replay is None:
                 run = apply_overrides(load_run(config), overrides or {})
                 if run.roles["small"] or run.roles["large"]:

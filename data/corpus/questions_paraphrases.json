@@ -1,0 +1,10 @@
+[
+  {"id":"P1","agent":"alice","tick":90,"query":"le soignant demande d'éviter de se voir de près","expected":["corpus:bulletin"],"forbidden":[]},
+  {"id":"P2","agent":"alice","tick":60,"query":"le soignant demande d'éviter de se voir de près","expected":[],"forbidden":["corpus:bulletin"]},
+  {"id":"P3","agent":"bob","tick":40,"query":"l'eau que l'on boit serait empoisonnée","expected":["corpus:rumeur"],"forbidden":["corpus:bulletin"]},
+  {"id":"P4","agent":"bob","tick":60,"query":"aide financière pour les marchands","expected":["corpus:conseil"],"forbidden":["corpus:bulletin"]},
+  {"id":"P5","agent":"bob","tick":10,"query":"ce qui s'est passé lors de la maladie d'autrefois","expected":["corpus:ancien"],"forbidden":["corpus:rumeur"]},
+  {"id":"P6","agent":"bob","tick":10,"query":"se laver les mains et garder ses distances","expected":["corpus:hygiene"],"forbidden":["corpus:bulletin"]},
+  {"id":"P7","agent":"alice","tick":12,"query":"argent promis pour mon magasin","expected":["conversation-1"],"forbidden":["corpus:conseil"]},
+  {"id":"P8","agent":"bob","tick":12,"query":"argent promis pour mon magasin","expected":[],"forbidden":["conversation-1","corpus:conseil"]}
+]
