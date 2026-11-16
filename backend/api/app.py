@@ -225,6 +225,7 @@ def make_app(
     overrides: dict | None = None,
     openjev: dict | None = None,
     embeddings: str | None = None,
+    kafka: str | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
@@ -257,7 +258,19 @@ def make_app(
                         stack.enter_context(journal_path.open("x", encoding="utf-8")),
                         replay_metadata(config, run, local_models),
                     )
-                app.state.session = Live(sim, stream, database, journal)
+                bridge = None
+                if kafka:
+                    from .kafka_bridge import KafkaBridge
+
+                    folder = stack.enter_context(TemporaryDirectory(dir=Path.cwd()))
+                    bridge = KafkaBridge(kafka, Path(folder))
+                    stack.callback(bridge.close)
+                    app.state.projection = bridge.projection
+                live = Live(sim, stream, database, journal)
+                if bridge:
+                    live.bridge = bridge
+                    live.frame = live.capture([])
+                app.state.session = live
                 stack.callback(app.state.session.repo.close)
             else:
                 app.state.session = Replay(replay)
@@ -291,9 +304,11 @@ def make_app(
                     await scheduler.close()
 
     app = FastAPI(title="FIÈVRE GRISE · Corvale", lifespan=lifespan)
+    app.state.projection = projection
 
     @app.websocket("/kpi/{run_id}")
     async def kpi(websocket: WebSocket, run_id: str):
+        projection = app.state.projection
         if projection is None:
             await websocket.close(code=1008)
             return

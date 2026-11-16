@@ -183,6 +183,11 @@ func _build_new_game() -> void:
 			decisions_hint.text = "Modèle génératif lancé sur le GPU par le jeu. Environ 0,2 à 0,35 s par habitant."
 	decider.item_selected.connect(refresh_hint)
 	refresh_hint.call()
+	var kafka := CheckButton.new()
+	kafka.text = "Flux Kafka : indicateurs lus depuis Kafka"
+	kafka.tooltip_text = "Chaque événement de la partie est publié dans Kafka, puis les indicateurs affichés sont ceux du consommateur. Démarre Kafka avec Docker si besoin."
+	column.add_child(kafka)
+	fields.kafka = kafka
 	var journal := CheckButton.new()
 	journal.text = "Enregistrer un journal rejouable"
 	column.add_child(journal)
@@ -254,6 +259,7 @@ func _start_live() -> void:
 		"temporal": "sync" if fields.temporal.selected == 0 else "async",
 		"decider": fields.decider_ids[fields.decider.selected],
 		"share": "all" if fields.share.selected == 1 else "part",
+		"kafka": fields.kafka.button_pressed,
 		"journal": fields.journal.button_pressed,
 	})
 

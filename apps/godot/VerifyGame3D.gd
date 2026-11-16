@@ -65,6 +65,8 @@ func verify() -> void:
 	if model_mode:
 		options["decider"] = model_label
 		options["share"] = "part"
+	if mode == "kafka":
+		options["kafka"] = true
 	if mode == "replay":
 		options = {"mode": "replay", "replay": reglages.default_archive()}
 	if mode == "connect":
@@ -80,7 +82,7 @@ func verify() -> void:
 		fail("Échec du lancement : " + session.last_error)
 		return
 	var expected: int = session.frame.agents.size()
-	if (mode == "launch" or model_mode) and expected != 40:
+	if (mode in ["launch", "kafka"] or model_mode) and expected != 40:
 		fail("Population demandée non appliquée : %d" % expected)
 		return
 	if not await until(func(): return game.town.agents.size() == expected):
@@ -118,6 +120,18 @@ func verify() -> void:
 	if not await until(func(): return int(session.frame.tick) >= start_tick + 3, 30.0):
 		fail("L'horloge n'avance pas")
 		return
+	if mode == "kafka":
+		# Les indicateurs affichés doivent venir de la projection Kafka.
+		if not await until(func(): return not session.kafka_metric.is_empty() and int(session.kafka_metric.tick) >= start_tick + 2, 40.0):
+			fail("Aucun indicateur reçu depuis Kafka")
+			return
+		if not session.frame.has("kafka") or int(session.frame.kafka.projected) < 50:
+			fail("Événements non projetés depuis Kafka")
+			return
+		if not "lus depuis Kafka" in game.hud.top_stats.text:
+			fail("Barre d'état non alimentée par Kafka")
+			return
+		print("KAFKA_OK projetes=%d decalage_ms=%s consensus=%s" % [int(session.frame.kafka.projected), str(session.frame.kafka.lag_ms), str(session.kafka_metric.get("consensus"))])
 	# Menu pause : la simulation s'arrête puis reprend.
 	game.hud.toggle_pause_menu(true)
 	if not await until(func(): return session.frame.get("paused", false)):

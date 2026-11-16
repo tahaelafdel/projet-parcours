@@ -35,6 +35,10 @@ var retry := 0.0
 var log_lines: PackedStringArray = []
 var pipes: Array = []
 var openjev_pid := -1
+const KAFKA_PORT := 19092
+var kafka_wait := -1.0
+var kpi_socket: WebSocketPeer
+var kafka_metric := {}
 var embed_pid := -1
 const EMBED_PORT := 18910
 var health_url := ""
@@ -79,6 +83,22 @@ func start(new_options: Dictionary) -> void:
 	last_error = ""
 	waited = 0.0
 	active = true
+	kafka_metric = {}
+	if options.get("mode", "live") == "live" and options.get("kafka", false) and not _port_busy(KAFKA_PORT):
+		# Kafka d'abord : le conteneur du projet est démarré avec Docker.
+		var compose := Reglages.project_root().path_join("compose.yaml")
+		var result := OS.execute_with_pipe("docker", PackedStringArray(["compose", "-f", compose, "up", "-d", "--wait", "kafka"]), false)
+		if result.is_empty() or int(result.get("pid", -1)) <= 0:
+			_fail("Docker est introuvable : Kafka ne peut pas démarrer. Lancez Docker Desktop ou décochez Kafka.")
+			return
+		pipes.append_array([result.get("stdio"), result.get("stderr")])
+		kafka_wait = 0.0
+		status_changed.emit("Démarrage de Kafka avec Docker…")
+		return
+	_start_services()
+
+
+func _start_services() -> void:
 	var mode: String = options.get("mode", "live")
 	if mode == "connect":
 		base = str(options.get("url", "http://127.0.0.1:8765")).trim_suffix("/")
@@ -204,6 +224,10 @@ func _on_health(result: int, code: int, _headers: PackedStringArray, body: Packe
 
 func stop() -> void:
 	active = false
+	kafka_wait = -1.0
+	if kpi_socket:
+		kpi_socket.close()
+		kpi_socket = null
 	phase = ""
 	if openjev_pid > 0:
 		_kill(openjev_pid)
@@ -275,6 +299,8 @@ func _launch(port: int) -> bool:
 			args.append_array(["--openjev", "open-jev", "--openjev-agents", str(share)])
 		elif MODELS.has(decider):
 			args.append_array(["--llm", decider, "--openjev-agents", str(share)])
+		if options.get("kafka", false):
+			args.append_array(["--kafka", "127.0.0.1:%d" % KAFKA_PORT])
 		if options.get("journal", false):
 			var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 			args.append_array(["--journal", "results/parties/partie-%s.jsonl" % stamp])
@@ -302,20 +328,24 @@ func _quoted(args: PackedStringArray) -> PackedStringArray:
 	return out
 
 
+func _port_busy(port: int) -> bool:
+	var probe := StreamPeerTCP.new()
+	if probe.connect_to_host("127.0.0.1", port) != OK:
+		return false
+	var deadline := Time.get_ticks_msec() + 250
+	while Time.get_ticks_msec() < deadline:
+		probe.poll()
+		if probe.get_status() != StreamPeerTCP.STATUS_CONNECTING:
+			break
+		OS.delay_msec(10)
+	var busy := probe.get_status() == StreamPeerTCP.STATUS_CONNECTED
+	probe.disconnect_from_host()
+	return busy
+
+
 func _free_port(start_port: int) -> int:
 	for port in range(start_port, start_port + 20):
-		var probe := StreamPeerTCP.new()
-		if probe.connect_to_host("127.0.0.1", port) != OK:
-			return port
-		var deadline := Time.get_ticks_msec() + 250
-		while Time.get_ticks_msec() < deadline:
-			probe.poll()
-			if probe.get_status() != StreamPeerTCP.STATUS_CONNECTING:
-				break
-			OS.delay_msec(10)
-		var busy := probe.get_status() == StreamPeerTCP.STATUS_CONNECTED
-		probe.disconnect_from_host()
-		if not busy:
+		if not _port_busy(port):
 			return port
 	return start_port
 
@@ -330,6 +360,19 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	_read_logs()
+	if kafka_wait >= 0.0:
+		kafka_wait += delta
+		poll_clock += delta
+		if poll_clock >= 1.5:
+			poll_clock = 0.0
+			if _port_busy(KAFKA_PORT):
+				kafka_wait = -1.0
+				_start_services()
+			elif kafka_wait > 150.0:
+				kafka_wait = -1.0
+				_fail("Kafka n'a pas démarré après 150 s. Vérifiez que Docker Desktop est lancé.")
+		return
+	_poll_kpi()
 	if phase != "":
 		phase_wait += delta
 		poll_clock += delta
@@ -369,6 +412,25 @@ func _process(delta: float) -> void:
 		if retry >= 0.8:
 			retry = 0.0
 			_connect_stream()
+
+
+## Indicateurs projetés depuis Kafka (/kpi) : ce flux alimente la barre d'état.
+func _poll_kpi() -> void:
+	if not frame.has("kafka"):
+		return
+	if kpi_socket == null:
+		kpi_socket = WebSocketPeer.new()
+		kpi_socket.inbound_buffer_size = 1048576
+		kpi_socket.connect_to_url(base.replace("http://", "ws://") + "/kpi/" + str(frame.kafka.run_id))
+	kpi_socket.poll()
+	var state := kpi_socket.get_ready_state()
+	if state == WebSocketPeer.STATE_OPEN:
+		while kpi_socket.get_ready_state() == WebSocketPeer.STATE_OPEN and kpi_socket.get_available_packet_count() > 0:
+			var row: Variant = JSON.parse_string(kpi_socket.get_packet().get_string_from_utf8())
+			if row is Dictionary and row.has("payload"):
+				kafka_metric = row.payload
+	elif state == WebSocketPeer.STATE_CLOSED:
+		kpi_socket = null
 
 
 func _receive(packet: Dictionary) -> void:

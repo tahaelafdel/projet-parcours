@@ -4,6 +4,7 @@ un consommateur les projette, et les indicateurs affichés viennent de là.
 simulation → outbox SQLite → Kafka → consommateur → projection SQLite → /kpi → Godot
 """
 
+import json
 import logging
 import threading
 import time
@@ -52,6 +53,7 @@ class KafkaBridge:
         self.source = folder / "source.sqlite3"
         self.projection = folder / "projection.sqlite3"
         self.seq = 0
+        self.last_tick = -1
         self.stop = threading.Event()
         self.ready = threading.Event()
         self.errors = []
@@ -75,6 +77,7 @@ class KafkaBridge:
     def save(self, events, tick, point, labels=None):
         """Enregistre les événements d'un pas et l'indicateur du pas dans l'outbox."""
         labels = labels or {}
+        self.last_tick = tick
         now = tick * self.tick_seconds
         rows = [(e.kind, e.tick, e.agent_id, dict(e.payload)) for e in events]
         rows.append(
@@ -209,8 +212,6 @@ class KafkaBridge:
             self.ready.set()
 
     def _lag(self, raw):
-        import json
-
         processed = json.loads(raw)["processed_at"].replace("Z", "+00:00")
         delta = datetime.now(
             datetime.fromisoformat(processed).tzinfo

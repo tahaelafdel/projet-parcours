@@ -356,10 +356,19 @@ func _refresh_buttons(online: bool) -> void:
 func update_frame(frame: Dictionary) -> void:
 	var tick := int(frame.tick)
 	var point: Dictionary = frame.curve.back()
+	var through_kafka: bool = frame.has("kafka") and not Session.kafka_metric.is_empty()
+	if through_kafka:
+		# Les indicateurs affichés sont ceux que le consommateur Kafka a projetés.
+		point = Session.kafka_metric
 	top_clock.text = UiTheme.clock_text(tick)
 	var stats := "S %d   E %d   I %d   R %d    Consensus %.0f %%" % [point.S, point.E, point.I, point.R, float(point.consensus) * 100]
 	if point.has("accuracy"):
 		stats += "    Exactitude %.0f %%    Précautions %.0f %%" % [float(point.accuracy) * 100, float(point.precautions) * 100]
+	if frame.has("kafka"):
+		var k: Dictionary = frame.kafka
+		stats += "\nKafka : %d événements publiés · %d projetés · décalage %s" % [int(k.published), int(k.projected), ("%d ms" % int(k.lag_ms)) if k.lag_ms != null else "…"]
+		if through_kafka:
+			stats += " · indicateurs du pas %d lus depuis Kafka" % int(point.tick)
 	top_stats.text = stats
 	play_button.text = "Démarrer" if frame.paused else "Pause"
 	var index := speed.get_item_index(int(frame.get("speed", 1)))
@@ -414,6 +423,10 @@ func _refresh_inspector(frame: Dictionary) -> void:
 		var lines := {
 			"croyance": "Croit désormais : %s",
 			"prevenu": "A prévenu : %s",
+			"message": "Lui a dit : « %s »",
+			"cause_transmise": "Cause portée par ce message : %s",
+			"message_refuse": "[color=#f2d098]Message non transmis : %s[/color]",
+			"sortie_de_role": "[color=#f58273]Sortie de rôle : %s[/color]",
 			"lieu": "Va vers : %s",
 			"croyance_refusee": "[color=#f2d098]Croyance refusée (jamais reçue) : %s[/color]",
 			"prevenu_refuse": "[color=#f2d098]Alerte refusée (rien à transmettre) : %s[/color]",
@@ -421,11 +434,15 @@ func _refresh_inspector(frame: Dictionary) -> void:
 		}
 		for key in lines:
 			if choix.has(key):
-				text += lines[key] % str(choix[key]).replace("_", " ") + "\n"
+				var value := str(choix[key])
+				text += lines[key] % (value if key in ["message", "message_refuse", "sortie_de_role"] else value.replace("_", " ")) + "\n"
 	else:
 		text += "\nPremière décision en attente.\n"
 	if not agent.memories.is_empty():
 		text += "\n[b]Messages reçus[/b]\n"
 		for memory in agent.memories:
-			text += "%d h · %s\nSource : %s\n" % [int(memory.tick), memory.get("title", "Message reçu"), str(memory.source).replace("_", " ")]
+			text += "%d h · %s\n" % [int(memory.tick), memory.get("title", "Message reçu")]
+			if str(memory.get("text", "")) != str(memory.get("title", "")) and str(memory.get("text", "")) != "":
+				text += "« %s »\n" % str(memory.text)
+			text += "Source : %s\n" % str(memory.source).replace("_", " ")
 	inspector.text = text

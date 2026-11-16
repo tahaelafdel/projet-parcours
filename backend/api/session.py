@@ -38,6 +38,8 @@ class Live:
         self.accepted = set()
         self.assigned = {}
         self.claims = {}
+        self.bridge = None
+        self.step_events = []
         self.inbox = {}
         self.written = {}
         self.language = Counter()
@@ -83,6 +85,10 @@ class Live:
             self.curve[-1] = point
         else:
             self.curve.append(point)
+        if self.bridge and self.bridge.last_tick != sim.clock.tick:
+            # Les événements du pas et son indicateur partent vers Kafka.
+            self.bridge.save(self.step_events, sim.clock.tick, point, self.assigned)
+            self.step_events = []
         frame = {
             "session": self.id,
             "revision": self.revision,
@@ -92,6 +98,7 @@ class Live:
             "speed": self.speed,
             "finished": sim.clock.tick >= self.end,
             "market_closed": sim.market_closed,
+            **({"kafka": self.bridge.snapshot()} if self.bridge else {}),
             "map": self.map,
             "agents": residents,
             "curve": list(self.curve),
@@ -376,6 +383,8 @@ class Live:
                         pulses.append({"kind": "relay", "agent": sender, "other": key})
                 self.activity.appendleft(item)
             self.indicators.record(event, self.sim.world.residents.get(key))
+            if self.bridge:
+                self.step_events.append(event)
             if self.journal:
                 self.archive_events.append(
                     item

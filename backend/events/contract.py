@@ -15,6 +15,10 @@ VALIDATOR = Draft202012Validator(
     json.loads((SCHEMA_PATH / "event-v1.json").read_bytes()),
     format_checker=FormatChecker(),
 )
+VALIDATOR_V2 = Draft202012Validator(
+    json.loads((SCHEMA_PATH / "event-v2.json").read_bytes()),
+    format_checker=FormatChecker(),
+)
 INVALID_VALIDATOR = Draft202012Validator(
     json.loads((SCHEMA_PATH / "invalid-v1.json").read_bytes()),
     format_checker=FormatChecker(),
@@ -36,7 +40,9 @@ def topic(kind: str) -> str:
 
 
 def validate(event: dict) -> None:
-    VALIDATOR.validate(event)
+    # v1 : moteur à règles d'origine. v2 : partie en direct (texte des
+    # messages, origine des croyances, indicateurs d'émergence).
+    (VALIDATOR_V2 if event.get("schema_version") == 2 else VALIDATOR).validate(event)
     datetime.fromisoformat(event["processed_at"])
     if event["type"] == "decision":
         payload = event["payload"]

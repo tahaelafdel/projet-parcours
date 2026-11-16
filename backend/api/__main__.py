@@ -38,6 +38,11 @@ def main():
         metavar="URL",
         help="Serveur d'embeddings llama.cpp pour la recherche mémoire (ex. BGE-M3)",
     )
+    parser.add_argument(
+        "--kafka",
+        metavar="BOOTSTRAP",
+        help="Publier la partie dans Kafka et servir les indicateurs projetés (ex. 127.0.0.1:19092)",
+    )
     parser.add_argument("--population", type=int, help="Remplace la population")
     parser.add_argument("--seed", type=int, help="Remplace la graine")
     parser.add_argument("--mode", choices=("sync", "async"), help="Mode temporel")
@@ -64,6 +69,7 @@ def main():
                 {"llm": args.llm, "agents": args.openjev_agents} if args.llm else None
             ),
             args.embeddings,
+            args.kafka,
         ),
         host="127.0.0.1",
         port=args.port,
