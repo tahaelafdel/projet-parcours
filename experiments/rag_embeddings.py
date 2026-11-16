@@ -53,7 +53,9 @@ def evaluate(cases):
                     "id": case["id"],
                     "returned": " ".join(ids),
                     "expected_found": expected <= set(ids) if expected else None,
-                    "top_relevant": (bool(ids) and ids[0] in expected) if expected else None,
+                    "top_relevant": (bool(ids) and ids[0] in expected)
+                    if expected
+                    else None,
                     "forbidden_returned": bool(set(case["forbidden"]) & set(ids)),
                     "future_returned": any(
                         hit["available_from"] > case["tick"] for hit in hits
