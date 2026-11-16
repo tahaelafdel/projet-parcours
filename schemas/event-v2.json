@@ -1,0 +1,573 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FIÈVRE GRISE — événement v2",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 2
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "movement",
+        "contact",
+        "exposure",
+        "health",
+        "message",
+        "belief",
+        "decision",
+        "metric"
+      ]
+    },
+    "simulated_at": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "processed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "causation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "run_id",
+    "type",
+    "simulated_at",
+    "processed_at",
+    "seq",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "movement"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/movement"
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "contact"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/contact"
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "exposure"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/exposure"
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "health"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/health"
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "message"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/message"
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "belief"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/belief"
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "decision"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/decision"
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "metric"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/metric"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "movement": {
+      "type": "object",
+      "properties": {
+        "route": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 2
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "route",
+        "destination"
+      ],
+      "additionalProperties": false
+    },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "with": {
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "with",
+        "location",
+        "duration_minutes",
+        "intensity"
+      ],
+      "additionalProperties": false
+    },
+    "exposure": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "enum": [
+            "seir_spatial",
+            "sir_constant"
+          ]
+        },
+        "infectious_contacts": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "model",
+        "infectious_contacts"
+      ],
+      "additionalProperties": false
+    },
+    "health": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "enum": [
+            "S",
+            "E",
+            "I",
+            "R"
+          ]
+        },
+        "to": {
+          "enum": [
+            "S",
+            "E",
+            "I",
+            "R"
+          ]
+        },
+        "severe": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "severe"
+      ],
+      "additionalProperties": false
+    },
+    "message": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claim": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aid": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sender": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sent_tick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "trust": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "source",
+        "claim",
+        "aid"
+      ],
+      "additionalProperties": false
+    },
+    "belief": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "changes": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "trust": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cause_accurate": {
+          "type": "boolean"
+        },
+        "origin": {
+          "enum": [
+            "modele"
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "changes",
+        "trust",
+        "cause_accurate"
+      ],
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "maintenir",
+            "reduire",
+            "isoler",
+            "dispensaire"
+          ]
+        },
+        "observed_through": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "world_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "memory_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "inference": {
+          "type": "object",
+          "properties": {
+            "calls": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "input_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "output_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "latency_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "calls",
+            "input_tokens",
+            "output_tokens",
+            "latency_ms",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        "reason": {
+          "type": "string"
+        },
+        "decided_by": {
+          "enum": [
+            "rules",
+            "model"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "observed_through",
+        "world_version",
+        "provider",
+        "model",
+        "memory_ids",
+        "inference"
+      ],
+      "additionalProperties": false
+    },
+    "metric": {
+      "type": "object",
+      "properties": {
+        "tick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "S": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "E": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "I": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "R": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "consensus": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "accuracy": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "precautions": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "district_gap": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "contacts_per_day": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "emergence": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "emergence_day": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "contacts": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "tick",
+        "S",
+        "E",
+        "I",
+        "R"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
