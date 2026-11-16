@@ -67,6 +67,8 @@ func verify() -> void:
 		options["share"] = "part"
 	if mode == "kafka":
 		options["kafka"] = true
+	if mode == "fin":
+		options["population"] = 40
 	if mode == "replay":
 		options = {"mode": "replay", "replay": reglages.default_archive()}
 	if mode == "connect":
@@ -82,7 +84,7 @@ func verify() -> void:
 		fail("Échec du lancement : " + session.last_error)
 		return
 	var expected: int = session.frame.agents.size()
-	if (mode in ["launch", "kafka"] or model_mode) and expected != 40:
+	if (mode in ["launch", "kafka", "fin"] or model_mode) and expected != 40:
 		fail("Population demandée non appliquée : %d" % expected)
 		return
 	if not await until(func(): return game.town.agents.size() == expected):
@@ -132,6 +134,21 @@ func verify() -> void:
 			fail("Barre d'état non alimentée par Kafka")
 			return
 		print("KAFKA_OK projetes=%d decalage_ms=%s consensus=%s" % [int(session.frame.kafka.projected), str(session.frame.kafka.lag_ms), str(session.kafka_metric.get("consensus"))])
+	if mode == "fin":
+		# Partie complète à vitesse maximale : l'écran de bilan doit apparaître.
+		session.command("speed", 4)
+		if not await until(func(): return session.frame.get("finished", false), 240.0):
+			fail("La partie n'atteint pas sa fin (pas %d)" % int(session.frame.tick))
+			return
+		await process_frame
+		if not game.hud.end_layer.visible or not "Infections cumulées" in game.hud.end_text.get_parsed_text():
+			fail("Écran de fin absent")
+			return
+		print("FIN_OK tick=%d %s" % [int(session.frame.tick), game.hud.end_text.get_parsed_text().replace("
+", " | ")])
+		session.stop()
+		quit()
+		return
 	# Menu pause : la simulation s'arrête puis reprend.
 	game.hud.toggle_pause_menu(true)
 	if not await until(func(): return session.frame.get("paused", false)):
