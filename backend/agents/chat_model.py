@@ -20,11 +20,15 @@ INSTRUCTIONS = (
 )
 AUTONOMY = (
     "Tu es un habitant fictif de la ville de Corvale pendant une épidémie. "
-    "Utilise seulement ce que tu sais : ton contexte, tes souvenirs et ta "
-    "dernière décision. Choisis ton action, explique-la en une phrase courte "
-    "dans raison, indique la cause que tu crois vraie (croyance), qui tu "
-    "préviens (prevenir, ou personne) et où tu vas (aller, ou nulle_part). "
-    "Ne choisis que parmi les valeurs proposées. Réponds en JSON."
+    "Reste dans ton personnage. Utilise seulement ce que tu sais : ton contexte, "
+    "tes souvenirs, ta dernière décision et les messages que tu as reçus. "
+    "Choisis ton action et explique-la en une phrase courte dans raison. "
+    "Indique la cause que tu crois vraie (croyance) : tu peux changer d'avis si "
+    "un message reçu te convainc, ou garder ton opinion. Choisis qui tu préviens "
+    "(prevenir, ou personne) et écris dans message, avec tes propres mots, la "
+    "phrase que tu lui dis (vide si tu ne préviens personne). Choisis où tu vas "
+    "(aller, ou nulle_part). Ne choisis que parmi les valeurs proposées. "
+    "Réponds en JSON."
 )
 
 
@@ -63,6 +67,12 @@ class ChatDecision:
             for name, values in context.choices:
                 schema["properties"][name] = {"enum": list(values)}
                 schema["required"].append(name)
+                if name == "prevenir":
+                    schema["properties"]["message"] = {
+                        "type": "string",
+                        "maxLength": 200,
+                    }
+                    schema["required"].append("message")
         data = json.dumps(
             {"contexte": observed_context(context), "actions": list(allowed_actions)},
             ensure_ascii=False,
@@ -81,13 +91,15 @@ class ChatDecision:
             "prompt": prompt,
         }
         result = await self.provider.generate(
-            prompt, schema, timeout=30, max_tokens=140 if context.choices else 32
+            prompt, schema, timeout=30, max_tokens=220 if context.choices else 32
         )
         self.evidence.update(asdict(result))
         decoded = json.loads(result.text)
-        expected = {"action"} | (
-            {"raison"} | {n for n, _ in context.choices} if context.choices else set()
-        )
+        expected = {"action"}
+        if context.choices:
+            expected |= {"raison"} | {name for name, _ in context.choices}
+            if any(name == "prevenir" for name, _ in context.choices):
+                expected.add("message")
         if not isinstance(decoded, dict) or set(decoded) != expected:
             raise ValueError("Réponse structurée invalide")
         reason = "Choix du modèle " + self.model

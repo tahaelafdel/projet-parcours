@@ -67,6 +67,8 @@ async def openjev_step(session, scheduler, provider, agents, autonomy=None):
         # Raison, croyance, alerte et lieu : modèles génératifs seulement.
         # OpenJEV note chaque option séparément (environ 9 s pour quatre questions).
         free = isinstance(provider, ChatDecision) if autonomy is None else autonomy
+        if free:
+            sim.autonomous.add(agent)
         context = decision_context(session, agent, autonomy=free)
         # Seules les actions réalisables à cet instant sont proposées au modèle.
         allowed = tuple(a for a in ROUTINE.values() if a in current_actions(context))
@@ -122,7 +124,11 @@ def decision_context(session, agent, autonomy=False):
         sim,
         resident,
         decision_reason(resident)[0],
-        facts=session.last_decision(agent) if autonomy else (),
+        facts=(
+            (*session.last_decision(agent), *session.received_messages(agent, tick))
+            if autonomy
+            else ()
+        ),
         memories=[r["text"] for r in hits],
     )
     if autonomy:

@@ -10,6 +10,7 @@ from random import Random
 from typing import Literal
 
 from ..agents.decisions import ENGINE, ActionValidator, world_context
+from ..agents.language import TEMPLATES
 
 from .world import Contact, DiseaseState as State, Resident, Scenario, build_world
 
@@ -70,6 +71,11 @@ class Baseline:
         self.disease = self.data["disease"]
         self.sir = scenario.run.epidemic_model == "sir_constant"
         self.market_closed = False
+        # Modèle de communication optionnel : portée directe d'une annonce à la
+        # ville et bouche-à-oreille. Absent du scénario d'origine.
+        self.comm = self.data.get("communication") or {}
+        self.told: set = set()
+        self.autonomous: set = set()
         initial = self.disease["initial_infectious"]
         if (
             len(set(initial)) != len(initial)
@@ -107,6 +113,13 @@ class Baseline:
             for r in self.world.residents.values()
             if audience in ("ville", r.profile)
         )
+        reach = self.comm.get("reach")
+        if reach is not None and audience == "ville":
+            recipients = [
+                r
+                for r in recipients
+                if self.draw("communication", tick, r, "portee:" + entry["id"]) < reach
+            ]
         relays = {}
         if entry.get("claim") == "puits":
             for sender in recipients:
@@ -176,26 +189,52 @@ class Baseline:
                 },
             )
 
-    def warn(self, sender: str, target: str, claim: str, tick: int) -> Iterator[Event]:
-        """Un habitant prévient un proche de la cause qu'il croit vraie."""
+    def warn(
+        self,
+        sender: str,
+        target: str,
+        claim: str | None,
+        tick: int,
+        text: str | None = None,
+    ) -> Iterator[Event]:
+        """Un habitant parle à un proche. `claim` est la cause portée par le
+        message (None s'il est vague). Un destinataire confié à un modèle lit le
+        texte et décide lui-même ; les autres appliquent leurs seuils."""
         resident = self.world.residents[target]
         entry = {"id": f"alerte:{sender}:{tick}", "claim": claim}
-        yield Event(
-            tick,
-            "message",
-            target,
-            {
-                "source": entry["id"],
-                "claim": claim,
-                "aid": None,
-                "sender": sender,
-                "sent_tick": tick,
-                "trust": min(resident.trust, 0.35)
-                if claim == "puits"
-                else resident.trust,
-            },
-        )
-        yield from self.adopt(resident, entry, tick)
+        payload = {
+            "source": entry["id"],
+            "claim": claim,
+            "aid": None,
+            "sender": sender,
+            "sent_tick": tick,
+            "trust": min(resident.trust, 0.35) if claim == "puits" else resident.trust,
+        }
+        if text:
+            payload["text"] = text
+        yield Event(tick, "message", target, payload)
+        if claim and target not in self.autonomous:
+            yield from self.adopt(resident, entry, tick)
+
+    def word_of_mouth(self, tick: int) -> Iterator[Event]:
+        """Bouche-à-oreille des habitants à règles, aux heures de décision."""
+        relay = self.comm.get("relay", 0)
+        if not relay:
+            return
+        for sender in sorted(self.world.residents):
+            claim = self.world.residents[sender].beliefs["cause_presumee"]
+            if claim not in TEMPLATES or sender in self.autonomous:
+                continue
+            for target in sorted(self.world.social[sender]):
+                key = (sender, target, claim)
+                if key in self.told:
+                    continue
+                if (
+                    self.draw("communication", tick, sender, f"relais:{target}:{claim}")
+                    < relay
+                ):
+                    self.told.add(key)
+                    yield from self.warn(sender, target, claim, tick, TEMPLATES[claim])
 
     def destination(self, resident: Resident, minute: int) -> str:
         if self.sir:
@@ -333,6 +372,10 @@ class Baseline:
         day, minute = divmod(tick * self.clock.tick_minutes, 1440)
         if not self.sir:
             yield from self.communications(day + 1, minute)
+            if self.comm and minute in {
+                hour * 60 for hour in self.data["clock"]["decision_hours"]
+            }:
+                yield from self.word_of_mouth(tick)
             for resident in self.world.residents.values():
                 if minute in {
                     hour * 60 for hour in self.data["clock"]["decision_hours"]

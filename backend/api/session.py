@@ -1,10 +1,11 @@
 import json
-from collections import deque
+from collections import Counter, deque
 from dataclasses import asdict
 from pathlib import Path
 from typing import TextIO
 from uuid import uuid4
 
+from ..agents.language import interpret, role_exit
 from ..simulation.baseline import Baseline, Event
 from ..memory.repository import MemoryRepository
 from ..memory.session import ResidentMemory
@@ -37,6 +38,9 @@ class Live:
         self.accepted = set()
         self.assigned = {}
         self.claims = {}
+        self.inbox = {}
+        self.written = {}
+        self.language = Counter()
         self.repo = MemoryRepository(database, self.id)
         self.memories = ResidentMemory(self.repo, sim)
         self.indicators = Indicators(self.repo.db, self.id)
@@ -192,6 +196,14 @@ class Live:
             text += " " + decision["reason"]
         return (text,)
 
+    def received_messages(self, agent, tick):
+        """Messages en langage naturel reçus depuis 24 h, tels qu'ils ont été écrits."""
+        return tuple(
+            f"Message de {sender.replace('_', ' ')} à {sent} h : « {text} »"
+            for sent, sender, text in list(self.inbox.get(agent, ()))[-3:]
+            if tick - 24 <= sent <= tick
+        )
+
     def apply_choices(self, overrides, pulses):
         """Valide puis applique croyance, alerte et lieu choisis par un modèle."""
         sim = self.sim
@@ -235,10 +247,44 @@ class Live:
                 applied["croyance"] = belief
             elif belief not in allowed["croyance"] and belief is not None:
                 applied["croyance_refusee"] = belief
+            reason = str(choice.get("raison", proposal.reason))
+            if choice:
+                self.language["role_checked"] += 1
+                exit_reason = role_exit(reason)
+                if exit_reason:
+                    self.language["role_exits"] += 1
+                    applied["sortie_de_role"] = exit_reason
             target = choice.get("prevenir")
             claim = resident.beliefs["cause_presumee"]
+            text = str(choice.get("message", "")).strip()[:200]
             if target in allowed["prevenir"] and target != "personne":
-                if claim in CLAIMS:
+                if "message" in choice:
+                    # Message rédigé : le moteur lit le texte, pas l'intention.
+                    self.language["role_checked"] += 1
+                    exit_reason = role_exit(text)
+                    if exit_reason or not text:
+                        if exit_reason:
+                            self.language["role_exits"] += 1
+                            applied["sortie_de_role"] = exit_reason
+                        applied["message_refuse"] = text or "(vide)"
+                    else:
+                        carried = interpret(text)
+                        self.language["messages_written"] += 1
+                        self.language[
+                            "messages_vague"
+                            if carried is None
+                            else "messages_faithful"
+                            if carried == claim
+                            else "messages_distorted"
+                        ] += 1
+                        self.written[f"alerte:{agent}:{tick}"] = (carried, claim)
+                        self.observe(
+                            sim.warn(agent, target, carried, tick, text), pulses
+                        )
+                        applied["prevenu"] = target
+                        applied["message"] = text
+                        applied["cause_transmise"] = carried or "aucune"
+                elif claim in CLAIMS:
                     self.observe(sim.warn(agent, target, claim, tick), pulses)
                     applied["prevenu"] = target
                 else:
@@ -253,7 +299,6 @@ class Live:
                     until = tick - tick % 24 + (later[0] if later else 24 + hours[0])
                     sim.goals[agent] = (place, until)
                     applied["lieu"] = place
-            reason = str(choice.get("raison", proposal.reason))
             self.repo.add(
                 owner=agent,
                 layer="episode",
@@ -309,6 +354,21 @@ class Live:
                         event.payload["source"],
                         event.tick,
                     )
+                if event.kind == "message" and event.payload.get("text"):
+                    self.inbox.setdefault(key, deque(maxlen=6)).append(
+                        (
+                            event.tick,
+                            event.payload.get("sender", ""),
+                            event.payload["text"],
+                        )
+                    )
+                if (
+                    event.kind == "belief"
+                    and event.payload.get("source") in self.written
+                    and "cause_presumee" in event.payload.get("changes", {})
+                ):
+                    # Changement de croyance qui suit un message rédigé par un modèle.
+                    self.language["beliefs_after_written"] += 1
                 if event.kind == "message":
                     item["source_event_id"] = self.memories.receive(event)
                     sender = event.payload.get("sender")

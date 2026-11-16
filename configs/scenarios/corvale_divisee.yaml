@@ -1,0 +1,204 @@
+{
+  "version": "1.1.0",
+  "id": "corvale_divisee",
+  "fictional": true,
+  "population": 60,
+  "interactive_actions": [
+    "bulletin",
+    "rumeur",
+    "fermer_marche"
+  ],
+  "clock": {
+    "days": 14,
+    "tick_minutes": 60,
+    "decision_hours": [
+      8,
+      16
+    ],
+    "timezone": "simulee"
+  },
+  "districts": {
+    "quartier_haut": {
+      "households": 15,
+      "dispensary_trust": 0.7
+    },
+    "quartier_bas": {
+      "households": 15,
+      "dispensary_trust": 0.4
+    }
+  },
+  "places": {
+    "marche": {
+      "district": "quartier_bas",
+      "open_hours": [
+        8,
+        16
+      ]
+    },
+    "ecole": {
+      "district": "quartier_haut",
+      "open_hours": [
+        8,
+        16
+      ]
+    },
+    "atelier": {
+      "district": "quartier_haut",
+      "open_hours": [
+        8,
+        16
+      ]
+    },
+    "dispensaire": {
+      "district": "quartier_haut",
+      "open_hours": [
+        8,
+        16
+      ]
+    },
+    "puits": {
+      "district": "quartier_bas",
+      "open_hours": [
+        0,
+        24
+      ]
+    },
+    "conseil_municipal": {
+      "district": "quartier_haut",
+      "open_hours": [
+        8,
+        16
+      ]
+    }
+  },
+  "profiles": [
+    {
+      "id": "soignante",
+      "haut": 1,
+      "bas": 0,
+      "routine": "dispensaire",
+      "rule": 0,
+      "small": 0,
+      "large": 1
+    },
+    {
+      "id": "commercant",
+      "haut": 3,
+      "bas": 5,
+      "routine": "marche",
+      "rule": 3,
+      "small": 3,
+      "large": 2
+    },
+    {
+      "id": "parent",
+      "haut": 6,
+      "bas": 6,
+      "routine": "ecole",
+      "rule": 7,
+      "small": 4,
+      "large": 1
+    },
+    {
+      "id": "sceptique",
+      "haut": 0,
+      "bas": 1,
+      "routine": "marche",
+      "rule": 0,
+      "small": 0,
+      "large": 1
+    },
+    {
+      "id": "vulnerable",
+      "haut": 4,
+      "bas": 4,
+      "routine": "domicile",
+      "rule": 6,
+      "small": 2,
+      "large": 0
+    },
+    {
+      "id": "ouvrier",
+      "haut": 5,
+      "bas": 5,
+      "routine": "atelier",
+      "rule": 8,
+      "small": 1,
+      "large": 1
+    },
+    {
+      "id": "voisin",
+      "haut": 11,
+      "bas": 9,
+      "routine": "quartier",
+      "rule": 18,
+      "small": 2,
+      "large": 0
+    }
+  ],
+  "beliefs": {
+    "initial_default": {
+      "cause_presumee": "inconnue",
+      "gravite_percue": "inconnue",
+      "geste_preconise": "indecis",
+      "intention_precaution": "indecise"
+    },
+    "initial_by_profile": {
+      "soignante": {
+        "cause_presumee": "contact_rapproche",
+        "gravite_percue": "moderee",
+        "geste_preconise": "reduire",
+        "intention_precaution": "reduire"
+      },
+      "sceptique": {
+        "cause_presumee": "maladie_inventee",
+        "gravite_percue": "faible",
+        "geste_preconise": "maintenir",
+        "intention_precaution": "maintenir"
+      }
+    },
+    "cause_truth": "contact_rapproche",
+    "severity_truth": "moderee"
+  },
+  "disease": {
+    "id": "fievre_grise_fictive",
+    "reference_model": "seir_spatial",
+    "mechanical_control": "sir_constant",
+    "initial_infectious": [
+      "ouvrier_quartier_haut_01",
+      "ouvrier_quartier_bas_01"
+    ],
+    "p_per_infectious_contact_tick": 0.1,
+    "incubation_ticks": 48,
+    "infectious_ticks": 96,
+    "p_severe_per_infection": 0.1,
+    "sir_contacts_per_resident_tick": 0.2
+  },
+  "events": [
+    {
+      "id": "rumeur_puits",
+      "day": 2,
+      "hour": 8,
+      "audience": "sceptique",
+      "claim": "puits"
+    },
+    {
+      "id": "bulletin_dispensaire",
+      "day": 4,
+      "hour": 9,
+      "audience": "ville",
+      "claim": "contact_rapproche"
+    },
+    {
+      "id": "conseil_aide",
+      "day": 3,
+      "hour": 8,
+      "audience": "commercant",
+      "aid": false
+    }
+  ],
+  "communication": {
+    "reach": 0.5,
+    "relay": 0.25
+  }
+}

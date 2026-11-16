@@ -30,6 +30,11 @@ class ResidentMemory:
             "puits": "Rumeur sur le puits",
             "contact_rapproche": "Bulletin sur les contacts rapprochés",
         }.get(claim, "Annonce du conseil sur l'aide aux commerces")
+        title = text
+        if event.payload.get("text"):
+            sender = str(event.payload.get("sender", "quelqu'un")).replace("_", " ")
+            title = f"Message de {sender}"
+            text = str(event.payload["text"])
         event_id = f"reception:{tick}:{owner}:{source}"
         for layer in ("travail", "episode"):
             self.repo.add(
@@ -40,7 +45,7 @@ class ResidentMemory:
                 created=tick,
                 available=tick,
                 received=tick,
-                title=text,
+                title=title,
                 text=text,
                 reliability=trust,
             )
