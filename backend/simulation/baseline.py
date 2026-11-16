@@ -376,15 +376,20 @@ class Baseline:
                 hour * 60 for hour in self.data["clock"]["decision_hours"]
             }:
                 yield from self.word_of_mouth(tick)
+            deciding = minute in {
+                hour * 60 for hour in self.data["clock"]["decision_hours"]
+            }
             for resident in self.world.residents.values():
-                if minute in {
-                    hour * 60 for hour in self.data["clock"]["decision_hours"]
-                }:
-                    resident.action, reason = decision_reason(resident)
-                    if recall and resident.action == "maintenir":
-                        recalled = recall(resident)
-                        if recalled:
-                            resident.action, reason = recalled
+                # Hors heure de décision, seule une décision tardive d'un modèle
+                # (mode asynchrone) peut changer l'action d'un habitant.
+                if deciding or (overrides and resident.id in overrides):
+                    reason = "Décision tardive refusée : action précédente conservée."
+                    if deciding:
+                        resident.action, reason = decision_reason(resident)
+                        if recall and resident.action == "maintenir":
+                            recalled = recall(resident)
+                            if recalled:
+                                resident.action, reason = recalled
                     if overrides and resident.id in overrides:
                         proposal, context, allowed = overrides[resident.id]
                         current = world_context(self, resident, resident.action)

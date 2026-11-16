@@ -56,28 +56,42 @@ def decider(spec):
 
 
 async def openjev_step(session, scheduler, provider, agents, autonomy=None):
-    """Une vague de décisions OpenJEV, un habitant après l'autre."""
+    """Une vague de décisions d'un modèle.
+
+    Synchrone : un habitant après l'autre, le monde attend. Asynchrone : les
+    demandes partent à l'heure de décision, le monde continue, et chaque appel
+    rend ici les réponses arrivées depuis le pas précédent."""
     sim = session.sim
-    if sim.clock.tick % 24 not in sim.data["clock"]["decision_hours"]:
-        return {}
-    accepted = {}
-    for agent in agents:
-        if session.paused:
-            break
-        # Raison, croyance, alerte et lieu : modèles génératifs seulement.
-        # OpenJEV note chaque option séparément (environ 9 s pour quatre questions).
-        free = isinstance(provider, ChatDecision) if autonomy is None else autonomy
+    deciding = sim.clock.tick % 24 in sim.data["clock"]["decision_hours"]
+    free = isinstance(provider, ChatDecision) if autonomy is None else autonomy
+
+    def request_for(agent):
         if free:
             sim.autonomous.add(agent)
         context = decision_context(session, agent, autonomy=free)
         # Seules les actions réalisables à cet instant sont proposées au modèle.
         allowed = tuple(a for a in ROUTINE.values() if a in current_actions(context))
-        request = Request(context, provider, allowed, 20 if free else 8)
-        accepted.update(
-            await scheduler.collect(
-                [request], lambda key: decision_context(session, key)
-            )
+        # Raison, croyance, message et lieu : modèles génératifs seulement.
+        # OpenJEV note chaque option séparément (environ 9 s pour quatre questions).
+        return Request(context, provider, allowed, 20 if free else 8)
+
+    def current(key):
+        return decision_context(session, key)
+
+    if scheduler.mode == "async":
+        requests = (
+            [request_for(a) for a in agents if a not in scheduler.pending]
+            if deciding
+            else []
         )
+        return await scheduler.collect(requests, current)
+    if not deciding:
+        return {}
+    accepted = {}
+    for agent in agents:
+        if session.paused:
+            break
+        accepted.update(await scheduler.collect([request_for(agent)], current))
     return accepted
 
 
@@ -250,7 +264,15 @@ def make_app(
             if local_models and openjev:
                 raise ValueError("Choisir Gemma ou OpenJEV, pas les deux")
             use_models = (local_models or openjev) and replay is None
-            scheduler = Scheduler(run.mode) if use_models else None
+            scheduler = (
+                Scheduler(
+                    run.mode,
+                    late="apply" if openjev else "discard",
+                    serial=bool(openjev),
+                )
+                if use_models
+                else None
+            )
             app.state.scheduler = scheduler
             task = asyncio.create_task(
                 clock(
