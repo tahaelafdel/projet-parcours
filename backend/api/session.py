@@ -284,7 +284,12 @@ class Live:
                             if carried == claim
                             else "messages_distorted"
                         ] += 1
-                        self.written[f"alerte:{agent}:{tick}"] = (carried, claim)
+                        self.written[f"alerte:{agent}:{tick}"] = (
+                            carried,
+                            claim,
+                            text,
+                            target,
+                        )
                         self.observe(
                             sim.warn(agent, target, carried, tick, text), pulses
                         )
