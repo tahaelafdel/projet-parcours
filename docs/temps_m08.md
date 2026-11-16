@@ -36,3 +36,8 @@ La baseline à 20 habitants a publié 5 310 événements. Godot a reçu les 337 
 Cette mesure a été faite par lots. Les délais incluent le lancement séquentiel des outils et une relance du lecteur Godot. Ils ne mesurent pas la latence en direct ni l’affichage à l’écran. [Relevé brut](verification_m08_kpi.json).
 
 Le journal de causalité expose les compteurs de violations, de réponses périmées, de replanifications, de délais dépassés et de décisions écartées dès le démarrage. La politique actuelle rejette les réponses périmées sans les replanifier.
+
+
+## Décisions tardives appliquées (16 novembre 2026)
+
+La politique d’origine écarte en mode asynchrone toute réponse arrivée après son pas (`stale_decision`). Avec elle, un modèle plus lent qu’un pas ne décide jamais. L’ordonnanceur accepte désormais une seconde politique, `late="apply"` : les demandes partent à l’heure de décision avec le contexte de ce pas, sont traitées en file par le serveur du modèle, et chaque réponse s’applique au pas où elle arrive si l’action est encore possible. La décision porte `observed_through` (le pas de l’information), `effective_at` (le pas d’application) et `delay_ticks`. Aucune information postérieure à la demande n’entre dans la décision : la cohérence temporelle (C6) est conservée, et l’habitant agit simplement en retard, sur une information qui a vieilli. Un habitant dont la réponse précédente n’est pas encore arrivée ne reçoit pas de nouvelle demande : les agents lents décident moins souvent. La passerelle utilise cette politique pour OpenJEV et les modèles sur GPU ; la politique d’origine reste celle du pilote Gemma M08. Tests : `tests/test_async_tardif.py`.

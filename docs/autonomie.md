@@ -29,3 +29,14 @@ OpenJEV reste limité au choix de l’action. Il note chaque option par une ques
 - Le modèle peut faire adopter à un habitant une cause qu’il a reçue même si les règles l’en auraient empêché. Le sceptique du quartier bas a ainsi adopté la thèse du dispensaire : le moteur vérifie que l’information a été reçue, pas que le profil la rendrait crédible.
 - Les choix restent bornés : quatre actions, un lieu parmi six, une personne parmi huit. Les habitants n’ont ni plan sur plusieurs jours ni conversation libre.
 - Effet mesuré sur cinq graines ([campagne](experiment_autonomie.md)) : consensus J1–J7 +0,038 et exactitude finale +0,17 par rapport au même modèle sans autonomie, sous le seuil fixé à l’avance pour le consensus ; aucun effet sur les infections.
+
+
+## Messages en langage naturel (16 novembre 2026)
+
+Quand un habitant confié à un modèle génératif prévient quelqu’un, il écrit lui-même la phrase qu’il lui dit. Le moteur ne transmet pas l’intention de l’auteur : il lit le texte (`backend/agents/language.py`) et en tire la cause portée, par mots-clés. Un message vague ne transmet aucune cause, et un message qui dit autre chose que ce que croit son auteur transmet ce qu’il dit. Chaque message est donc classé fidèle, déformé ou vague.
+
+- Destinataire à règles : il reçoit le texte en mémoire et applique ses seuils de confiance à la cause lue.
+- Destinataire confié à un modèle : aucune adoption automatique. Le texte apparaît dans son contexte (« Message de … à 8 h : « … » »), la cause lue devient une croyance qu’il a le droit d’adopter, et c’est lui qui décide.
+- Les habitants à règles relaient par phrases types (scénarios avec bouche-à-oreille).
+
+Les raisons et les messages passent par un détecteur de sortie de rôle (mention d’IA, de simulation, refus ou posture d’assistant). Un message hors rôle n’est pas transmis. Les incidents sont comptés (`role_checked`, `role_exits`) et affichés dans l’inspecteur. Le détecteur repose sur des formulations explicites : il ne voit pas une sortie de rôle exprimée autrement. Tests : `tests/test_langage.py`.

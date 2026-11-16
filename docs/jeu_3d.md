@@ -58,3 +58,8 @@ Vérification (`VerifyGame3D.gd -- openjev`, 40 habitants, 12 confiés à OpenJE
 ## Modèles génératifs sur GPU
 
 Le décideur peut aussi être l’un des cinq modèles génératifs servis sur le GPU par llama.cpp CUDA. Détails, comparaison et vérification : [modèles sur GPU](modeles_gpu.md).
+
+
+## Flux Kafka et messages dans le jeu
+
+L’option **Flux Kafka** de « Nouvelle simulation » fait passer les événements de la partie par Kafka ; le jeu démarre le conteneur Kafka du projet avec Docker si le port 19092 est fermé. La barre d’état affiche alors les indicateurs lus depuis la projection Kafka, avec les compteurs et le décalage ([détail](events_m03.md)). L’inspecteur montre le texte des messages rédigés par un habitant, la cause que le moteur y a lue, les messages reçus tels qu’ils ont été écrits et les sorties de rôle détectées ([autonomie](autonomie.md)). L’écran de fin est vérifié sur une partie complète de 14 jours (`VerifyGame3D.gd -- fin`).
