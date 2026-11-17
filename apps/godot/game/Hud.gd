@@ -364,6 +364,18 @@ func update_frame(frame: Dictionary) -> void:
 	var stats := "S %d   E %d   I %d   R %d    Consensus %.0f %%" % [point.S, point.E, point.I, point.R, float(point.consensus) * 100]
 	if point.has("accuracy"):
 		stats += "    Exactitude %.0f %%    Précautions %.0f %%" % [float(point.accuracy) * 100, float(point.precautions) * 100]
+	if frame.has("systems"):
+		var sy: Dictionary = frame.systems
+		var parts := PackedStringArray()
+		parts.append("Kafka actif" if sy.get("kafka", false) else "Kafka inactif")
+		parts.append("mémoire %s" % ("BGE-M3" if str(sy.get("memoire", "")).begins_with("bge") else "lexicale"))
+		var names := PackedStringArray(["règles"])
+		for d in sy.get("decideurs", []):
+			names.append(Session.decider_label(str(d)))
+		parts.append("décideurs : " + ", ".join(names))
+		stats += "\nSystèmes : " + " · ".join(parts)
+	elif Session.is_replay():
+		stats += "\nSystèmes : rejeu d'une archive scellée, sans modèle ni Kafka"
 	if frame.has("kafka"):
 		var k: Dictionary = frame.kafka
 		stats += "\nKafka : %d événements publiés · %d projetés · décalage %s" % [int(k.published), int(k.projected), ("%d ms" % int(k.lag_ms)) if k.lag_ms != null else "…"]
@@ -431,11 +443,14 @@ func _refresh_inspector(frame: Dictionary) -> void:
 			"croyance_refusee": "[color=#f2d098]Croyance refusée (jamais reçue) : %s[/color]",
 			"prevenu_refuse": "[color=#f2d098]Alerte refusée (rien à transmettre) : %s[/color]",
 			"lieu_refuse": "[color=#f2d098]Sortie refusée (reste chez soi) : %s[/color]",
+			"souvenirs_consultes": "Souvenirs consultés (RAG) : %s",
 		}
 		for key in lines:
 			if choix.has(key):
 				var value := str(choix[key])
-				text += lines[key] % (value if key in ["message", "message_refuse", "sortie_de_role"] else value.replace("_", " ")) + "\n"
+				if key == "souvenirs_consultes":
+					value = " / ".join(PackedStringArray(choix[key]))
+				text += lines[key] % (value if key in ["message", "message_refuse", "sortie_de_role", "souvenirs_consultes"] else value.replace("_", " ")) + "\n"
 	else:
 		text += "\nPremière décision en attente.\n"
 	if not agent.memories.is_empty():

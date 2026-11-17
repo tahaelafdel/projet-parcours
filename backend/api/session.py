@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from ..agents.language import interpret, role_exit
 from ..simulation.baseline import Baseline, Event
-from ..memory.repository import MemoryRepository
+from ..memory.repository import MemoryRepository, embedder
 from ..memory.session import ResidentMemory
 from ..graphs import Indicators
 from ..replay import Journal, read_journal
@@ -99,6 +99,19 @@ class Live:
             "finished": sim.clock.tick >= self.end,
             "market_closed": sim.market_closed,
             **({"kafka": self.bridge.snapshot()} if self.bridge else {}),
+            # Absent d'une partie à règles sans option : les trames restent
+            # identiques aux archives de rejeu existantes.
+            **(
+                {
+                    "systems": {
+                        "kafka": bool(self.bridge),
+                        "memoire": getattr(embedder(), "version", None) or "lexicale",
+                        "decideurs": sorted(set(self.assigned.values())),
+                    }
+                }
+                if self.bridge or self.assigned or embedder()
+                else {}
+            ),
             "map": self.map,
             "agents": residents,
             "curve": list(self.curve),
@@ -226,6 +239,9 @@ class Live:
             allowed = dict(self.choices_for(agent, tick))
             resident = sim.world.residents[agent]
             applied = {}
+            if context.memories:
+                # Souvenirs retrouvés par la recherche mémoire (RAG) pour cette décision.
+                applied["souvenirs_consultes"] = list(context.memories)
             belief = choice.get("croyance")
             if (
                 belief in allowed["croyance"]

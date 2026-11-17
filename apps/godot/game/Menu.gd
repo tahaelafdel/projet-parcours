@@ -186,6 +186,8 @@ func _build_new_game() -> void:
 	var kafka := CheckButton.new()
 	kafka.text = "Flux Kafka : indicateurs lus depuis Kafka"
 	kafka.tooltip_text = "Chaque événement de la partie est publié dans Kafka, puis les indicateurs affichés sont ceux du consommateur. Démarre Kafka avec Docker si besoin."
+	# Activé par défaut dès que Docker est installé : le jeu démarre Kafka lui-même.
+	kafka.button_pressed = OS.execute("docker", PackedStringArray(["--version"])) == 0
 	column.add_child(kafka)
 	fields.kafka = kafka
 	var journal := CheckButton.new()

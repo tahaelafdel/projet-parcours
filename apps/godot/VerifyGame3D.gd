@@ -59,13 +59,17 @@ func verify() -> void:
 		return
 	# Lancement d'une partie.
 	var options := {"mode": "live", "population": 40, "seed": 7301, "temporal": "sync", "models": false, "journal": false}
+	# « complet » : Kafka, Phi-4 mini autonome, mémoire BGE-M3 et messages, ensemble.
+	var full := mode == "complet"
+	if full:
+		mode = "llm-phi4-mini"
 	var model_mode := mode == "openjev" or mode.begins_with("llm-")
 	var model_label := "openjev" if mode == "openjev" else mode.trim_prefix("llm-")
 	var reason := "Maximum du score OpenJEV" if mode == "openjev" else "Choix du modèle " + model_label
 	if model_mode:
 		options["decider"] = model_label
 		options["share"] = "part"
-	if mode == "kafka":
+	if mode == "kafka" or full:
 		options["kafka"] = true
 	if mode == "fin":
 		options["population"] = 40
@@ -192,6 +196,28 @@ func verify() -> void:
 				count += 1
 		print("MODEL_DECISIONS %s %d/%d tick=%d" % [model_label, count, assigned.size(), int(session.frame.tick)])
 		var _reason := reason
+		if full:
+			# Toutes les briques actives dans la même partie, d'après la passerelle.
+			var sy: Dictionary = session.frame.get("systems", {})
+			if not sy.get("kafka", false) or not str(sy.get("memoire", "")).begins_with("bge"):
+				fail("Systèmes incomplets : %s" % str(sy))
+				return
+			if not await until(func(): return not session.kafka_metric.is_empty() and int(session.frame.kafka.projected) > 200, 40.0):
+				fail("Indicateurs absents de la projection Kafka")
+				return
+			var consulted := 0
+			var written := 0
+			for id in assigned:
+				var choice: Dictionary = session.frame.agents[id].get("decision", {}).get("choix", {}) if session.frame.agents[id].get("decision") is Dictionary else {}
+				consulted += int(choice.has("souvenirs_consultes"))
+				written += int(choice.has("message"))
+			if consulted == 0:
+				fail("Aucun souvenir consulté (RAG) dans les décisions du modèle")
+				return
+			if not "Systèmes : Kafka actif · mémoire BGE-M3" in game.hud.top_stats.text:
+				fail("Barre d'état sans les systèmes actifs")
+				return
+			print("COMPLET_OK kafka_projetes=%d decalage_ms=%s rag=%d/%d messages=%d memoire=%s" % [int(session.frame.kafka.projected), str(session.frame.kafka.lag_ms), consulted, assigned.size(), written, str(sy.memoire)])
 		game.select_agent(assigned[0])
 		await process_frame
 		if not "Décidé par" in game.hud.inspector.get_parsed_text():
