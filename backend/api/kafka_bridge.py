@@ -9,7 +9,7 @@ import logging
 import threading
 import time
 from contextlib import closing
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -54,10 +54,21 @@ class KafkaBridge:
         self.projection = folder / "projection.sqlite3"
         self.seq = 0
         self.last_tick = -1
+        self.verified = 0
+        # Délai avant de considérer un événement publié comme perdu.
+        self.grace = 30.0
         self.stop = threading.Event()
         self.ready = threading.Event()
         self.errors = []
-        self.stats = {"published": 0, "projected": 0, "invalid": 0, "lag_ms": None}
+        self.stats = {
+            "published": 0,
+            "projected": 0,
+            "invalid": 0,
+            "lag_ms": None,
+            "broker": "ok",
+            "outages": 0,
+            "resent": 0,
+        }
         create_topics(bootstrap)
         with Store(self.projection):
             pass
@@ -139,7 +150,14 @@ class KafkaBridge:
                     Store(self.source) as store,
                     closing(producer(self.bootstrap)) as client,
                 ):
+                    store.db.execute(
+                        "ATTACH DATABASE ? AS prj", (str(self.projection),)
+                    )
+                    checked = time.monotonic()
                     while not self.stop.is_set():
+                        if time.monotonic() - checked > 3:
+                            checked = time.monotonic()
+                            self._reconcile(store)
                         rows = store.pending(400)
                         if not rows:
                             time.sleep(0.02)
@@ -156,60 +174,121 @@ class KafkaBridge:
                             future.get(timeout=10)
                         store.published([row["id"] for row in rows])
                         self.stats["published"] += len(rows)
-            except KafkaError as error:
+                        self.stats["broker"] = "ok"
+            except (KafkaError, OSError) as error:
+                # Rien n'est marqué publié : l'outbox sera renvoyée à la reprise,
+                # et les doublons éventuels sont ignorés à la projection.
+                self.stats["broker"] = "reprise"
                 logging.warning("Publication Kafka différée : %s", error)
                 time.sleep(1)
 
+    def _reconcile(self, store):
+        """Renvoie les événements publiés depuis plus de `grace` s et jamais projetés.
+
+        Un broker unique arrêté brutalement peut perdre des messages déjà
+        acquittés. L'outbox reste la référence : ce qui manque à la projection
+        est remis en file, et la projection ignore les doublons."""
+        if self.stats["broker"] != "ok":
+            return
+        cutoff = (
+            datetime.fromtimestamp(time.time() - self.grace, UTC)
+            .isoformat()
+            .replace("+00:00", "Z")
+        )
+        rows = store.db.execute(
+            """SELECT o.id,
+                      EXISTS(SELECT 1 FROM prj.inbox i WHERE i.event_id = o.event_id)
+               FROM outbox o
+               WHERE o.id > ? AND o.published_at IS NOT NULL AND o.published_at < ?
+               ORDER BY o.id LIMIT 5000""",
+            (self.verified, cutoff),
+        ).fetchall()
+        lost = [row[0] for row in rows if not row[1]]
+        if lost:
+            with store.db:
+                store.db.executemany(
+                    "UPDATE outbox SET published_at = NULL WHERE id = ?",
+                    [(key,) for key in lost],
+                )
+            self.stats["published"] -= len(lost)
+            self.stats["resent"] = self.stats.get("resent", 0) + len(lost)
+            logging.warning("Réconciliation Kafka : %d événements renvoyés", len(lost))
+        for key, seen in rows:
+            if not seen:
+                break
+            self.verified = key
+
     def _consume(self):
-        try:
-            with (
-                Store(self.projection) as store,
-                closing(
-                    KafkaConsumer(
-                        EVENTS,
-                        DECISIONS,
-                        METRICS,
-                        bootstrap_servers=self.bootstrap,
-                        group_id=f"jeu-{self.run_id}",
-                        enable_auto_commit=False,
-                        auto_offset_reset="latest",
-                        allow_auto_create_topics=False,
-                        bootstrap_timeout_ms=4000,
-                    )
-                ) as consumer,
-            ):
-                while not consumer.assignment():
-                    consumer.poll(timeout_ms=250)
-                consumer.seek_to_end()
-                for partition in consumer.assignment():
-                    consumer.position(partition)
-                self.ready.set()
-                while not self.stop.is_set():
-                    batches = consumer.poll(timeout_ms=100, max_records=500)
-                    received_at = utc()
-                    for batch in batches.values():
-                        for record in batch:
-                            if record.key != self.run_id.encode():
-                                continue
-                            status = store.ingest(
-                                record.topic,
-                                record.partition,
-                                record.offset,
-                                record.value,
-                                record.key,
-                                received_at,
-                            )
-                            if status == "applied":
-                                self.stats["projected"] += 1
-                                if record.topic == METRICS:
-                                    self._lag(record.value)
-                            elif status == "invalid":
-                                self.stats["invalid"] += 1
-                    if batches:
-                        consumer.commit()
-        except Exception as error:  # noqa: BLE001 - remonté à l'appelant
-            self.errors.append(error)
-            self.ready.set()
+        """Projette les événements de ce run. Après une coupure du broker, le
+        consommateur est recréé et reprend à son dernier offset validé."""
+        while not self.stop.is_set():
+            try:
+                with (
+                    Store(self.projection) as store,
+                    closing(
+                        KafkaConsumer(
+                            EVENTS,
+                            DECISIONS,
+                            METRICS,
+                            bootstrap_servers=self.bootstrap,
+                            group_id=f"jeu-{self.run_id}",
+                            enable_auto_commit=False,
+                            # Au premier démarrage on se place à la fin (seek_to_end).
+                            # Si le broker a perdu la fin d'un journal, on relit
+                            # depuis le début : la projection ignore les doublons.
+                            auto_offset_reset="earliest",
+                            allow_auto_create_topics=False,
+                            bootstrap_timeout_ms=4000,
+                            reconnect_backoff_ms=200,
+                            reconnect_backoff_max_ms=2000,
+                            session_timeout_ms=10000,
+                            heartbeat_interval_ms=3000,
+                        )
+                    ) as consumer,
+                ):
+                    while not consumer.assignment():
+                        consumer.poll(timeout_ms=250)
+                        if self.stop.is_set():
+                            return
+                    if not self.ready.is_set():
+                        # Premier démarrage : ne lire que ce run, à partir de maintenant.
+                        consumer.seek_to_end()
+                        for partition in consumer.assignment():
+                            consumer.position(partition)
+                        self.ready.set()
+                    self.stats["broker"] = "ok"
+                    while not self.stop.is_set():
+                        batches = consumer.poll(timeout_ms=100, max_records=500)
+                        received_at = utc()
+                        for batch in batches.values():
+                            for record in batch:
+                                if record.key != self.run_id.encode():
+                                    continue
+                                status = store.ingest(
+                                    record.topic,
+                                    record.partition,
+                                    record.offset,
+                                    record.value,
+                                    record.key,
+                                    received_at,
+                                )
+                                if status == "applied":
+                                    self.stats["projected"] += 1
+                                    if record.topic == METRICS:
+                                        self._lag(record.value)
+                                elif status == "invalid":
+                                    self.stats["invalid"] += 1
+                        if batches:
+                            consumer.commit()
+            except Exception as error:  # noqa: BLE001 - coupure du broker : on reprend
+                if not self.ready.is_set():
+                    self.errors.append(error)
+                    self.ready.set()
+                    return
+                self.stats["broker"] = "reprise"
+                self.stats["outages"] = self.stats.get("outages", 0) + 1
+                logging.warning("Consommation Kafka interrompue, reprise : %s", error)
+                time.sleep(2)
 
     def _lag(self, raw):
         processed = json.loads(raw)["processed_at"].replace("Z", "+00:00")

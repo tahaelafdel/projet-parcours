@@ -306,6 +306,12 @@ def make_app(
     app = FastAPI(title="FIÈVRE GRISE · Corvale", lifespan=lifespan)
     app.state.projection = projection
 
+    @app.get("/kafka")
+    def kafka_state():
+        """État courant du pont Kafka : file, publication, projection, coupures."""
+        bridge = getattr(app.state.session, "bridge", None)
+        return bridge.snapshot() if bridge else {"active": False}
+
     @app.websocket("/kpi/{run_id}")
     async def kpi(websocket: WebSocket, run_id: str):
         projection = app.state.projection

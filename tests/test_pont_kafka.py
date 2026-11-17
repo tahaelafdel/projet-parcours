@@ -22,11 +22,50 @@ class OfflineBridge(KafkaBridge):
         self.tick_seconds = 3600
         self.seq = 0
         self.last_tick = -1
-        self.stats = {"published": 0, "projected": 0, "invalid": 0, "lag_ms": None}
+        self.stats = {
+            "published": 0,
+            "projected": 0,
+            "invalid": 0,
+            "lag_ms": None,
+            "broker": "ok",
+            "outages": 0,
+            "resent": 0,
+        }
         self.writer = Store(Path(folder) / "source.sqlite3")
+        self.projection = Path(folder) / "projection.sqlite3"
+        self.verified = 0
+        self.grace = 0.0
+        with Store(self.projection):
+            pass
 
 
 class Bridge(unittest.TestCase):
+    def test_events_lost_by_the_broker_are_resent(self):
+        with tempfile.TemporaryDirectory() as folder:
+            bridge = OfflineBridge(folder)
+            try:
+                for i in range(3):
+                    bridge.writer.enqueue(f"e{i}", "fievre.events", "k", "{}")
+                ids = [row["id"] for row in bridge.writer.pending()]
+                bridge.writer.published(ids)
+                with Store(bridge.projection) as projection, projection.db:
+                    projection.db.execute(
+                        "INSERT INTO inbox VALUES ('e0','run-test',1,'contact','{}')"
+                    )
+                bridge.writer.db.execute(
+                    "ATTACH DATABASE ? AS prj", (str(bridge.projection),)
+                )
+                import time
+
+                time.sleep(0.01)
+                bridge._reconcile(bridge.writer)
+                pending = [row["event_id"] for row in bridge.writer.pending()]
+                self.assertEqual(pending, ["e1", "e2"])
+                self.assertEqual(bridge.stats["resent"], 2)
+                self.assertEqual(bridge.verified, ids[0])
+            finally:
+                bridge.writer.db.close()
+
     def test_live_game_events_are_valid_v2_and_queued_for_kafka(self):
         sim = Baseline(
             Scenario(
