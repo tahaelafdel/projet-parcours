@@ -4,27 +4,30 @@ Corvale est une simulation fictive. Les probabilités du modèle SEIR et les com
 
 ```mermaid
 flowchart LR
-  G[Godot] <-->|WebSocket et commandes| API[Passerelle FastAPI]
+  G[Godot : jeu 3D] <-->|/stream : état et carte| API[Passerelle FastAPI]
+  G -->|commandes| API
   API --> SIM[Moteur de simulation]
-  SIM --> MEM[Mémoire SQLite et recherche temporelle]
-  MEM --> LLM[Gemma 1B et 4B locaux]
-  LLM --> VALID[Validation des actions]
+  SIM --> MEM[Mémoire SQLite : FTS5, concepts, BGE-M3 optionnel]
+  MEM --> DEC[Décideurs : règles, OpenJEV, modèles GPU llama.cpp]
+  DEC --> VALID[Validateur : temps, version du monde, actions, croyances reçues]
   VALID --> SIM
-  SIM --> GRAPH[Graphes NetworkX et KPI]
+  SIM --> GRAPH[Graphes NetworkX et indicateurs]
   SIM --> JOURNAL[Journal de rejeu scellé]
-  SIM --> OUTBOX[SQLite outbox]
-  OUTBOX --> KAFKA[Kafka]
-  KAFKA --> PROJ[Projection SQLite des événements]
-  PROJ --> G
+  SIM --> OUTBOX[Outbox SQLite]
+  OUTBOX --> KAFKA[Kafka : events, decisions, metrics]
+  KAFKA --> CONS[Consommateur]
+  CONS --> PROJ[Projection SQLite]
+  PROJ -->|/kpi : indicateurs| G
+  PROJ -.->|réconciliation| OUTBOX
 ```
 
-La passerelle interactive conserve ses propres événements et indicateurs. Le pipeline Kafka est un parcours distinct de la baseline instrumentée. Le rejeu lit les snapshots et deltas enregistrés, vérifie leur hash et les transmet à Godot par le même protocole de présentation.
+Avec l’option `--kafka` (« Flux Kafka » dans le jeu), la partie en direct publie tous ses événements dans Kafka et la barre d’état de Godot affiche les indicateurs relus depuis la projection. L’état des habitants et la carte arrivent par le flux direct `/stream`. Après une coupure du broker, la publication reprend, le consommateur est recréé, et les événements publiés mais jamais projetés sont renvoyés depuis l’outbox ; la projection ignore les doublons. Sans l’option, la passerelle fonctionne sans Kafka. Le rejeu lit les snapshots et deltas enregistrés, vérifie leur hash et les transmet à Godot par le même protocole.
 
 ## Données et provenance
 
 SQLite conserve les souvenirs par agent et leurs dates, les événements de graphe, les décisions et la projection. Le stockage événementiel utilise une outbox transactionnelle. Le consommateur déduplique les messages et place les entrées invalides en quarantaine. La recherche mémoire filtre les informations futures avant de construire le contexte. Les empreintes du code, de la configuration et du corpus figurent dans les journaux de campagne. Les modèles sont identifiés par leur nom et le SHA-256 de leurs poids.
 
-La recherche combine FTS5 avec des vecteurs creux normalisés produits par le lexique déterministe `corvale-concepts-v1`. Les vecteurs sont conservés en JSON dans SQLite. Leur couverture dépend du vocabulaire du scénario. Les snapshots d'état sont enregistrés régulièrement dans le stockage événementiel. Le journal de présentation commence par un snapshot, puis conserve les deltas et un sceau final.
+La recherche combine FTS5 avec des vecteurs creux normalisés produits par le lexique déterministe `corvale-concepts-v1` et, quand un serveur d’embeddings est actif, avec les vecteurs BGE-M3 mis en cache par souvenir ([détail](memoire_m05.md)). Les vecteurs sont conservés en JSON dans SQLite. Leur couverture dépend du vocabulaire du scénario. Les snapshots d'état sont enregistrés régulièrement dans le stockage événementiel. Le journal de présentation commence par un snapshot, puis conserve les deltas et un sceau final.
 
 La simulation à règles et le pilote Gemma ont des points d'entrée distincts. Une proposition LLM est validée selon l'agent, l'instant, la version du monde et les actions permises. En cas d'échec, le moteur conserve son comportement à règles et enregistre l'incident. OpenJEV dispose d'une interface expérimentale dont la qualification est ouverte.
 

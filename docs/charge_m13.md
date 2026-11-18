@@ -59,3 +59,18 @@ La simulation à règles, le publieur d'outbox et le consommateur Kafka ont fonc
 Chaque run comprend 337 indicateurs et tous les messages ont été projetés. Ces mesures incluent la file d'attente, la publication Kafka et la projection SQLite. Elles ne mesurent pas le rendu Godot et utilisent l'horloge réelle. Le temps simulé est enregistré séparément en secondes et avance d'une heure à chaque pas. Un seul passage a été réalisé par population, sans contrôle des autres activités du poste.
 
 Une première tentative a perdu le premier KPI à cause d'une position Kafka résolue après le début de publication. Elle a été interrompue et conservée dans `results/m13-latency-live/20`. Le lanceur résout maintenant les positions avant le signal de disponibilité. Un pilote et les trois mesures finales ont ensuite livré tous leurs messages. Le script `experiments/analyze_live_latency.py` recalcule le tableau à partir des bases source et projection.
+
+## Partie en direct par Kafka (18 novembre 2026)
+
+Passerelle avec `--kafka`, partie à règles, vitesse ×4, 60 s de jeu puis 5 s d’arrêt, broker unique local.
+
+| Population | Événements | Débit moyen | Décalage métrique → projection (médiane, max) | Projetés 5 s après l’arrêt |
+|---|---|---|---|---|
+| 40 | 11 099 | 185 événements/s | 42 ms, 333 ms | 11 099 (tout) |
+| 120 | 34 784 | 580 événements/s | 1 195 ms, 9 201 ms | 25 754 (74 %) |
+
+À 120 habitants, le consommateur (validation de schéma et écriture SQLite, un événement à la fois) devient le facteur limitant : il projette environ 430 événements par seconde, moins que ce que produit la simulation à vitesse ×4, et un retard s’accumule. La barre d’état affiche alors des indicateurs qui ont jusqu’à 9 s de retard sur la scène. Les contacts représentent l’essentiel du volume ; publier un agrégat de contacts par pas au lieu d’un événement par paire, ou écrire la projection par lots, sont les deux corrections possibles. Un seul passage par taille : la dispersion n’est pas mesurée.
+
+## Coupure de Kafka pendant une partie
+
+Arrêt du conteneur Kafka pendant environ 12 s au milieu d’une partie de 40 habitants. La simulation continue ; les événements s’accumulent dans l’outbox. À la reprise, la publication repart, le consommateur est recréé et, 30 s après, les événements publiés mais jamais projetés sont renvoyés. Résultat : 6 004 événements créés, 6 004 publiés, 6 004 projetés, 0 invalide, 500 renvoyés (perdus par le broker arrêté brutalement). Script : `work/kafka_coupure.py`, test unitaire de la réconciliation dans `tests/test_pont_kafka.py`.

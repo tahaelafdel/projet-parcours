@@ -1,0 +1,62 @@
+# Résultats des campagnes de conformité
+
+Campagnes du [plan du 16 novembre 2026](plan_conformite.md), dont les critères ont été fixés et committés avant toute collecte. Graines 4207, 7301, 16033, 26171 et 58757, 60 habitants, 14 jours. Tous les runs ont atteint 336 pas, et toutes les décisions des modèles ont été appliquées. Données : `results/conformite/summary.csv`, `paired.csv` ; textes des messages : `results/conformite/messages/`. Lanceur : `python -B -m experiments.conformite`.
+
+## B3 · L’indicateur distingue l’émergence de son absence
+
+| Scénario | E par graine | Jour de confirmation | Consensus moyen J1–J7 | Exactitude finale |
+|---|---|---|---|---|
+| `corvale_confiance` (confiance 0,70 partout) | 1, 1, 1, 1, 1 | J6 dans les cinq runs | 0,621 à 0,679 | 0,98 |
+| `corvale_divisee` (0,70 en haut, 0,40 en bas) | 0, 0, 0, 0, 0 | — | 0,379 à 0,438 | 0,50 |
+
+**Critère rempli** (E = 1 dans au moins quatre runs sur cinq d’un scénario et E = 0 dans au moins quatre runs sur cinq de l’autre). Dans la ville divisée, le quartier bas ne dépasse jamais le seuil de 60 % : le récit du dispensaire reste majoritaire en haut et minoritaire en bas. L’indicateur ne réagit donc pas à la seule ressemblance des réponses : avec des agents à règles identiques, il sépare les deux villes selon la condition de diffusion dans les deux quartiers. Les deux scénarios utilisent le modèle de communication aléatoire (portée 0,5, relais 0,25), réglé sur la graine 1, hors campagne.
+
+## E2 · Dispersion entre graines
+
+Avec la diffusion aléatoire, le consensus varie d’une graine à l’autre dans la ville divisée : 0,407 en moyenne, écart-type 0,022 sous règles (il valait 0 avec la diffusion déterministe d’origine). Les cinq graines sont désormais cinq observations distinctes pour les mesures de croyance.
+
+## A2 · Messages en langage naturel (bras L contre P et A)
+
+| Par run (5 runs L) | Valeurs |
+|---|---|
+| Messages rédigés par Phi-4 mini | 200, 219, 225, 239, 243 |
+| Fidèles (la cause lue est celle que croit l’auteur) | 176, 176, 196, 216, 210 (86 % en moyenne) |
+| Déformés (une autre cause) | 17, 24, 13, 11, 12 |
+| Vagues (aucune cause lisible) | 7, 19, 16, 12, 21 |
+| Changements de croyance qui suivent un message rédigé | 4, 5, 2, 6, 3 |
+| Changements de croyance décidés par le modèle | 21, 24, 25, 27, 23 |
+| Sorties de rôle détectées / textes contrôlés | 0 / 704, 0 / 723, 0 / 729, 0 / 743, 0 / 747 |
+
+**Critère principal rempli** : au moins un changement de croyance consécutif à un message rédigé dans les cinq runs. **Attente déclarée** : fidélité inférieure à 100 %, confirmée (86 %) ; consensus de L différent de P d’au moins 0,05 dans quatre graines, **non observée** : L − P vaut −0,060, −0,024, −0,029, −0,062 et −0,036 (deux graines seulement atteignent le seuil, et le sens est une baisse). L’exactitude finale monte de 0,50 à 0,61 en moyenne (+0,07 à +0,13 selon la graine). Les infections de L − P valent 0, +2, +14, +8 et +3.
+
+Lecture : les habitants confiés au modèle adoptent plus souvent la cause exacte, mais leurs messages, parfois déformés ou vagues, et les adoptions de la rumeur du puits fragmentent le récit commun au lieu de le renforcer. Le détecteur de sortie de rôle n’a rien relevé ; il ne repère que des formulations explicites, et une lecture humaine d’un échantillon reste nécessaire pour juger la posture des messages.
+
+## C5 · Synchrone contre asynchrone (bras Pa contre P)
+
+Hypothèse déclarée : l’asynchrone retarde les précautions d’au moins deux heures simulées, d’où au moins 3 infections de plus que le synchrone dans quatre graines sur cinq, pour une durée murale plus courte.
+
+| Mesure | P synchrone | Pa asynchrone |
+|---|---|---|
+| Retard moyen des décisions | 0 | 5,6 à 7,0 heures simulées |
+| Décisions du modèle par run | 504 | 389 à 424 (−20 % : un habitant qui attend sa réponse ne redemande pas) |
+| Infections | 39, 58, 26, 46, 54 | 39, 58, 36, 54, 60 |
+| Contacts par jour (moyenne) | 1 082 | 1 153 |
+| Durée murale moyenne | 122 s | 109 s |
+
+Retard : **confirmé**. Infections Pa − P : 0, 0, +10, +8, +6, **critère non rempli** (trois graines sur cinq). Durée : plus courte de 11 %. Le consensus est identique dans les deux modes (bras à action seule : les décisions ne changent pas les croyances). Réponse à la question Q6 du jury : le résultat sur les croyances tient dans les deux modes ; l’effet sur l’épidémie dépend du mode dans trois graines sur cinq, par le retard des précautions et la baisse du nombre de décisions.
+
+## E5 · Sobriété (bras H contre G)
+
+H : 6 habitants Gemma 3 4B, 12 Gemma 3 1B et 42 aux règles, selon l’allocation par profil du scénario. G : les 60 habitants Gemma 3 4B. Action seule, modèles sur GPU.
+
+| Mesure (moyenne des 5 graines) | H hybride | G tout grand | Gain de H |
+|---|---|---|---|
+| Appels de modèle par run | 504 | 1 680 | −70 % |
+| Tokens par run | 114 994 | 380 098 | −70 % |
+| Durée murale par run | 138 s | 572 s | −76 % |
+| Consensus J1–J7 | 0,407 | 0,407 | écart 0 dans les 5 graines |
+| Infections | 31, 47, 40, 53, 53 | 51, 47, 45, 53, 53 | −20, 0, −5, 0, 0 |
+| Contacts par jour | 1 150 | 1 083 | |
+| Précautions finales | 0,57 | 1,00 | |
+
+Critère du sujet, « à apport comparable » : écart de consensus d’au plus 0,05 dans au moins quatre graines, **rempli** (cinq sur cinq) ; écart d’infections d’au plus 3 dans au moins quatre graines, **non rempli** (trois sur cinq). Le gain de sobriété est net, mais l’apport n’est pas comparable sur l’épidémie : Gemma 3 4B choisit une précaution pour tous les habitants à chaque décision (précautions finales 1,00), et la différence d’infections dépend de la graine (−20 sur la graine 4207, 0 sur trois graines). Sous règles, la même ville compte 39, 59, 36, 50 et 58 infections. La conclusion honnête est donc : l’hybride économise 70 % des appels sans changer le récit commun, mais ne reproduit pas, dans deux graines sur cinq, la baisse d’infections obtenue en confiant tous les habitants au grand modèle.
