@@ -32,3 +32,10 @@ Scénarios : `corvale_divisee` (confiances du sujet : 0,70 en haut, 0,40 en bas)
 ## Ce qui ne sera pas corrigé ici
 
 L’installation sur une seconde machine et la démonstration manuelle restent à faire par les auteurs. Le fine-tuning est hors sujet. La beauté de la scène 3D n’est pas un critère : le sujet demande une scène lisible.
+
+
+## Avenant du 18 novembre 2026 · OpenJEV pour l’action, modèle local pour le reste
+
+Fixé avant collecte. Scénario `corvale_divisee`, graines habituelles, 18 habitants confiés (mêmes habitants que P et L). Bras **O** : OpenJEV 2B choisit l’action seul, sans rédaction. Bras **J** : Gemma 3 1B rédige raison, croyance, message et lieu, puis OpenJEV choisit l’action en lisant ce raisonnement. Comparaisons : J − O (apport de la rédaction), J − A et O − A (apport par rapport aux règles), et J face à L (Phi-4 mini autonome) à titre descriptif, les modèles différant.
+
+Mesures : celles de A2 et C5, plus la part des actions OpenJEV qui diffèrent de l’action proposée par le rédacteur. Critères : un effet est observé si la différence de consensus J1–J7 atteint 0,05, ou celle des infections 3, dans la même direction pour au moins quatre graines sur cinq. Attente déclarée : J diffère de O par l’exactitude finale (le rédacteur peut adopter la cause reçue), pas par le consensus ni les infections, puisque l’action reste choisie par OpenJEV dans les deux bras.

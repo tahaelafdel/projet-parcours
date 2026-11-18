@@ -17,6 +17,8 @@ from statistics import mean, median
 from time import perf_counter
 
 from backend.agents.chat_model import ChatDecision
+from backend.agents.combined import CombinedDecision
+from backend.agents.openjev_adapter import OpenJEV
 from backend.agents.scheduler import Scheduler
 from backend.api.app import GPU_CONFIG, openjev_agents, openjev_step
 from backend.api.session import Live
@@ -33,6 +35,9 @@ ARMS = {
     "Pa": {"model": "phi4-mini", "share": 18, "mode": "async"},
     "H": {"hybrid": {"large": "gemma3-4b", "small": "gemma3-1b"}},
     "G": {"model": "gemma3-4b", "share": 0},
+    # OpenJEV choisit l'action ; avec "writer", un modèle local rédige le reste.
+    "O": {"openjev": True, "share": 18},
+    "J": {"openjev": True, "writer": "gemma3-1b", "share": 18, "autonomy": True},
 }
 TICK_SECONDS = 0.25
 
@@ -54,6 +59,13 @@ def groups_for(arm, sim):
             )
             for size, name in spec["hybrid"].items()
         }
+    if spec.get("openjev"):
+        agents = openjev_agents(sim.world.residents, spec["share"])
+        scorer = OpenJEV("open-jev", 8791)
+        if spec.get("writer"):
+            label = "openjev+" + spec["writer"]
+            return {label: (CombinedDecision(scorer, provider(spec["writer"])), agents)}
+        return {"openjev": (scorer, agents)}
     if "model" in spec:
         agents = openjev_agents(sim.world.residents, spec["share"])
         return {spec["model"]: (provider(spec["model"]), agents)}
@@ -133,6 +145,14 @@ def run(seed, arm, scenario, days=0):
         + row.get("evidence", {}).get("output_tokens", 0)
         for row in journal
     )
+    proposed = [
+        (
+            str(row.get("action")),
+            row.get("evidence", {}).get("action_proposee_par_le_redacteur"),
+        )
+        for row in journal
+        if row.get("evidence", {}).get("action_proposee_par_le_redacteur")
+    ]
     window = [t for t in range(24, min(169, live.end + 1), 24) if t in curve]
     population = len(frame["agents"])
     written = language.get("messages_written", 0)
@@ -166,6 +186,8 @@ def run(seed, arm, scenario, days=0):
         "beliefs_changed_by_model": choices["choix_croyance"],
         "role_checked": checked,
         "role_exits": language.get("role_exits", 0),
+        "writer_proposals": len(proposed),
+        "openjev_overrides_writer": sum(a != b for a, b in proposed),
         "duration_s": round(perf_counter() - started, 1),
         "_messages": examples,
     }
