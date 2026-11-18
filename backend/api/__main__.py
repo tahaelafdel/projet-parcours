@@ -25,7 +25,7 @@ def main():
     )
     parser.add_argument(
         "--llm",
-        help="Faire décider les habitants par un modèle de configs/models/gpu.yaml",
+        help="Modèle de configs/models/gpu.yaml ; avec --openjev, il rédige raison, croyance, message et lieu, et OpenJEV choisit l'action",
     )
     parser.add_argument(
         "--openjev-agents",
@@ -63,7 +63,7 @@ def main():
             args.projection,
             args.journal,
             {"population": args.population, "seed": args.seed, "mode": args.mode},
-            {"model": args.openjev, "agents": args.openjev_agents}
+            {"model": args.openjev, "llm": args.llm, "agents": args.openjev_agents}
             if args.openjev
             else (
                 {"llm": args.llm, "agents": args.openjev_agents} if args.llm else None

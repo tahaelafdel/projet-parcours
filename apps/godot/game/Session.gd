@@ -35,6 +35,9 @@ var retry := 0.0
 var log_lines: PackedStringArray = []
 var pipes: Array = []
 var openjev_pid := -1
+var model_pid := -1
+## Serveurs à démarrer avant la passerelle (OpenJEV, puis le modèle rédacteur).
+var services: Array = []
 const KAFKA_PORT := 19092
 var kafka_wait := -1.0
 var kpi_socket: WebSocketPeer
@@ -108,19 +111,27 @@ func _start_services() -> void:
 		base = "http://127.0.0.1:%d" % port
 		var decider := str(options.get("decider", "rules"))
 		if mode == "live" and (decider == "openjev" or MODELS.has(decider)):
-			# Le modèle d'abord : la passerelle ne démarre qu'une fois le modèle chargé.
+			# Les modèles d'abord : la passerelle ne démarre qu'une fois chargés.
 			gateway_port = port
-			decider_name = decider
-			health_url = "http://127.0.0.1:%d/health" % (8791 if decider == "openjev" else int(MODELS[decider].port))
-			phase = "probe"
-			phase_wait = 0.0
-			poll_clock = 1.0
+			services = [decider]
+			var writer := str(options.get("writer", ""))
+			if decider == "openjev" and MODELS.has(writer):
+				services.append(writer)
 			_launch_embeddings()
-			status_changed.emit("Recherche du serveur %s…" % decider_label(decider))
+			_next_service()
 			return
 		if not _launch(port):
 			return
 	_connect_stream()
+
+
+func _next_service() -> void:
+	decider_name = str(services.pop_front())
+	health_url = "http://127.0.0.1:%d/health" % (8791 if decider_name == "openjev" else int(MODELS[decider_name].port))
+	phase = "probe"
+	phase_wait = 0.0
+	poll_clock = 1.0
+	status_changed.emit("Recherche du serveur %s…" % decider_label(decider_name))
 
 
 ## Compatibilité avec l'ancienne option « decisions ».
@@ -142,6 +153,8 @@ func _normalize_decider() -> void:
 
 
 func decider_label(name: String) -> String:
+	if name.begins_with("openjev+"):
+		return "OpenJEV 2B (action) + %s (rédaction)" % decider_label(name.trim_prefix("openjev+"))
 	if name == "openjev":
 		return "OpenJEV 2B"
 	return str(MODELS[name].nom) if MODELS.has(name) else name
@@ -172,7 +185,7 @@ func _launch_model(name: String) -> bool:
 	if result.is_empty() or int(result.get("pid", -1)) <= 0:
 		_fail("Impossible de lancer %s." % runner)
 		return false
-	openjev_pid = int(result.pid)
+	model_pid = int(result.pid)
 	pipes.append_array([result.get("stdio"), result.get("stderr")])
 	status_changed.emit("Chargement de %s sur le GPU…" % decider_label(name))
 	return true
@@ -211,6 +224,9 @@ func _on_health(result: int, code: int, _headers: PackedStringArray, body: Packe
 	var ready := result == HTTPRequest.RESULT_SUCCESS and code == 200 and (text.contains("ready") or text.contains("ok"))
 	if ready:
 		phase = ""
+		if not services.is_empty():
+			_next_service()
+			return
 		status_changed.emit("%s prêt. Démarrage de la simulation…" % decider_label(decider_name))
 		if _launch(gateway_port):
 			_connect_stream()
@@ -232,6 +248,10 @@ func stop() -> void:
 	if openjev_pid > 0:
 		_kill(openjev_pid)
 	openjev_pid = -1
+	if model_pid > 0:
+		_kill(model_pid)
+	model_pid = -1
+	services = []
 	if embed_pid > 0:
 		_kill(embed_pid)
 	embed_pid = -1
@@ -297,6 +317,8 @@ func _launch(port: int) -> bool:
 			args.append("--local-models")
 		elif decider == "openjev":
 			args.append_array(["--openjev", "open-jev", "--openjev-agents", str(share)])
+			if MODELS.has(str(options.get("writer", ""))):
+				args.append_array(["--llm", str(options.writer)])
 		elif MODELS.has(decider):
 			args.append_array(["--llm", decider, "--openjev-agents", str(share)])
 		if options.get("kafka", false):
@@ -376,7 +398,7 @@ func _process(delta: float) -> void:
 	if phase != "":
 		phase_wait += delta
 		poll_clock += delta
-		if openjev_pid > 0 and not OS.is_process_running(openjev_pid):
+		if (openjev_pid > 0 and not OS.is_process_running(openjev_pid)) or (model_pid > 0 and not OS.is_process_running(model_pid)):
 			_fail("Le serveur %s s'est arrêté au démarrage." % decider_label(decider_name))
 			return
 		if phase_wait > 240.0:

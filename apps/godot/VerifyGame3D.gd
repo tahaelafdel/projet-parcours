@@ -60,6 +60,9 @@ func verify() -> void:
 	# Lancement d'une partie.
 	var options := {"mode": "live", "population": 40, "seed": 7301, "temporal": "sync", "models": false, "journal": false}
 	# « complet » : Kafka, Phi-4 mini autonome, mémoire BGE-M3 et messages, ensemble.
+	var duo := mode == "duo"
+	if duo:
+		mode = "openjev"
 	var full := mode == "complet"
 	if full:
 		mode = "llm-phi4-mini"
@@ -69,6 +72,9 @@ func verify() -> void:
 	if model_mode:
 		options["decider"] = model_label
 		options["share"] = "part"
+		if duo:
+			options["writer"] = "gemma3-1b"
+			model_label = "openjev+gemma3-1b"
 	if mode == "kafka" or full:
 		options["kafka"] = true
 	if mode == "fin":
@@ -196,6 +202,18 @@ func verify() -> void:
 				count += 1
 		print("MODEL_DECISIONS %s %d/%d tick=%d" % [model_label, count, assigned.size(), int(session.frame.tick)])
 		var _reason := reason
+		if duo:
+			var reasons := 0
+			var by_openjev := 0
+			for id in assigned:
+				var d = session.frame.agents[id].get("decision")
+				if d is Dictionary and d.has("choix"):
+					by_openjev += 1
+					reasons += int(str(d.get("reason", "")) != "Maximum du score OpenJEV")
+			if reasons == 0:
+				fail("Aucune raison rédigée par le modèle local")
+				return
+			print("DUO_OK decisions=%d raisons_redigees=%d" % [by_openjev, reasons])
 		if full:
 			# Toutes les briques actives dans la même partie, d'après la passerelle.
 			var sy: Dictionary = session.frame.get("systems", {})

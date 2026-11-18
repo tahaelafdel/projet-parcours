@@ -167,12 +167,32 @@ func _build_new_game() -> void:
 	fields.decider = decider
 	fields.decider_ids = ids
 	fields.share = share
+	# Avec OpenJEV : un modèle local rédige raison, croyance, message et lieu.
+	var writer_row := HBoxContainer.new()
+	writer_row.add_theme_constant_override("separation", 8)
+	writer_row.add_child(UiTheme.label("Rédaction par", 16, UiTheme.MUTED))
+	var writer := OptionButton.new()
+	writer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var writer_ids := [""]
+	writer.add_item("Aucune (OpenJEV seul)")
+	for name in Session.MODELS:
+		writer.add_item(str(Session.MODELS[name].nom))
+		writer_ids.append(name)
+	writer.select(writer_ids.find("gemma3-1b"))
+	writer_row.add_child(writer)
+	column.add_child(writer_row)
+	fields.writer = writer
+	fields.writer_ids = writer_ids
 	var decisions_hint := UiTheme.label("", 14, UiTheme.MUTED)
 	decisions_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(decisions_hint)
 	var refresh_hint := func(_index := 0):
 		var chosen: String = ids[decider.selected]
 		share.disabled = chosen in ["rules", "gemma_pilot"]
+		writer_row.visible = chosen == "openjev"
+		if chosen == "openjev" and writer.selected > 0:
+			decisions_hint.text = "OpenJEV choisit l’action ; le modèle local écrit la raison, la croyance, le message et le lieu. Environ 2 s par habitant."
+			return
 		if chosen == "rules":
 			decisions_hint.text = "Les règles du moteur décident pour tout le monde."
 		elif chosen == "gemma_pilot":
@@ -182,6 +202,7 @@ func _build_new_game() -> void:
 		else:
 			decisions_hint.text = "Modèle génératif lancé sur le GPU par le jeu. Environ 0,2 à 0,35 s par habitant."
 	decider.item_selected.connect(refresh_hint)
+	writer.item_selected.connect(refresh_hint)
 	refresh_hint.call()
 	var kafka := CheckButton.new()
 	kafka.text = "Flux Kafka : indicateurs lus depuis Kafka"
@@ -261,6 +282,7 @@ func _start_live() -> void:
 		"temporal": "sync" if fields.temporal.selected == 0 else "async",
 		"decider": fields.decider_ids[fields.decider.selected],
 		"share": "all" if fields.share.selected == 1 else "part",
+		"writer": fields.writer_ids[fields.writer.selected],
 		"kafka": fields.kafka.button_pressed,
 		"journal": fields.journal.button_pressed,
 	})

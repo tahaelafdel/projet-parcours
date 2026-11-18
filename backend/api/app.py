@@ -15,6 +15,7 @@ from ..config import load_run, mapping
 from ..agents.benchmark_m07 import StructuredBenchmark
 from ..agents.decisions import ROUTINE, current_actions, world_context
 from ..agents.chat_model import ChatDecision
+from ..agents.combined import CombinedDecision
 from ..agents.openjev_adapter import OpenJEV
 from ..agents.scheduler import Request, Scheduler
 from ..simulation.baseline import Baseline, decision_reason
@@ -45,13 +46,20 @@ def openjev_agents(residents, count):
 
 
 def decider(spec):
-    """OpenJEV ou un modèle génératif de configs/models/gpu.yaml."""
-    if spec.get("llm"):
-        name = spec["llm"]
-        model = mapping(GPU_CONFIG)["models"][name]
+    """OpenJEV, un modèle génératif de configs/models/gpu.yaml, ou les deux :
+    OpenJEV choisit l'action et le modèle local rédige le reste."""
+    models = mapping(GPU_CONFIG)["models"]
+
+    def writer(name):
         return ChatDecision(
-            name, spec.get("port") or model["port"], model["sha256"]
-        ), name
+            name, spec.get("port") or models[name]["port"], models[name]["sha256"]
+        )
+
+    if spec.get("llm") and spec.get("model"):
+        openjev = OpenJEV(spec["model"], spec.get("openjev_port", 8791))
+        return CombinedDecision(openjev, writer(spec["llm"])), f"openjev+{spec['llm']}"
+    if spec.get("llm"):
+        return writer(spec["llm"]), spec["llm"]
     return OpenJEV(spec.get("model", "open-jev"), spec.get("port", 8791)), "openjev"
 
 
@@ -63,7 +71,11 @@ async def openjev_step(session, scheduler, provider, agents, autonomy=None):
     rend ici les réponses arrivées depuis le pas précédent."""
     sim = session.sim
     deciding = sim.clock.tick % 24 in sim.data["clock"]["decision_hours"]
-    free = isinstance(provider, ChatDecision) if autonomy is None else autonomy
+    free = (
+        isinstance(provider, (ChatDecision, CombinedDecision))
+        if autonomy is None
+        else autonomy
+    )
 
     def request_for(agent):
         if free:
@@ -73,7 +85,8 @@ async def openjev_step(session, scheduler, provider, agents, autonomy=None):
         allowed = tuple(a for a in ROUTINE.values() if a in current_actions(context))
         # Raison, croyance, message et lieu : modèles génératifs seulement.
         # OpenJEV note chaque option séparément (environ 9 s pour quatre questions).
-        return Request(context, provider, allowed, 20 if free else 8)
+        timeout = 40 if isinstance(provider, CombinedDecision) else 20 if free else 8
+        return Request(context, provider, allowed, timeout)
 
     def current(key):
         return decision_context(session, key)

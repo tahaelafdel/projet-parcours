@@ -40,3 +40,10 @@ Quand un habitant confié à un modèle génératif prévient quelqu’un, il é
 - Les habitants à règles relaient par phrases types (scénarios avec bouche-à-oreille).
 
 Les raisons et les messages passent par un détecteur de sortie de rôle (mention d’IA, de simulation, refus ou posture d’assistant). Un message hors rôle n’est pas transmis. Les incidents sont comptés (`role_checked`, `role_exits`) et affichés dans l’inspecteur. Le détecteur repose sur des formulations explicites : il ne voit pas une sortie de rôle exprimée autrement. Tests : `tests/test_langage.py`.
+
+
+## OpenJEV pour l’action, modèle local pour le reste (18 novembre 2026)
+
+Répartition des rôles retenue : **OpenJEV 2B décide de l’action** de l’habitant, et **un modèle génératif local rédige tout le reste** — raison, cause crue, personne prévenue avec son message, lieu choisi. Pour chaque habitant, le modèle local lit d’abord le contexte et écrit ces éléments ; OpenJEV reçoit ensuite le même contexte, enrichi de ce raisonnement (« Mon raisonnement : … », « Cause que je crois vraie : … »), et choisit seul l’action parmi celles qui sont permises. L’action proposée par le modèle local est conservée dans la trace mais n’est pas appliquée. Si le modèle local échoue, OpenJEV décide quand même ; si OpenJEV échoue, les règles décident. Le moteur valide l’action, la croyance, le message et le lieu comme pour les autres décideurs.
+
+Dans le jeu : **Nouvelle simulation › OpenJEV 2B (GPU) › Rédaction par** (Gemma 3 1B par défaut, qui tient sur la carte à côté d’OpenJEV et de BGE-M3 ; les modèles plus grands y tiennent en déportant une partie de leurs couches sur le processeur). Passerelle : `--openjev open-jev --llm gemma3-1b`. Code : `backend/agents/combined.py`. Tests : `tests/test_combine.py`. Vérification de bout en bout (`VerifyGame3D.gd -- duo`, 40 habitants, 12 confiés) : 12 actions sur 12 choisies par OpenJEV et 12 raisons rédigées par Gemma 3 1B à la première vague. Coût : environ 2 s par habitant (rédaction, puis décision). Aucune campagne à plusieurs graines n’a encore mesuré l’effet de cette combinaison.
