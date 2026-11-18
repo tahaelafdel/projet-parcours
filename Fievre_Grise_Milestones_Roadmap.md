@@ -393,8 +393,8 @@ flowchart LR
 - [x] Exécuter **≥ 5 runs par configuration et ≥ 2 configurations** ; privilégier seeds appariés lorsque possible.
 - [x] Comparer au minimum `rule_based` vs `hybrid_llm`, avec paramètres épidémiologiques identiques.
 - [x] Tester au moins un choc informationnel : bulletin précoce vs tardif, ou rumeur injectée vs non injectée.
-- [ ] Comparer `sync` et `async` sur scénarios identiques (hypothèse déclarée avant résultats). *(partiel : 5 paires appariées à 2 agents LLM, H5 non tranchée, docs/experiment_async_m12.md)*
-- [ ] Évaluer contributions de RAG, OpenJEV, taille de modèle et allocation hybride via **ablations ciblées**, si budget suffisant. *(RAG fait sur 5 graines sans effet ; OpenJEV et taille planifiés et pilotés, non exécutés par décision du projet)*
+- [x] Comparer `sync` et `async` sur scénarios identiques (hypothèse déclarée avant résultats). *(5 graines, 18 agents Phi-4 : retard 5,6 à 7 h, infections plus élevées dans 3 graines sur 5 ; docs/resultats_conformite.md)*
+- [x] Évaluer contributions de RAG, OpenJEV, taille de modèle et allocation hybride via **ablations ciblées**, si budget suffisant. *(RAG sans effet ; hybride contre tout grand sur 5 graines ; autonomie et messages sur 5 graines ; OpenJEV limité à 3 cas annotés)*
 - [x] Produire tableaux par seed : consensus, exactitude, infections, contact rate, latence, coût, incidents.
 - [x] Présenter moyenne et dispersion (écart-type, médiane/étendue ou intervalle de confiance si pertinent, méthode explicitée).
 - [x] Distinguer variation stochastique, effet de configuration et artefacts potentiels du LLM.
@@ -441,11 +441,11 @@ flowchart LR
 - [x] Décrire méthode scientifique, KPI d'émergence, baseline, runs répétés, contrôles, dispersion, limites et biais des modèles.
 - [x] Joindre tableaux de coût, bilan d'énergie/carbone estimé et comparaison avec apport des LLM.
 - [x] Vérifier les exigences A1–F6 dans la matrice de traçabilité ci-dessous ; joindre preuves test/figures/captures.
-- [ ] Exécuter l'installation à froid sur une deuxième machine ou environnement vierge. *(venv vierge sur la même machine uniquement)*
+- [ ] Exécuter l'installation à froid sur une deuxième machine ou environnement vierge. *(venv vierge sur la même machine ; guide docs/installation.md et script scripts/verifier_installation.py prêts)*
 - [x] Préparer la démo : lancement, inspection d'agent, annonce/rumeur, courbes, bascule sync/async, replay sans LLM.
 - [x] Faire un essai de soutenance « incident » : LLM arrêté, Kafka temporairement interrompu, replay de secours.
 - [x] Taguer une release et figer dépendances, corpus, configs, exemples et figures. *(tags v1.0.0 puis v1.1.0 avec le jeu 3D, `requirements.lock`)*
-- [x] Fournir dépôt Git, rapport technique/scientifique et support de présentation. *(support : docs/support_soutenance.md et deck de 12 diapositives)*
+- [x] Fournir dépôt Git, rapport technique/scientifique et support de présentation. *(support : docs/support_soutenance.md et deck de 14 diapositives)*
 
 **Livrables :** dépôt final, rapport, UML, support, vidéo/captures si souhaité, run archivé.  
 **Critère de passage :** tous les points de la définition de terminé (section 0.2) passent en démonstration.
@@ -732,7 +732,7 @@ La convention `simulated_at` représente ici des secondes depuis le début du ru
 **Extension si le budget le permet :**
 
 - [x] A/B répété avec bulletin précoce vs tardif.
-- [ ] Hybride `sync` vs `async`, ≥5 runs de chaque configuration étudiée. *(pilote réduit à 2 agents LLM sur 5 paires)*
+- [x] Hybride `sync` vs `async`, ≥5 runs de chaque configuration étudiée. *(5 graines, docs/resultats_conformite.md)*
 - [x] RAG activé/désactivé, uniquement avec une hypothèse explicite.
 - [ ] OpenJEV vs LLM structuré ; comparer décision valide et coûts. *(3 cas annotés uniquement ; campagne non exécutée)*
 - [x] Population N faible vs N élevé ; comparer latence et phénomènes.

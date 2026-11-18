@@ -13,7 +13,7 @@
 | B1 | Socle | Vérifié | [Définition et seuils](kpis.md) préenregistrés. |
 | B2 | Socle | Vérifié | Consensus, exactitude, précautions et émergence calculés pendant le run et affichés dans Godot, relus depuis Kafka avec l’option Flux Kafka. |
 | B3 | Socle | Vérifié | E = 1 dans 5 runs sur 5 de la ville confiante, E = 0 dans 5 runs sur 5 de la ville divisée. [Résultats](resultats_conformite.md). |
-| B4 | Excellence | Partiel | Échanges précédant une variation tracés jusqu’aux messages (`experiments/echanges.py`, liens réception → croyance) ; analyse narrative d’un basculement réel non rédigée. |
+| B4 | Excellence | Vérifié | Plus forte variation (jour 4, consensus +0,20) remontée jusqu’aux 18 changements de croyance et aux messages qui les précèdent, avec leur texte. [Résultats](resultats_conformite.md#b4--les-échanges-qui-précèdent-un-basculement) · `experiments/echanges.py`. Limite : une seule chaîne passe par un message rédigé par le modèle. |
 | C1 | Socle | Vérifié | Partie en direct publiée dans Kafka, indicateurs relus depuis la projection, reprise après coupure du broker. [Événements](events_m03.md) · `VerifyGame3D.gd -- kafka`. |
 | C2 | Socle | Vérifié | Population choisie au lancement (20 à 120 dans le jeu, `--population`). |
 | C3 | Socle | Vérifié | Temps simulé et temps de traitement sur chaque événement. [Événements](events_m03.md). |

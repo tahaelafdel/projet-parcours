@@ -1,6 +1,6 @@
 # FIÈVRE GRISE · Trame de présentation
 
-Cette trame accompagne le [rapport technique](rapport_technique.md) et les archives de résultats. Le support de diapositives correspondant (12 diapositives, notes de l’orateur incluses) est publié comme artefact privé de l’auteur, exportable en PowerPoint ou PDF : https://claude.ai/artifact/8pQqjfAHKY6qxgbPsY8oy3
+Cette trame accompagne le [rapport technique](rapport_technique.md) et les archives de résultats. Le support de diapositives correspondant (14 diapositives, notes de l’orateur incluses) est publié comme artefact privé de l’auteur, exportable en PowerPoint ou PDF : https://claude.ai/artifact/8pQqjfAHKY6qxgbPsY8oy3
 
 ## 1. Question et monde étudié
 

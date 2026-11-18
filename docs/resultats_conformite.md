@@ -60,3 +60,16 @@ H : 6 habitants Gemma 3 4B, 12 Gemma 3 1B et 42 aux règles, selon l’allocatio
 | Précautions finales | 0,57 | 1,00 | |
 
 Critère du sujet, « à apport comparable » : écart de consensus d’au plus 0,05 dans au moins quatre graines, **rempli** (cinq sur cinq) ; écart d’infections d’au plus 3 dans au moins quatre graines, **non rempli** (trois sur cinq). Le gain de sobriété est net, mais l’apport n’est pas comparable sur l’épidémie : Gemma 3 4B choisit une précaution pour tous les habitants à chaque décision (précautions finales 1,00), et la différence d’infections dépend de la graine (−20 sur la graine 4207, 0 sur trois graines). Sous règles, la même ville compte 39, 59, 36, 50 et 58 infections. La conclusion honnête est donc : l’hybride économise 70 % des appels sans changer le récit commun, mais ne reproduit pas, dans deux graines sur cinq, la baisse d’infections obtenue en confiant tous les habitants au grand modèle.
+
+
+## B4 · Les échanges qui précèdent un basculement
+
+`python -B -m experiments.echanges --seed 26171` rejoue un run du bras L (ville divisée, Phi-4 mini autonome), repère la journée où le consensus varie le plus, puis remonte de chaque changement de croyance de cette journée au message reçu qui le précède. Résultat : `results/conformite/echanges.json`.
+
+Le plus fort basculement a lieu au **jour 4** : le consensus passe de 0,217 à 0,417 (+0,20). 18 changements de croyance ont lieu ce jour-là :
+
+- **4 à 80 h, avant le bulletin**, par messages entre habitants. Un parent du quartier haut relaie à un voisin et à un parent du quartier bas que la fièvre passe par les contacts rapprochés ; une personne vulnérable du quartier bas relaie la rumeur du puits à un voisin, qui l’adopte (sa confiance est basse). Le sceptique, confié au modèle, écrit à un voisin : « Je te conseille de réduire tes contacts pour éviter la maladie_inventee. » Le moteur lit « contacts » et transmet la cause contact rapproché ; le voisin, lui aussi confié au modèle, l’adopte. Le message trahit l’opinion de son auteur et laisse passer une étiquette interne (`maladie_inventee`) : c’est une sortie de rôle que le détecteur ne voit pas, faute de formulation explicite.
+- **4 à 81 h**, à la réception directe du bulletin du dispensaire dans le quartier haut.
+- **10 à 88 h**, à l’heure de décision suivante : 3 relais du récit du dispensaire et 3 relais de la rumeur du puits dans le quartier bas, plus 5 habitants confiés au modèle qui adoptent la cause du bulletin reçu à 81 h.
+
+Lecture : le basculement vient d’abord du bulletin et de son relais dans le quartier haut, pendant que la rumeur du puits progresse en parallèle dans le quartier bas, ce qui empêche l’émergence d’un récit commun. Limite : les relais des habitants à règles utilisent des phrases types, et celle du récit du dispensaire (« Le dispensaire dit que… ») attribue l’information au dispensaire même quand elle circule avant le bulletin, à partir de la soignante. Une seule de ces chaînes passe par un message réellement rédigé par le modèle.
