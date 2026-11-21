@@ -39,3 +39,48 @@ L’installation sur une seconde machine et la démonstration manuelle restent �
 Fixé avant collecte. Scénario `corvale_divisee`, graines habituelles, 18 habitants confiés (mêmes habitants que P et L). Bras **O** : OpenJEV 2B choisit l’action seul, sans rédaction. Bras **J** : Gemma 3 1B rédige raison, croyance, message et lieu, puis OpenJEV choisit l’action en lisant ce raisonnement. Comparaisons : J − O (apport de la rédaction), J − A et O − A (apport par rapport aux règles), et J face à L (Phi-4 mini autonome) à titre descriptif, les modèles différant.
 
 Mesures : celles de A2 et C5, plus la part des actions OpenJEV qui diffèrent de l’action proposée par le rédacteur. Critères : un effet est observé si la différence de consensus J1–J7 atteint 0,05, ou celle des infections 3, dans la même direction pour au moins quatre graines sur cinq. Attente déclarée : J diffère de O par l’exactitude finale (le rédacteur peut adopter la cause reçue), pas par le consensus ni les infections, puisque l’action reste choisie par OpenJEV dans les deux bras.
+
+
+## Avenant du 21 novembre 2026 · nouvelles campagnes sur E5 et C5 (avant collecte)
+
+Fixé avant toute collecte. Les critères d’origine de E5 et de C5 ne sont **pas** modifiés : les résultats du 17 novembre (E5 partiel, C5 non rempli) restent publiés tels quels. Ces campagnes les mettent à l’épreuve sur de nouvelles graines et testent une explication, sans repêcher l’ancien résultat. Si un critère est rempli ici, la conclusion s’énonce « confirmé sur de nouvelles graines » ou « seulement avec ce nouveau réglage », jamais « corrigé ».
+
+**Graines** : 3041, 9157, 21839, 34213 et 47093, jamais utilisées dans une campagne ni dans un réglage. Scénario `corvale_divisee`, 60 habitants, 14 jours, action seule. Un run qui ne termine pas est relancé une fois ; les deux tentatives sont rapportées. Aucun test de significativité ; toutes les valeurs par graine, médiane et étendue sont publiées.
+
+### E5-bis · le mélange de tailles compte-t-il, ou seulement le nombre d’habitants confiés ?
+
+Observation de départ : sur les cinq graines d’origine, G (60 habitants Gemma 3 4B) choisit une précaution pour tous à chaque décision (précautions finales 1,00) et réduit les infections sur une graine seulement (−20) ; H en diffère de plus de 3 dans 2 graines sur 5.
+
+Hypothèse H-E5a : l’écart d’infections entre H et G vient de ce que G confie des décisions aux 60 habitants, pas de la taille du modèle. Trois bras :
+- **H** : allocation hybride du scénario (6 habitants Gemma 3 4B, 12 Gemma 3 1B, 42 aux règles), inchangée ;
+- **H2** : les mêmes 18 habitants confiés, tous à Gemma 3 4B, les 42 autres aux règles ;
+- **G** : 60 habitants Gemma 3 4B.
+
+Critères, appliqués à H − G et à H2 − G, avec les seuils de E5 : « à apport comparable » = écart absolu de consensus J1–J7 d’au plus 0,05 et d’infections d’au plus 3 dans au moins quatre graines sur cinq. Prédiction déclarée : H et H2 se ressemblent (écart d’infections d’au plus 3 dans au moins quatre graines), ce qui attribuerait l’écart à G au nombre d’habitants confiés. Si H − G se reproduit hors seuil dans au moins quatre graines, la conclusion de E5 devient « gain de sobriété net, apport non comparable sur l’épidémie » sur dix graines au total, sans nuance.
+
+Mesures par run : appels, tokens, durée, **énergie du GPU** (puissance échantillonnée chaque seconde, énergie nette comme dans `experiments/energie.py`), consensus, infections, précautions finales.
+
+### C5-bis · le retard asynchrone dépend-il de la vitesse du monde ?
+
+Observation de départ : en asynchrone, le monde avance d’un pas toutes les 0,25 s pendant que le modèle répond ; retard moyen de 5,6 à 7,0 heures simulées, infections Pa − P de 0, 0, +10, +8 et +6.
+
+Hypothèse H-C5a : l’effet sur les infections croît avec le retard. Trois bras, Phi-4 mini, action seule, 18 habitants :
+- **P** : synchrone ;
+- **Pa** : asynchrone, un pas toutes les 0,25 s (réglage d’origine) ;
+- **Pb** : asynchrone, un pas toutes les 0,5 s (le modèle dispose de deux fois plus de temps par pas simulé).
+
+Prédictions déclarées : (1) le retard moyen de Pb est inférieur à celui de Pa d’au moins une heure simulée dans au moins quatre graines ; (2) Pb − P est plus petit que Pa − P (en infections) dans au moins quatre graines ; (3) reproduction du critère d’origine : Pa − P d’au moins +3 infections dans au moins quatre graines. Chaque prédiction est jugée séparément. Mesures : celles de C5, plus la durée murale.
+
+### J4 · un rédacteur plus grand corrige-t-il les messages ? (facultative, si le temps le permet)
+
+Observation de départ : les messages de Gemma 3 1B sont souvent génériques et affirment une cause que l’auteur ne croit pas (campagne O/J). Bras **J4** : OpenJEV choisit l’action, Gemma 3 4B rédige (18 habitants), autonomie complète. Comparaisons : J4 − O et J4 − J, avec les seuils de l’avenant du 18 novembre (0,05 de consensus ou 3 infections, même sens dans au moins quatre graines) ; mesure de la part de messages fidèles (la cause lue est celle que croit l’auteur). Prédiction déclarée : la part de messages fidèles de J4 dépasse celle de J (47 % au total sur les cinq graines d’origine : 0, 15, 0, 13 et 16 messages fidèles sur 14, 19, 10, 23 et 27 rédigés) dans au moins quatre graines. Cette campagne n’a pas de prédiction sur le consensus ni sur les infections.
+
+### Coût estimé et ordre
+
+H, H2 et G : environ 140 s, 170 s et 570 s par run, soit environ 1 h 15 pour cinq graines. P, Pa et Pb : environ 2 minutes par run, soit environ 35 minutes. J4 : environ 25 minutes par run, soit environ 2 h. Ordre : E5-bis, C5-bis, puis J4. Le GPU n’est utilisé que par une campagne à la fois et aucun autre travail GPU ne tourne pendant la mesure d’énergie.
+
+### Ce qui n’est pas retesté ici
+
+- **A2, effet sur le consensus.** L’attente (écart de 0,05 sur quatre graines) n’a pas été confirmée ; elle reste rapportée comme non confirmée, sans nouvelle campagne.
+- **A1, ablation du retrieval.** Le résultat est nul par construction de la mesure (le scénario ne fait pas évoluer les récits différemment selon le retrieval). Un scénario conçu pour que le rappel d’un échange ancien compte exigerait un nouveau scénario, hors de ce plan. Le rappel lui-même est démontré par test.
+- **Énergie des runs de 14 jours des campagnes de conformité.** Mesurée seulement dans E5-bis.
