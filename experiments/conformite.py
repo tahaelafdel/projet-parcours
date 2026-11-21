@@ -9,7 +9,10 @@ G Gemma 4B pour tous. Les serveurs llama.cpp CUDA des modèles utilisés doivent
 import argparse
 import asyncio
 import json
+import subprocess
 import tempfile
+import threading
+import time
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -38,6 +41,11 @@ ARMS = {
     # OpenJEV choisit l'action ; avec "writer", un modèle local rédige le reste.
     "O": {"openjev": True, "share": 18},
     "J": {"openjev": True, "writer": "gemma3-1b", "share": 18, "autonomy": True},
+    # Avenant du 21 novembre : mêmes 18 habitants, tous Gemma 4B ; monde deux
+    # fois plus lent en asynchrone ; rédacteur Gemma 4B.
+    "H2": {"hybrid": {"large": "gemma3-4b", "small": "gemma3-4b"}},
+    "Pb": {"model": "phi4-mini", "share": 18, "mode": "async", "tick": 0.5},
+    "J4": {"openjev": True, "writer": "gemma3-4b", "share": 18, "autonomy": True},
 }
 TICK_SECONDS = 0.25
 
@@ -52,13 +60,12 @@ def groups_for(arm, sim):
 
     if "hybrid" in spec:
         allocation = allocate(sim.world.residents, sim.data["profiles"])
-        return {
-            name: (
-                provider(name),
-                sorted(a for a, s in allocation.items() if s == size),
-            )
-            for size, name in spec["hybrid"].items()
-        }
+        groups = {}
+        for size, name in spec["hybrid"].items():
+            members = [a for a, s in allocation.items() if s == size]
+            known = groups[name][1] if name in groups else []
+            groups[name] = (provider(name), sorted([*known, *members]))
+        return groups
     if spec.get("openjev"):
         agents = openjev_agents(sim.world.residents, spec["share"])
         scorer = OpenJEV("open-jev", 8791)
@@ -72,7 +79,7 @@ def groups_for(arm, sim):
     return {}
 
 
-async def play(live, groups, mode, autonomy):
+async def play(live, groups, mode, autonomy, tick=TICK_SECONDS):
     schedulers = {name: Scheduler(mode, late="apply", serial=True) for name in groups}
     choices = Counter()
     try:
@@ -89,11 +96,63 @@ async def play(live, groups, mode, autonomy):
                 choix = live.decisions.get(agent, {}).get("choix", {})
                 choices.update(f"choix_{key}" for key in choix)
             if mode == "async":
-                await asyncio.sleep(TICK_SECONDS)
+                await asyncio.sleep(tick)
     finally:
         for scheduler in schedulers.values():
             await scheduler.close()
     return schedulers, choices
+
+
+class Power:
+    """Puissance du GPU échantillonnée chaque seconde pendant un run."""
+
+    def __init__(self):
+        self.samples = []
+        self.idle = None
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+
+    @staticmethod
+    def read():
+        try:
+            out = subprocess.run(
+                ["nvidia-smi", "--query-gpu=power.draw", "--format=csv,noheader,nounits"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            ).stdout
+            return float(out.splitlines()[0])
+        except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+            return None
+
+    def _loop(self):
+        while not self._stop.wait(1.0):
+            value = self.read()
+            if value is not None:
+                self.samples.append(value)
+
+    def start(self):
+        # Puissance de repos : moyenne de cinq mesures avant le run, modèles chargés.
+        rest = []
+        for _ in range(5):
+            value = self.read()
+            if value is not None:
+                rest.append(value)
+            time.sleep(1.0)
+        self.idle = mean(rest) if rest else None
+        self._thread.start()
+
+    def stop(self, seconds):
+        self._stop.set()
+        self._thread.join()
+        if not self.samples or self.idle is None:
+            return {"gpu_idle_w": None, "gpu_gross_wh": None, "gpu_net_wh": None}
+        gross = mean(self.samples) * seconds
+        return {
+            "gpu_idle_w": round(self.idle, 1),
+            "gpu_gross_wh": round(gross / 3600, 3),
+            "gpu_net_wh": round((gross - self.idle * seconds) / 3600, 3),
+        }
 
 
 def run(seed, arm, scenario, days=0):
@@ -106,6 +165,8 @@ def run(seed, arm, scenario, days=0):
             | {"clock": config.scenario["clock"] | {"days": days}},
         )
     sim = Baseline(Scenario(config, Path("configs/scenarios/corvale_map.yaml")))
+    power = Power()
+    power.start()
     started = perf_counter()
     with tempfile.TemporaryDirectory() as folder:
         live = Live(sim, None, Path(folder) / "memoire.sqlite3")
@@ -116,7 +177,11 @@ def run(seed, arm, scenario, days=0):
         try:
             schedulers, choices = asyncio.run(
                 play(
-                    live, groups, spec.get("mode", "sync"), spec.get("autonomy", False)
+                    live,
+                    groups,
+                    spec.get("mode", "sync"),
+                    spec.get("autonomy", False),
+                    spec.get("tick", TICK_SECONDS),
                 )
             )
             frame = live.frame
@@ -189,6 +254,7 @@ def run(seed, arm, scenario, days=0):
         "writer_proposals": len(proposed),
         "openjev_overrides_writer": sum(a != b for a, b in proposed),
         "duration_s": round(perf_counter() - started, 1),
+        **power.stop(perf_counter() - started),
         "_messages": examples,
     }
 
@@ -271,6 +337,12 @@ def main():
         ("J", "A"),
         ("O", "A"),
         ("J", "L"),
+        ("H2", "G"),
+        ("H2", "H"),
+        ("Pb", "P"),
+        ("Pb", "Pa"),
+        ("J4", "O"),
+        ("J4", "J"),
     ):
         paired += contrast(rows, "divisee", left, right, keys)
     if paired:
