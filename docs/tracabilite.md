@@ -5,7 +5,7 @@
 | ID | Niveau | État | Preuve |
 |---|---|---|---|
 | A1 | Socle | Vérifié | Mémoire propre par habitant, datée et filtrée ; rappel d’un échange vieux de plusieurs jours qui change une décision (`tests/test_temporal_retrieval.py`) ; décisions et raisons mémorisées puis rappelées (`tests/test_autonomie.py`) ; souvenirs consultés visibles dans l’inspecteur. [Mémoire](memoire_m05.md) · [Autonomie](autonomie.md). Limite : l’ablation du retrieval ne montre aucun effet mesurable. |
-| A2 | Socle | Vérifié | Messages rédigés en langage naturel, lus par le moteur et par les destinataires ; 2 à 6 changements de croyance par run après un message, dans 5 runs sur 5. [Résultats](resultats_conformite.md#a2--messages-en-langage-naturel-bras-l-contre-p-et-a) · `tests/test_langage.py`. |
+| A2 | Socle | Vérifié | Messages rédigés en langage naturel, lus par le moteur et par les destinataires ; 2 à 6 changements de croyance par run après un message, dans 5 runs sur 5. [Résultats](resultats_conformite.md#a2--messages-en-langage-naturel-bras-l-contre-p-et-a) · `tests/test_langage.py`. Combinaison OpenJEV + rédacteur local mesurée sur 5 graines : [O/J](resultats_conformite.md#oj--openjev-pour-laction-modèle-local-pour-le-reste-avenant-du-18-novembre). |
 | A3 | Standard | Vérifié | Profils différents face au même message : seuils de confiance et décisions différentes ; [pilote M06](verification_m06.json) et inspecteur. |
 | A4 | Standard | Vérifié | Réponses absentes, invalides, hors rôle ou périmées tracées et comptées ; repli à règles ; taux de sortie de rôle mesuré (0 sur environ 3 600 textes). [Incidents](incidents_m13.md) · [Résultats](resultats_conformite.md). |
 | A5 | Standard | Vérifié | Gemma 3 4B et 1B attribués selon le rôle et l’expérience du profil (allocation du scénario) ; cinq modèles de tailles différentes sur GPU. [Hybride](experiment_hybrid_m12.md) · [Modèles](modeles_gpu.md). |
@@ -28,7 +28,7 @@
 | E1 | Socle | Vérifié | Baseline à règles dans toutes les campagnes. [Rapport](rapport_technique.md). |
 | E2 | Socle | Vérifié | 5 runs par configuration, au moins 2 configurations par contraste, dispersion publiée (consensus non nul avec la diffusion aléatoire). |
 | E3 | Socle | Vérifié | Rejeu scellé sans modèle ; archive M10 reproduite à l’identique (337 trames). [Rejeu](rejeu_m10.md). |
-| E4 | Socle | Vérifié | Appels, tokens et durée par run ; énergie estimée sur pilotes. [Sobriété](rapport_technique.md#partie-iii--bilan-de-sobriété) · [M11](sobriete_m11.md). Limite : énergie des campagnes GPU non mesurée. |
+| E4 | Socle | Vérifié | Appels, tokens et durée par run ; énergie estimée sur pilotes. [Sobriété](rapport_technique.md#partie-iii--bilan-de-sobriété) · [M11](sobriete_m11.md). Énergie du GPU mesurée sur des runs de 2 jours : hybride 0,31 Wh contre 1,53 Wh pour « tout grand » ([détail](resultats_conformite.md#e4--énergie-du-gpu-mesure-ajoutée-le-21-novembre)). Limite : une graine, GPU seul, runs de 14 jours non mesurés. |
 | E5 | Standard | Partiel | Hybride contre tout grand sur 5 graines : −70 % d’appels, consensus identique ; écart d’infections supérieur à 3 dans 2 graines sur 5, donc apport non comparable sur l’épidémie. [Résultats](resultats_conformite.md). |
 | F1 | Socle | Vérifié | Décisions LLM appuyées sur des souvenirs et documents retrouvés (12 sur 12 dans l’essai intégré). [Mémoire](memoire_m05.md). |
 | F2 | Socle | Vérifié | Seize requêtes annotées, dont huit paraphrases fixées avant la mesure, aucune fuite. |

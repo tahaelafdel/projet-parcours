@@ -96,7 +96,7 @@ Dispersion : sous règles dans la ville divisée, consensus J1–J7 0,407 (écar
 
 ## Limites
 
-Monde fictif, 60 habitants, une seule ville, cinq graines par configuration. Le corpus compte cinq documents ; l’évaluation du retrieval porte sur seize requêtes. Les scénarios contrastés et la diffusion aléatoire ont été réglés sur des graines hors campagne. Un seul modèle génératif (Phi-4 mini) pour l’autonomie et les messages. Les campagnes OpenJEV et taille de modèle à grande échelle n’ont pas été exécutées. L’énergie des runs longs n’est pas mesurée.
+Monde fictif, 60 habitants, une seule ville, cinq graines par configuration. Le corpus compte cinq documents ; l’évaluation du retrieval porte sur seize requêtes. Les scénarios contrastés et la diffusion aléatoire ont été réglés sur des graines hors campagne. Un seul modèle génératif (Phi-4 mini) pour l’autonomie et les messages. La campagne OpenJEV porte sur 18 habitants et cinq graines (bras O et J, rédacteur de 1 milliard de paramètres) ; la taille de modèle à grande échelle n’a pas été étudiée. L’énergie du GPU n’est mesurée que sur des runs de 2 jours (une graine, GPU seul) : hybride 0,31 Wh contre 1,53 Wh pour tous les habitants confiés au grand modèle ; les runs de 14 jours ne sont pas mesurés.
 
 ---
 

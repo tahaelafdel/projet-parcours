@@ -16,6 +16,7 @@ Le jeu cherche Python dans `.venv` à la racine du projet. Sinon, régler l'inte
 
 - [Démarrer la visualisation Godot](docs/visualisation_m04.md) et [utiliser les modèles locaux](docs/modeles_m06.md).
 - [Rejouer une archive sans service d'inférence](docs/rejeu_m10.md).
+- [Réponses aux questions du jury](docs/questions_jury.md).
 - [Consulter le protocole et les KPI](docs/scientific_protocol.md), [la campagne hybride](docs/experiment_hybrid_m12.md) et [les coûts estimés](docs/sobriete_m11.md).
 - [Comprendre les composants et les flux](docs/architecture.md) et [suivre les tâches restantes](Fievre_Grise_Milestones_Roadmap.md).
 - [Lire le rapport technique et scientifique](docs/rapport_technique.md) et [la matrice des exigences](docs/tracabilite.md).

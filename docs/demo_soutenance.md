@@ -20,7 +20,7 @@ Le pilote interactif utilise deux profils et trois tentatives au maximum. L'éta
 
 ## Secours
 
-Arrêter la passerelle, puis lancer `python -B -m backend.api --replay ../Corvale_M10.jsonl` et rouvrir Godot. Démarrer la lecture. Les interventions sur le scénario sont désactivées. Le [guide de rejeu](rejeu_m10.md) explique la vérification du sceau.
+Arrêter la passerelle, puis lancer `python -B -m backend.api --replay data/replays/Corvale_M10.jsonl` et rouvrir Godot. Démarrer la lecture. Les interventions sur le scénario sont désactivées. Le [guide de rejeu](rejeu_m10.md) explique la vérification du sceau.
 
 Pour montrer la reprise Kafka et le repli sans modèle, utiliser les résultats de [l'essai automatisé d'incident](soutenance_incident.md). Avant une soutenance réelle, répéter ces étapes avec les fichiers et exécutables du poste prévu.
 

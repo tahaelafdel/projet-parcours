@@ -7,7 +7,7 @@ L'archive de démonstration `Corvale_M10.jsonl` couvre les 336 pas de la baselin
 Depuis la racine du dépôt, démarrer la passerelle et ouvrir Godot dans un autre terminal.
 
 ```text
-python -B -m backend.api --replay ../Corvale_M10.jsonl
+python -B -m backend.api --replay data/replays/Corvale_M10.jsonl
 godot --path apps/godot
 ```
 

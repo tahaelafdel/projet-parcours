@@ -71,7 +71,7 @@ def main():
         except OSError:
             godot = None
     core.append(line(bool(godot) and version.startswith("4.4"), "Godot 4.4.x (PATH ou FIEVRE_GODOT)", version or "introuvable"))
-    archive = ROOT.parent / "Corvale_M10.jsonl"
+    archive = ROOT / "data" / "replays" / "Corvale_M10.jsonl"
     line(archive.exists() or None, "Archive de rejeu Corvale_M10.jsonl", str(archive))
     venv = ROOT / ".venv"
     line(venv.exists() or None, "Environnement .venv à la racine", "sinon régler Python dans Paramètres › Simulation")

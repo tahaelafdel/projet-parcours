@@ -245,9 +245,10 @@ def main():
     if args.b3:
         plan = [("confiance", "A"), ("divisee", "A"), *plan]
     collect(args.output, plan, seeds, args.days)
+    # Seuls les fichiers de run (scénario-graine-bras) ; echanges.json vient de B4.
     rows = [
         json.loads(path.read_text(encoding="utf-8"))
-        for path in sorted(args.output.glob("*.json"))
+        for path in sorted(args.output.glob("*-*-*.json"))
     ]
     write_csv(args.output / "summary.csv", rows)
     keys = (
@@ -266,6 +267,10 @@ def main():
         ("H", "G"),
         ("H", "A"),
         ("G", "A"),
+        ("J", "O"),
+        ("J", "A"),
+        ("O", "A"),
+        ("J", "L"),
     ):
         paired += contrast(rows, "divisee", left, right, keys)
     if paired:

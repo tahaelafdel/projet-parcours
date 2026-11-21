@@ -103,7 +103,7 @@ func default_archive() -> String:
 	var configured: String = get_value("simulation/archive")
 	if configured != "":
 		return configured
-	return project_root().path_join("../Corvale_M10.jsonl").simplify_path()
+	return project_root().path_join("data/replays/Corvale_M10.jsonl").simplify_path()
 
 
 ## Dossier contenant openjev-src, openjev-venv et openjev-checkpoint-local.

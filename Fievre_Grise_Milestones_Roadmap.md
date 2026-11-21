@@ -749,7 +749,7 @@ La convention `simulated_at` représente ici des secondes depuis le début du ru
 | Dernier jalon validé | M13 ; M12 et M14 partiels |
 | Bloquant principal | Installation sur une seconde machine non réalisée |
 | Dernier run valide | `results/m12-rag/58757-without` |
-| Dernier run rejouable sans IA | `Corvale_M10.jsonl` (337 états revérifiés) |
+| Dernier run rejouable sans IA | `data/replays/Corvale_M10.jsonl` (337 états revérifiés) |
 | Modèle local petit / grand | Gemma 3 1B / Gemma 3 4B (GGUF, empreintes dans `configs/models`) |
 | Nombre de configurations mesurées | 5 (règles, hybride, bulletin tardif, hybride sans retrieval, pilotes sync/async) |
 | Runs valides par configuration | 5 |

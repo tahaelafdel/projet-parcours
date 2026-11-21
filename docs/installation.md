@@ -14,7 +14,7 @@ Le script indique, niveau par niveau, ce qui est présent et ce qui manque. Ajou
 2. À la racine du dépôt : `python -m venv .venv`, puis `.venv/Scripts/python -m pip install -r requirements.lock` (sous Linux : `.venv/bin/python`).
 3. Tests : `.venv/Scripts/python -B -m unittest discover -s tests`.
 4. Jeu : `godot --path apps/godot`. Le jeu trouve Python dans `.venv` et lance lui-même la simulation.
-5. Rejeu : dans le menu, **Rejouer une archive**, puis choisir `Corvale_M10.jsonl` (fourni avec la release, à placer à côté du dossier du dépôt ou à désigner dans **Paramètres › Simulation**).
+5. Rejeu : dans le menu, **Rejouer une archive**, puis choisir `Corvale_M10.jsonl` (fourni dans le dépôt : `data/replays/Corvale_M10.jsonl`).
 
 Au premier lancement, Godot importe le projet : attendre la fin de l’import, ou lancer une fois `godot --headless --path apps/godot --import`.
 

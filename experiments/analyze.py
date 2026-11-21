@@ -15,7 +15,9 @@ CONDITIONS = {"A": 4, "A_bulletin_tot": 2}
 
 def write_csv(path, rows):
     with path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, rows[0].keys())
+        # Union des colonnes : certains bras ajoutent des mesures (OpenJEV + rédacteur).
+        fields = list(dict.fromkeys(k for row in rows for k in row))
+        writer = csv.DictWriter(stream, fields, restval="")
         writer.writeheader()
         writer.writerows(rows)
 

@@ -73,3 +73,53 @@ Le plus fort basculement a lieu au **jour 4** : le consensus passe de 0,217 à 0
 - **10 à 88 h**, à l’heure de décision suivante : 3 relais du récit du dispensaire et 3 relais de la rumeur du puits dans le quartier bas, plus 5 habitants confiés au modèle qui adoptent la cause du bulletin reçu à 81 h.
 
 Lecture : le basculement vient d’abord du bulletin et de son relais dans le quartier haut, pendant que la rumeur du puits progresse en parallèle dans le quartier bas, ce qui empêche l’émergence d’un récit commun. Limite : les relais des habitants à règles utilisent des phrases types, et celle du récit du dispensaire (« Le dispensaire dit que… ») attribue l’information au dispensaire même quand elle circule avant le bulletin, à partir de la soignante. Une seule de ces chaînes passe par un message réellement rédigé par le modèle.
+
+
+## O/J · OpenJEV pour l’action, modèle local pour le reste (avenant du 18 novembre)
+
+Campagne du [plan](plan_conformite.md#avenant-du-18-novembre-2026--openjev-pour-laction-modèle-local-pour-le-reste), critères fixés avant collecte. Scénario `corvale_divisee`, 18 habitants confiés, mêmes graines. Bras O : OpenJEV 2B choisit l’action seul. Bras J : Gemma 3 1B rédige raison, croyance, message et lieu, puis OpenJEV choisit l’action. Dix runs, tous à 336 pas.
+
+| Par graine (4207, 7301, 16033, 26171, 58757) | A (règles) | O | J |
+|---|---|---|---|
+| Consensus J1–J7 | 0,412 · 0,379 · 0,438 · 0,395 · 0,412 | identique à A | 0,310 · 0,283 · 0,369 · 0,276 · 0,298 |
+| Infections | 39 · 59 · 36 · 50 · 58 | 30 · 48 · 28 · 51 · 46 | 55 · 58 · 58 · 60 · 58 |
+| Exactitude finale | 0,50 sur les cinq | 0,50 sur les cinq | 0,57 · 0,58 · 0,63 · 0,62 · 0,62 |
+| Décisions OpenJEV appliquées / refusées | — | 504/0 · 504/0 · 472/32 · 474/30 · 504/0 | 504/0 · 504/0 · 504/0 · 503/1 · 504/0 |
+| Actions OpenJEV différentes de celle proposée par le rédacteur | — | — | 127 · 137 · 124 · 116 · 125 sur 504 (≈ 25 %) |
+| Messages rédigés (fidèles · déformés · vagues) | — | — | 14 (0·11·3) · 19 (15·3·1) · 10 (0·7·2) · 23 (13·2·8) · 27 (16·6·5) |
+| Changements de croyance décidés par le modèle | — | — | 8 · 9 · 16 · 12 · 14 |
+| Sorties de rôle / textes contrôlés | — | — | 0/518 · 0/523 · 1/515 · 1/527 · 0/531 |
+| Durée (s) | 17–19 | 818–1 141 | 1 332–1 838 |
+
+**Différences appariées (J − O, médiane et valeurs) :**
+
+| Contraste | Consensus J1–J7 | Infections | Exactitude finale |
+|---|---|---|---|
+| J − O | −0,102 (−0,102 · −0,095 · −0,069 · −0,119 · −0,114) | +12 (+25 · +10 · +30 · +9 · +12) | +0,117 |
+| O − A | 0,000 sur les cinq | −9 (−9 · −11 · −8 · +1 · −12) | 0,000 |
+| J − A | −0,102 | +10 (+16 · −1 · +22 · +10 · 0) | +0,117 |
+| J − L (descriptif, modèles différents) | −0,057 | +6 | 0,000 |
+
+**Lecture des critères (seuils : 0,05 de consensus ou 3 infections, même sens dans au moins 4 graines sur 5) :**
+
+- **O − A** : effet observé sur les infections, **moins** d’infections dans 4 graines sur 5 (−8 à −12 ; la quatrième graine, 26171, donne +1). Le consensus ne bouge pas : OpenJEV ne change que les actions, jamais les croyances.
+- **J − O** : effet observé sur les trois mesures, dans les cinq graines. Le consensus baisse de 0,07 à 0,12, les infections montent de 9 à 30, l’exactitude monte de 0,07 à 0,13.
+- **Attente déclarée : démentie.** Nous attendions un écart d’exactitude seulement, puisque l’action reste choisie par OpenJEV dans les deux bras. Or le rédacteur change aussi les croyances et le consensus, puis OpenJEV lit ces croyances modifiées, y compris la rumeur du puits adoptée par les habitants de bas quartier, et choisit des actions moins prudentes (infections en hausse).
+- **J contre les règles (J − A)** : l’effet sur l’exactitude (+0,07 à +0,13) est le même que pour L. Les infections ne sont pas systématiquement différentes (−1 à +22).
+
+**Limites.** Le rédacteur est un modèle de 1 milliard de paramètres : ses messages sont souvent génériques (« je suis ici pour vous protéger »), l’auteur n’a la plupart du temps aucune croyance précise (« inconnue ») alors que le message affirme une cause (d’où 11 messages sur 14 déformés pour la graine 4207), et dix à vingt messages seulement sont écrits par run, contre 200 à 243 pour L. Un seul modèle rédacteur, dix-huit habitants, cinq graines. Le consensus plus bas de J n’est donc pas la preuve qu’un meilleur rédacteur ferait de même. La durée de J (22 à 31 minutes) reste l’ordre de grandeur de la rédaction par modèle local en série, sans parallélisme sur la carte. Données : `results/conformite/divisee-*-O.json` et `*-J.json`, `paired.csv`, textes dans `messages/`.
+
+
+## E4 · Énergie du GPU (mesure ajoutée le 21 novembre)
+
+Mesure de la puissance du GPU (RTX 5060, `nvidia-smi`, un échantillon par seconde) pendant des runs de **2 jours simulés** (48 pas, soit un septième de l’horizon des campagnes), graine 4207, 60 habitants. L’énergie nette retranche la puissance de repos (modèles chargés, rien en cours) multipliée par la durée. Seul le GPU est mesuré : ni le processeur, ni la mémoire, ni le reste du poste. Une seule graine et un seul run par bras : ces valeurs donnent un ordre de grandeur, pas une dispersion. Script : `experiments/energie.py` ; données : `results/energie/`.
+
+| Bras | Durée | Puissance moyenne | Énergie brute | Énergie nette | Appels de modèle |
+|---|---|---|---|---|---|
+| A, règles | 2 s | — | 0,01 Wh | ≈ 0 | 0 |
+| H, hybride | 22 s | 56 W | 0,31 Wh | 0,21 Wh | 72 |
+| G, tout grand | 77 s | 81 W | 1,53 Wh | 1,18 Wh | 240 |
+| O, OpenJEV seul | 123 s | 40 W | 1,22 Wh | 0,89 Wh | 72 |
+| J, OpenJEV + rédacteur | 199 s | 49 W | 2,42 Wh | 1,88 Wh | 72 |
+
+Lecture : l’hybride dépense environ 80 % d’énergie en moins que « tout grand » (0,31 contre 1,53 Wh brut), cohérent avec la baisse de 70 % des appels et de 76 % de la durée mesurée sur les campagnes de 14 jours. Le rédacteur local double l’énergie d’OpenJEV seul (2,42 contre 1,22 Wh). Les infections de ce court horizon (7 pour H et G, 10 pour A et O, 15 pour J) ne permettent aucune conclusion sur l’apport. Pour un run de 14 jours, les valeurs seraient environ sept fois plus grandes : extrapolation non mesurée.
