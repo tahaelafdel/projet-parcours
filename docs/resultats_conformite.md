@@ -123,3 +123,48 @@ Mesure de la puissance du GPU (RTX 5060, `nvidia-smi`, un échantillon par secon
 | J, OpenJEV + rédacteur | 199 s | 49 W | 2,42 Wh | 1,88 Wh | 72 |
 
 Lecture : l’hybride dépense environ 80 % d’énergie en moins que « tout grand » (0,31 contre 1,53 Wh brut), cohérent avec la baisse de 70 % des appels et de 76 % de la durée mesurée sur les campagnes de 14 jours. Le rédacteur local double l’énergie d’OpenJEV seul (2,42 contre 1,22 Wh). Les infections de ce court horizon (7 pour H et G, 10 pour A et O, 15 pour J) ne permettent aucune conclusion sur l’apport. Pour un run de 14 jours, les valeurs seraient environ sept fois plus grandes : extrapolation non mesurée.
+
+## E5-bis et C5-bis · campagnes de l’avenant du 21 novembre (graines nouvelles)
+
+Cinq graines nouvelles (3041, 9157, 21839, 34213, 47093), critères fixés dans `plan_conformite.md` avant la collecte. Données dans `results/e5bis/` et `results/c5bis/` (non versionnées).
+
+### E5-bis · H, H2 et G
+
+| Graine | G | H | H2 |
+|---|---|---|---|
+| 3041 | 51 | 51 | 51 |
+| 9157 | 50 | 58 | 50 |
+| 21839 | 54 | 60 | 54 |
+| 34213 | 48 | 59 | 48 |
+| 47093 | 51 | 51 | 51 |
+
+Infections par graine. Le consensus J1–J7 est identique dans les trois bras pour les cinq graines (écart 0).
+
+- **H − G** : écarts 0, +8, +6, +11, 0. Dans 2 graines sur 5 seulement l’écart est d’au plus 3, donc le critère « apport comparable » (au moins 4 sur 5) n’est pas rempli. L’écart de E5 se reproduit (3 graines sur 5 hors seuil ici, 2 sur 5 dans E5, soit 5 sur 10) ; la conclusion de E5 reste « gain de sobriété net, apport non comparable sur l’épidémie ».
+- **H2 − G** : écart 0 dans les 5 graines. Avec 18 habitants confiés, tous à Gemma 3 4B, on retrouve exactement les infections de G.
+- **Prédiction déclarée (H et H2 se ressemblent)** : **non confirmée**. H2 − H = 0, −8, −6, −11, 0, soit un écart d’au plus 3 dans 2 graines sur 5. L’hypothèse H-E5a (le nombre d’habitants confiés explique l’écart) est donc réfutée sur ces graines : à nombre d’habitants confiés égal, ce sont les 12 habitants confiés à Gemma 3 1B qui coïncident avec les infections supplémentaires de H. Nous n’avons pas testé la cause plus loin (le bras H2 change la taille du modèle des 12 habitants, rien d’autre n’est isolé).
+- Que H2 reproduise exactement G alors qu’il confie 42 décisions de moins n’est pas expliqué ici ; c’est une observation, pas une conclusion.
+
+Énergie nette du GPU par run (moyenne sur 5 graines, `power.draw` échantillonné chaque seconde) : G ≈ 8,2 Wh, H2 ≈ 2,8 Wh, H ≈ 1,5 Wh. Appels : 1 680 (G) contre 504 (H, H2).
+
+### C5-bis · P, Pa (0,25 s) et Pb (0,5 s)
+
+| Graine | P | Pa | Pb | Retard Pa (h) | Retard Pb (h) |
+|---|---|---|---|---|---|
+| 3041 | 56 | 56 | 57 | 6,88 | 3,67 |
+| 9157 | 58 | 60 | 60 | 6,97 | 3,74 |
+| 21839 | 49 | 57 | 60 | 7,01 | 3,79 |
+| 34213 | 55 | 58 | 58 | 6,87 | 3,83 |
+| 47093 | 42 | 56 | 56 | 7,01 | 3,85 |
+
+Chaque prédiction est jugée séparément.
+1. **Retard de Pb inférieur à celui de Pa d’au moins une heure : confirmée** (5 graines sur 5, environ −3,2 h).
+2. **Pb − P plus petit que Pa − P : non confirmée.** Pb − P = +1, +2, +11, +3, +14 ; Pa − P = 0, +2, +8, +3, +14. Pb n’est plus petit dans aucune graine. Réduire le retard de moitié ne réduit pas l’effet sur les infections.
+3. **Pa − P d’au moins +3 dans au moins 4 graines : non confirmée.** Pa − P = 0, +2, +8, +3, +14 : 3 graines sur 5. Le critère d’origine de C5 ne se reproduit donc pas à 4 sur 5 ; le signe reste positif ou nul dans les 5 graines.
+Le consensus ne bouge dans aucun bras (écart 0).
+
+Lecture honnête : l’asynchrone n’a jamais diminué les infections, et le retard est bien celui prévu, mais l’effet sur les infections est hétérogène (0 à +14) et ne suit pas le retard. Nous ne pouvons pas conclure qu’il dépend de la vitesse du monde.
+
+### Limites
+- Le jeu Godot a été lancé à 10 h 57 pendant les premiers runs de E5-bis (graine 3041 : H, H2, peut-être G). Les infections ne dépendent pas de la durée, mais la durée et l’énergie de ces trois runs peuvent être légèrement faussées. Les moyennes d’énergie ci-dessus incluent ces runs ; les autres graines n’ont pas été chevauchées.
+- La campagne J4 (rédacteur 4B) n’a pas été lancée.
