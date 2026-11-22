@@ -158,7 +158,9 @@ func _build_new_game() -> void:
 		ids.append(name)
 	decider.add_item("Gemma 1B et 4B, pilote CPU")
 	ids.append("gemma_pilot")
-	decider.select(1 if Reglages.openjev_ready_on_disk() else 0)
+	# Règles par défaut : un modèle fait attendre le monde (en synchrone, une heure simulée
+	# attend toutes les décisions). OpenJEV et les modèles se choisissent dans la liste.
+	decider.select(0)
 	decider_row.add_child(decider)
 	var share := OptionButton.new()
 	share.add_item("30 % des habitants")

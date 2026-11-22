@@ -443,7 +443,7 @@ func _make_agent(id: String, data: Dictionary) -> Dictionary:
 	node.add_child(picker)
 	var start: Vector3 = locations.get(str(data.get("location", "")), Vector3.ZERO)
 	node.position = start
-	return {"node": node, "body": body, "head": head, "ring": ring, "halo": halo, "beam": beam, "marker": marker, "path": [], "target": start, "location": str(data.get("location", "")), "slot": Vector3.ZERO, "state": "S", "phase": randf() * TAU}
+	return {"node": node, "body": body, "head": head, "ring": ring, "halo": halo, "beam": beam, "marker": marker, "path": [], "wander": Vector3.ZERO, "wander_time": randf() * 3.0, "target": start, "location": str(data.get("location", "")), "slot": Vector3.ZERO, "state": "S", "phase": randf() * TAU}
 
 
 func _capsule() -> CapsuleMesh:
@@ -594,10 +594,18 @@ func _process(delta: float) -> void:
 	for id in agents:
 		var agent: Dictionary = agents[id]
 		var node: Node3D = agent.node
-		var goal: Vector3 = agent.path[0] if not agent.path.is_empty() else agent.target
+		# Entre deux déplacements du moteur, un habitant flâne autour de son lieu
+		# (l'état du moteur ne change pas : c'est seulement de l'animation).
+		var idle: bool = agent.path.is_empty()
+		if idle:
+			agent.wander_time -= delta
+			if agent.wander_time <= 0.0:
+				agent.wander = Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.6, 1.6))
+				agent.wander_time = randf_range(1.5, 4.5)
+		var goal: Vector3 = agent.path[0] if not idle else agent.target + agent.wander
 		var to_goal := goal - node.position
 		to_goal.y = 0
-		var speed := 9.0
+		var speed := 9.0 if not idle else 1.7
 		var moving := to_goal.length() > 0.05
 		if moving:
 			var step := minf(to_goal.length(), speed * delta)
