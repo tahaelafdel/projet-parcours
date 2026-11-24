@@ -2,6 +2,8 @@
 
 Corvale est une simulation fictive. Les probabilités du modèle SEIR et les comportements représentent des règles de jeu, sans calibration pour des décisions sanitaires réelles.
 
+Schéma complet à ouvrir dans [Excalidraw](https://excalidraw.com) : [architecture.excalidraw](architecture.excalidraw) (aperçu : [architecture.svg](architecture.svg)).
+
 ```mermaid
 flowchart LR
   G[Godot : jeu 3D] <-->|/stream : état et carte| API[Passerelle FastAPI]
