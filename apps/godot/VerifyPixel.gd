@@ -77,9 +77,13 @@ func verify() -> void:
 		fail("Sélection au clic impossible")
 		return
 	if not session.is_replay():
-		if not session.command("rumeur"):
-			fail("Commande rumeur non envoyée")
+		if game.cards.cards.size() != 3:
+			fail("Cartes d'intervention absentes")
 			return
+		if game.cards.cards["rumeur"].get_meta("disabled", true):
+			fail("Carte rumeur indisponible")
+			return
+		game.cards.play("rumeur")
 		if not await until(func(): return session.in_flight == ""):
 			fail("Commande rumeur sans réponse")
 			return

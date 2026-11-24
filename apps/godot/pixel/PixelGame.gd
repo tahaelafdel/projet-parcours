@@ -3,6 +3,7 @@ const Town := preload("res://pixel/PixelTown.gd")
 const Rig := preload("res://pixel/PixelCamera.gd")
 const Hud := preload("res://game/Hud.gd")
 const PixelTheme := preload("res://pixel/PixelTheme.gd")
+const Cards := preload("res://pixel/PixelCards.gd")
 ## Partie en pixel art : même session, même interface que la partie 3D.
 
 const MENU_SCENE := "res://game/Menu.tscn"
@@ -10,6 +11,7 @@ const MENU_SCENE := "res://game/Menu.tscn"
 var town: Town
 var rig: Rig
 var hud: Hud
+var cards: Cards
 var last_tick := -1
 var tick_clock := 0.0
 var tick_interval := 1.0
@@ -28,6 +30,11 @@ func _ready() -> void:
 	hud = Hud.new()
 	layer.add_child(hud)
 	hud.theme = PixelTheme.make()
+	# Les interventions se jouent avec des cartes (touches 1, 2, 3) au lieu des boutons.
+	for button in hud.commands.values():
+		button.visible = false
+	cards = Cards.new()
+	layer.add_child(cards)
 	hud.resident_chosen.connect(select_agent)
 	hud.follow_requested.connect(follow_selected)
 	hud.leave_requested.connect(leave)
@@ -81,6 +88,7 @@ func _on_frame(frame: Dictionary) -> void:
 		tick_clock = 0.0
 		last_tick = tick
 	hud.update_frame(frame)
+	cards.update_frame(frame)
 	if frame.get("finished", false) and not end_shown:
 		end_shown = true
 		hud.show_end(frame)
@@ -107,6 +115,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				follow_selected()
 			KEY_H:
 				hud.toggle_chrome()
+				cards.visible = not cards.visible
 			KEY_SPACE:
 				if not hud.is_menu_open():
 					Session.command("pause")

@@ -11,6 +11,7 @@ Option du menu **Nouvelle simulation › Affichage pixel art**. Même simulation
 - **Sol** : tuiles route et herbe en 32 px.
 - **Jour et nuit** : teinte de la scène selon l'heure simulée.
 - **Interface** : l'interface de la partie 3D, avec un thème pixel (angles droits, bordures épaisses, ombre dure).
+- **Cartes d'intervention** : rumeur du puits, bulletin du dispensaire, fermeture du marché (touches 1, 2, 3 ou clic). Elles envoient les mêmes commandes que les boutons, qui sont masqués dans ce mode ; une carte grisée correspond à une action indisponible ou déjà faite (marché fermé).
 
 ## Palette Corvale (23 couleurs)
 
@@ -27,4 +28,4 @@ Appliquée aux habitants et au tileset par génération ; les décors (généré
 
 - Les images sont produites par une IA : le style des bâtiments, plus détaillé que celui des habitants, ne suit pas strictement la palette.
 - Pas de tuiles d'eau ni de caméra cinématique en mode pixel ; les routes sont posées sans autotuilage (bords en escalier).
-- Les cartes d'intervention (rumeur, bulletin, fermeture du marché) restent des boutons.
+- Les cartes d'intervention couvrent une partie du quartier bas ; la touche H masque l'interface et les cartes.
