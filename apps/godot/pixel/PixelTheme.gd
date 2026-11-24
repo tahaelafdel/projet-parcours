@@ -31,8 +31,32 @@ static func box(color: Color, border := BORDER, padding := 12, shadow := true) -
 	return style
 
 
+static var font_cache: Font = null
+
+
+## Police pixel générée pour le jeu ; les lettres accentuées absentes de l'atlas
+## retombent sur la police par défaut.
+static func font() -> Font:
+	if font_cache != null:
+		return font_cache
+	var path := "res://pixel/assets/police/corvale_pixel.ttf"
+	var full := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(full):
+		var file := FontFile.new()
+		file.data = FileAccess.get_file_as_bytes(full)
+		file.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		file.hinting = TextServer.HINTING_NONE
+		file.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		file.fallbacks = [ThemeDB.fallback_font]
+		font_cache = file
+	return font_cache
+
+
 static func make() -> Theme:
 	var theme := UiTheme.make()
+	var pixel_font := font()
+	if pixel_font != null:
+		theme.default_font = pixel_font
 	for kind in ["Button", "OptionButton", "CheckButton", "MenuButton"]:
 		theme.set_stylebox("normal", kind, box(BUTTON, BORDER, 14))
 		theme.set_stylebox("hover", kind, box(BUTTON_HOVER, ACCENT, 14))

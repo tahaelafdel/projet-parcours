@@ -1,6 +1,7 @@
 extends Control
-## Cartes d'intervention (rumeur, bulletin, fermeture du marché) : même commandes que
-## les boutons de l'interface, présentées comme des cartes à jouer. Touches 1, 2, 3.
+## Main de cartes d'intervention. Un bouton « Interventions » (touche I) déploie les cartes
+## en éventail ; jouer une carte envoie la même commande que les anciens boutons
+## (rumeur, bulletin, fermeture du marché) puis replie la main. Touches 1, 2, 3.
 
 const UiTheme := preload("res://game/UiTheme.gd")
 const PixelTheme := preload("res://pixel/PixelTheme.gd")
@@ -12,9 +13,14 @@ const CARDS := [
 	{"action": "fermer_marche", "title": "Fermer le marché", "text": "Plus de rassemblement au marché tant qu'il reste fermé.", "art": "carte_marche", "tint": Color("b0413e")},
 ]
 const SIZE := Vector2(158, 216)
+const HIDDEN_Y := 330.0
+const FAN := [-7.0, 0.0, 7.0]
 
 var cards := {}
 var row: HBoxContainer
+var deck: Button
+var is_open := false
+var busy_tween: Tween
 
 
 func _ready() -> void:
@@ -25,20 +31,27 @@ func _ready() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.size = Vector2(3.0 * SIZE.x + 32.0, SIZE.y)
 	add_child(row)
-	_layout()
-	get_viewport().size_changed.connect(_layout)
 	var index := 1
 	for data in CARDS:
 		var card := _make_card(data, index)
 		row.add_child(card)
 		cards[data.action] = card
 		index += 1
+	deck = Button.new()
+	deck.custom_minimum_size = Vector2(260, 46)
+	deck.size = Vector2(260, 46)
+	deck.pressed.connect(toggle)
+	add_child(deck)
+	_layout()
+	get_viewport().size_changed.connect(_layout)
+	_set_pose(false, false)
 
 
-## Les cartes sont posées en bas au centre de l'écran (le parent est une CanvasLayer).
+## Positions dans l'écran (le parent est une CanvasLayer, pas un conteneur).
 func _layout() -> void:
 	var view := get_viewport().get_visible_rect().size
 	row.position = Vector2((view.x - row.size.x) / 2.0, view.y - SIZE.y - 86.0)
+	deck.position = Vector2((view.x - deck.size.x) / 2.0, view.y - 74.0)
 
 
 func _make_card(data: Dictionary, number: int) -> Control:
@@ -47,8 +60,8 @@ func _make_card(data: Dictionary, number: int) -> Control:
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var panel := PanelContainer.new()
 	panel.name = "Carte"
-	panel.position = Vector2.ZERO
 	panel.size = SIZE
+	panel.pivot_offset = Vector2(SIZE.x / 2.0, SIZE.y)
 	panel.add_theme_stylebox_override("panel", PixelTheme.box(Color("e8d8c0"), Color("1b1f24"), 8))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	holder.add_child(panel)
@@ -94,10 +107,53 @@ func _make_card(data: Dictionary, number: int) -> Control:
 
 
 func _lift(holder: Control, panel: Control, up: bool) -> void:
-	if holder.get_meta("disabled", false):
+	if holder.get_meta("disabled", false) or not is_open:
 		return
-	var tween := panel.create_tween()
-	tween.tween_property(panel, "position:y", -18.0 if up else 0.0, 0.12)
+	var tween := panel.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(panel, "position:y", -22.0 if up else 0.0, 0.14)
+
+
+## Place les cartes ouvertes ou fermées, avec ou sans animation.
+func _set_pose(open: bool, animate := true) -> void:
+	is_open = open
+	deck.text = "▼  Replier les cartes (I)" if open else "▲  Interventions (I)"
+	if busy_tween and busy_tween.is_valid():
+		busy_tween.kill()
+	if animate:
+		busy_tween = create_tween().set_parallel(true)
+	var index := 0
+	for action in cards:
+		var panel: Control = cards[action].get_meta("panel")
+		var target_y := 0.0 if open else HIDDEN_Y
+		var target_rot: float = FAN[index] if open else 0.0
+		var usable: bool = open and not cards[action].get_meta("disabled", false)
+		panel.mouse_filter = Control.MOUSE_FILTER_STOP if usable else Control.MOUSE_FILTER_IGNORE
+		if animate:
+			var delay: float = index * 0.09 if open else (2 - index) * 0.05
+			var move := busy_tween.tween_property(panel, "position:y", target_y, 0.38 if open else 0.22)
+			move.set_trans(Tween.TRANS_BACK if open else Tween.TRANS_CUBIC)
+			move.set_ease(Tween.EASE_OUT if open else Tween.EASE_IN)
+			move.set_delay(delay)
+			var turn := busy_tween.tween_property(panel, "rotation_degrees", target_rot, 0.38)
+			turn.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(delay)
+		else:
+			panel.position.y = target_y
+			panel.rotation_degrees = target_rot
+		index += 1
+
+
+func toggle() -> void:
+	_set_pose(not is_open)
+
+
+func open_hand() -> void:
+	if not is_open:
+		_set_pose(true)
+
+
+func close_hand() -> void:
+	if is_open:
+		_set_pose(false)
 
 
 func play(action: String) -> void:
@@ -106,8 +162,12 @@ func play(action: String) -> void:
 	Session.command(action)
 	var panel: Control = cards[action].get_meta("panel")
 	var tween := panel.create_tween()
-	tween.tween_property(panel, "position:y", -64.0, 0.12)
-	tween.tween_property(panel, "position:y", 0.0, 0.35)
+	tween.tween_property(panel, "position:y", -90.0, 0.12)
+	tween.tween_property(panel, "modulate:a", 0.0, 0.12)
+	tween.tween_interval(0.25)
+	tween.tween_callback(func():
+		panel.modulate.a = 1.0
+		close_hand())
 
 
 func update_frame(frame: Dictionary) -> void:
@@ -116,13 +176,15 @@ func update_frame(frame: Dictionary) -> void:
 		var holder: Control = cards[action]
 		holder.set_meta("disabled", disabled)
 		var panel: Control = holder.get_meta("panel")
-		panel.modulate = Color(0.55, 0.55, 0.6, 0.85) if disabled else Color.WHITE
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE if disabled else Control.MOUSE_FILTER_STOP
+		panel.self_modulate = Color(0.55, 0.55, 0.6, 0.9) if disabled else Color.WHITE
+		panel.mouse_filter = Control.MOUSE_FILTER_STOP if (is_open and not disabled) else Control.MOUSE_FILTER_IGNORE
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_I:
+				toggle()
 			KEY_1:
 				play("rumeur")
 			KEY_2:

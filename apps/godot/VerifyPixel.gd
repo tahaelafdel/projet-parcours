@@ -30,6 +30,22 @@ func verify() -> void:
 	var capture := args[1] if args.size() > 1 else ""
 	var session = root.get_node("Session")
 	var reglages = root.get_node("Reglages")
+	if mode == "menu":
+		# Menu principal en pixel art : village animé, titre, boutons.
+		var menu = load("res://game/Menu.tscn").instantiate()
+		root.add_child(menu)
+		await create_timer(2.2).timeout
+		if not menu.pixel or menu.town.agents.size() == 0:
+			fail("Menu pixel absent ou village vide")
+			return
+		if capture != "":
+			var shot: Image = menu.get_viewport().get_texture().get_image()
+			if shot == null or shot.save_png(capture) != OK:
+				fail("Capture impossible")
+				return
+		print("PIXEL_MENU_OK agents=%d" % menu.town.agents.size())
+		quit()
+		return
 	var options := {"mode": "live", "population": 40, "seed": 7301, "temporal": "sync", "models": false, "journal": false}
 	if mode == "replay":
 		options = {"mode": "replay", "replay": reglages.default_archive()}
@@ -104,8 +120,13 @@ func verify() -> void:
 	if moved < expected / 4:
 		fail("Habitants immobiles : %d sur %d ont bougé" % [moved, expected])
 		return
+	game.cards.open_hand()
+	await create_timer(1.0).timeout
+	if not game.cards.is_open:
+		fail("La main de cartes ne s'ouvre pas")
+		return
 	if capture != "":
-		await create_timer(0.5).timeout
+		await create_timer(0.3).timeout
 		var image: Image = game.get_viewport().get_texture().get_image()
 		if image == null or image.save_png(capture) != OK:
 			fail("Capture impossible")

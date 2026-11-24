@@ -1,6 +1,6 @@
 # Affichage pixel art
 
-Option du menu **Nouvelle simulation › Affichage pixel art**. Même simulation, même passerelle, même interface que la partie 3D : seul le rendu de la ville change (vue de dessus 3/4). Le moteur Python reste la seule source de vérité ; le rejeu et les campagnes ne sont pas touchés.
+Affichage par défaut (case **Nouvelle simulation › Affichage pixel art**, à décocher pour revenir à la 3D). Même simulation, même passerelle, même interface que la partie 3D : seul le rendu de la ville change (vue de dessus 3/4). Le moteur Python reste la seule source de vérité ; le rejeu et les campagnes ne sont pas touchés.
 
 ![Partie en pixel art](pixel_partie.png)
 
@@ -11,7 +11,8 @@ Option du menu **Nouvelle simulation › Affichage pixel art**. Même simulation
 - **Sol** : tuiles route et herbe en 32 px.
 - **Jour et nuit** : teinte de la scène selon l'heure simulée.
 - **Interface** : l'interface de la partie 3D, avec un thème pixel (angles droits, bordures épaisses, ombre dure).
-- **Cartes d'intervention** : rumeur du puits, bulletin du dispensaire, fermeture du marché (touches 1, 2, 3 ou clic). Elles envoient les mêmes commandes que les boutons, qui sont masqués dans ce mode ; une carte grisée correspond à une action indisponible ou déjà faite (marché fermé).
+- **Menu** : village animé en fond (caméra qui dérive, habitants qui flânent, lumière de fin de journée), titre pixel, les 7 profils en ligne, boutons qui apparaissent en fondu, police pixel `Corvale Pixel` (les lettres accentuées absentes retombent sur la police par défaut). ![Menu pixel](pixel_menu.png)
+- **Cartes d'intervention** : le bouton « Interventions » (touche I) déploie les 3 cartes en éventail avec une animation ; jouer une carte (clic ou touches 1, 2, 3) l'envoie puis replie la main. Rumeur du puits, bulletin du dispensaire, fermeture du marché. Elles envoient les mêmes commandes que les boutons, qui sont masqués dans ce mode ; une carte grisée correspond à une action indisponible ou déjà faite (marché fermé).
 
 ## Palette Corvale (23 couleurs)
 
@@ -28,4 +29,5 @@ Appliquée aux habitants et au tileset par génération ; les décors (généré
 
 - Les images sont produites par une IA : le style des bâtiments, plus détaillé que celui des habitants, ne suit pas strictement la palette.
 - Pas de tuiles d'eau ni de caméra cinématique en mode pixel ; les routes sont posées sans autotuilage (bords en escalier).
-- Les cartes d'intervention couvrent une partie du quartier bas ; la touche H masque l'interface et les cartes.
+- Quand la main est ouverte, les cartes couvrent une partie du quartier bas et la ligne d'aide ; la touche H masque l'interface et les cartes.
+- La police pixel ne contient pas les lettres accentuées.

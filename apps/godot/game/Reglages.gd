@@ -5,7 +5,7 @@ signal changed
 
 const PATH := "user://reglages.cfg"
 const DEFAULTS := {
-	"graphismes/pixel": false,
+	"graphismes/pixel": true,
 	"graphismes/plein_ecran": false,
 	"graphismes/vsync": true,
 	"graphismes/anticrenelage": 2,
