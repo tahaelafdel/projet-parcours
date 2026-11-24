@@ -7,6 +7,7 @@ const SettingsPanel := preload("res://game/SettingsPanel.gd")
 ## paramètres, à propos et sortie.
 
 const GAME_SCENE := "res://game/Game.tscn"
+const PIXEL_SCENE := "res://pixel/PixelGame.tscn"
 
 var town: Town
 var rig: CameraRig
@@ -213,6 +214,14 @@ func _build_new_game() -> void:
 	kafka.button_pressed = OS.execute("docker", PackedStringArray(["--version"])) == 0
 	column.add_child(kafka)
 	fields.kafka = kafka
+	var pixel := CheckButton.new()
+	pixel.text = "Affichage pixel art (au lieu de la 3D)"
+	pixel.tooltip_text = "Même simulation et même interface, rendue en vue de dessus pixel art."
+	pixel.button_pressed = bool(Reglages.get_value("graphismes/pixel"))
+	pixel.toggled.connect(func(on: bool):
+		Reglages.set_value("graphismes/pixel", on)
+		Reglages.save())
+	column.add_child(pixel)
 	var journal := CheckButton.new()
 	journal.text = "Enregistrer un journal rejouable"
 	column.add_child(journal)
@@ -296,4 +305,4 @@ func _start_replay(path: String) -> void:
 
 func start_game(options: Dictionary) -> void:
 	Session.start(options)
-	get_tree().change_scene_to_file(GAME_SCENE)
+	get_tree().change_scene_to_file(PIXEL_SCENE if bool(Reglages.get_value("graphismes/pixel")) else GAME_SCENE)
