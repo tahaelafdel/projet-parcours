@@ -10,6 +10,13 @@ class Action(StrEnum):
     SEEK_CARE = "SEEK_CARE"
     OPEN_SHOP = "OPEN_SHOP"
     CLOSE_SHOP = "CLOSE_SHOP"
+    # Scénario étendu seulement.
+    GO_HOME = "GO_HOME"
+    KEEP_DISTANCE = "KEEP_DISTANCE"
+    GET_TESTED = "GET_TESTED"
+    BUY_MASK = "BUY_MASK"
+    HELP_NEIGHBOR = "HELP_NEIGHBOR"
+    GO_SHOPPING = "GO_SHOPPING"
     GO_TO = "GO_TO"
     SHARE_MESSAGE = "SHARE_MESSAGE"
     IGNORE_MESSAGE = "IGNORE_MESSAGE"
@@ -21,7 +28,16 @@ ROUTINE = {
     "reduire": Action.REDUCE_CONTACTS,
     "isoler": Action.STAY_HOME,
     "dispensaire": Action.SEEK_CARE,
+    # Actions du scénario étendu : proposées seulement quand le moteur les permet
+    # (champ « available » du contexte).
+    "rentrer": Action.GO_HOME,
+    "distance": Action.KEEP_DISTANCE,
+    "tester": Action.GET_TESTED,
+    "masque": Action.BUY_MASK,
+    "aider": Action.HELP_NEIGHBOR,
+    "courses": Action.GO_SHOPPING,
 }
+EXTENDED = ("rentrer", "distance", "tester", "masque", "aider", "courses")
 ENGINE = {action: name for name, action in ROUTINE.items()}
 ENGINE.update({Action.OPEN_SHOP: "maintenir", Action.CLOSE_SHOP: "isoler"})
 
@@ -42,6 +58,9 @@ class Context:
     # Choix en plus de l'action, chacun avec ses valeurs permises :
     # (("croyance", (...)), ("prevenir", (...)), ("aller", (...))).
     choices: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # Actions étendues réalisables à cet instant (scénario étendu) ; non montré
+    # aux modèles, qui reçoivent la liste des actions permises.
+    available: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,6 +80,7 @@ def observed_context(context):
     data = asdict(context)
     del data["market_open"]
     del data["care_accessible"]
+    del data["available"]
     if data["choices"]:
         data["choices"] = {name: list(values) for name, values in data["choices"]}
     else:
@@ -130,6 +150,7 @@ def current_actions(context):
         allowed.append(Action.CLOSE_SHOP)
         if context.market_open:
             allowed.append(Action.OPEN_SHOP)
+    allowed.extend(ROUTINE[name] for name in EXTENDED if name in context.available)
     return tuple(allowed)
 
 
@@ -148,6 +169,7 @@ def world_context(sim, resident, intention, facts=(), memories=()):
         intention,
         tuple(facts),
         tuple(memories)[:5],
+        available=sim.available_actions(resident) if getattr(sim, "extended", False) else (),
     )
 
 

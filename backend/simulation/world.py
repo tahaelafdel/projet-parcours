@@ -104,6 +104,12 @@ def build_world(scenario: Scenario) -> WorldState:
         world.locations[name] = Location(name, x, y)
     for origin, destination in geography["links"]:
         world.add_link(origin, destination)
+    # Lieux propres à un scénario (Corvale étendu : pharmacie, centre de dépistage).
+    extra = data.get("map_extra") or {}
+    for name, (x, y) in extra.get("locations", {}).items():
+        world.locations[name] = Location(name, x, y)
+    for origin, destination in extra.get("links", []):
+        world.add_link(origin, destination)
 
     def connect(a: str, b: str) -> None:
         if a != b:

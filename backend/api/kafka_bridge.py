@@ -27,6 +27,8 @@ ALLOWED = {
     "health": ("from", "to", "severe"),
     "message": ("source", "claim", "aid", "sender", "sent_tick", "trust", "text"),
     "belief": ("source", "changes", "trust", "cause_accurate", "origin"),
+    "test": ("result", "location"),
+    "masque": ("location", "stock_restant", "source"),
 }
 METRIC_KEYS = (
     "tick",
@@ -46,8 +48,16 @@ METRIC_KEYS = (
 
 
 class KafkaBridge:
-    def __init__(self, bootstrap: str, folder: Path, tick_seconds: int = 3600):
+    def __init__(
+        self,
+        bootstrap: str,
+        folder: Path,
+        tick_seconds: int = 3600,
+        schema_version: int = 2,
+    ):
         self.bootstrap = bootstrap
+        # 3 pour le scénario étendu (actions et événements supplémentaires).
+        self.schema_version = schema_version
         self.run_id = str(uuid4())
         self.tick_seconds = tick_seconds
         self.source = folder / "source.sqlite3"
@@ -120,7 +130,7 @@ class KafkaBridge:
                 elif kind in ALLOWED:
                     payload = {k: payload[k] for k in ALLOWED[kind] if k in payload}
                 event = {
-                    "schema_version": 2,
+                    "schema_version": getattr(self, "schema_version", 2),
                     "event_id": f"{self.run_id}:{self.seq}",
                     "run_id": self.run_id,
                     "type": kind,

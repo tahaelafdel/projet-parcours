@@ -14,6 +14,10 @@ def narrative(beliefs):
     return None if any(value in {"inconnue", "indecis"} for value in result) else result
 
 
+# Actions comptées comme précautions (les quatre dernières : scénario étendu).
+PROTECTIVE = {"reduire", "isoler", "rentrer", "distance", "tester", "masque"}
+
+
 class Indicators:
     def __init__(self, db, run_id):
         self.db, self.run_id = db, run_id
@@ -82,7 +86,7 @@ class Indicators:
                     self.adoptions[key] = (adopted, self.seq, receipt_id)
         elif kind == "decision":
             self.decisions += 1
-            self.precautions += payload["action"] in {"reduire", "isoler"}
+            self.precautions += payload["action"] in PROTECTIVE
             origin = self.bulletins.get(key)
             if (
                 origin

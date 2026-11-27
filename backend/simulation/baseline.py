@@ -15,7 +15,15 @@ from ..agents.language import TEMPLATES
 from .world import Contact, DiseaseState as State, Resident, Scenario, build_world
 
 EventKind = Literal[
-    "movement", "contact", "exposure", "health", "message", "belief", "decision"
+    "movement",
+    "contact",
+    "exposure",
+    "health",
+    "message",
+    "belief",
+    "decision",
+    "test",
+    "masque",
 ]
 
 
@@ -76,6 +84,16 @@ class Baseline:
         self.comm = self.data.get("communication") or {}
         self.told: set = set()
         self.autonomous: set = set()
+        # Actions étendues (scénario « Corvale étendu ») : masques, tests,
+        # distance, aide au voisin. Absentes des autres scénarios, dont le
+        # comportement reste identique.
+        self.ext = self.data.get("extended_actions") or {}
+        self.extended = bool(self.ext)
+        self.extra: dict[str, dict] = {}
+        self.mask_stock = int(self.ext.get("masques_par_jour", 0))
+        self.distribution_until = -1
+        self.campaign_until = -1
+        self.crowd: Counter = Counter()
         initial = self.disease["initial_infectious"]
         if (
             len(set(initial)) != len(initial)
@@ -237,6 +255,20 @@ class Baseline:
                     yield from self.warn(sender, target, claim, tick, TEMPLATES[claim])
 
     def destination(self, resident: Resident, minute: int) -> str:
+        if not self.extended or self.sir:
+            return self.base_destination(resident, minute)
+        target = self.extended_destination(resident, minute)
+        if target is None:
+            target = self.base_destination(resident, minute)
+        if (
+            resident.action == "distance"
+            and target != resident.home
+            and self.crowd.get(target, 0) >= int(self.ext.get("seuil_foule", 6))
+        ):
+            return resident.home
+        return target
+
+    def base_destination(self, resident: Resident, minute: int) -> str:
         if self.sir:
             return resident.home
         if resident.action == "isoler":
@@ -273,6 +305,173 @@ class Baseline:
             else resident.home
         )
 
+    # --- Actions étendues -------------------------------------------------
+
+    def status(self, resident_id: str) -> dict:
+        return self.extra.setdefault(
+            resident_id,
+            {"masque_jusqu": -1, "teste": -(10**6), "resultat": "", "positif": -1},
+        )
+
+    def masked(self, resident_id: str) -> bool:
+        return self.status(resident_id)["masque_jusqu"] > self.clock.tick
+
+    def open_at(self, place: str, minute: int) -> bool:
+        if place == "centre_depistage" and self.campaign_until > self.clock.tick:
+            return True
+        hours = self.data["places"].get(place, {}).get("open_hours")
+        if not hours or (place == "marche" and self.market_closed):
+            return False
+        return hours[0] * 60 <= minute < hours[1] * 60
+
+    def known_positive(self, resident_id: str) -> bool:
+        tick = self.status(resident_id)["positif"]
+        return tick >= 0 and self.clock.tick - tick < int(
+            self.ext.get("isolement_positif", 168)
+        )
+
+    def vulnerable_neighbor(self, resident: Resident) -> str | None:
+        for other in sorted(self.world.social.get(resident.id, ())):
+            if (
+                other != resident.id
+                and self.world.residents[other].profile == "vulnerable"
+            ):
+                return other
+        return None
+
+    def available_actions(self, resident: Resident) -> tuple[str, ...]:
+        """Actions étendues réalisables par un habitant à cet instant."""
+        tick = self.clock.tick
+        minute = (tick * self.clock.tick_minutes) % 1440
+        status = self.status(resident.id)
+        options = []
+        if resident.location != resident.home:
+            options.append("rentrer")
+        options.append("distance")
+        if self.open_at("centre_depistage", minute) and tick - status["teste"] >= 24:
+            options.append("tester")
+        if (
+            self.open_at("pharmacie", minute)
+            and self.mask_stock > 0
+            and not self.masked(resident.id)
+        ):
+            options.append("masque")
+        if resident.profile != "vulnerable" and self.vulnerable_neighbor(resident):
+            options.append("aider")
+        if self.open_at("marche", minute):
+            options.append("courses")
+        return tuple(options)
+
+    def rule(self, resident: Resident) -> tuple[str, str]:
+        """Règle de décision : celle d'origine, enrichie dans le scénario étendu."""
+        if not self.extended:
+            return decision_reason(resident)
+        if self.known_positive(resident.id):
+            return "isoler", "Test positif connu : isolement à domicile."
+        action, reason = decision_reason(resident)
+        if action == "dispensaire":
+            return action, reason
+        options = self.available_actions(resident)
+        if resident.state == State.INFECTIOUS and "tester" in options:
+            return "tester", "Symptômes : test au centre de dépistage."
+        if (
+            resident.profile == "vulnerable"
+            and resident.beliefs["cause_presumee"] == "contact_rapproche"
+            and "masque" in options
+        ):
+            return (
+                "masque",
+                "Personne vulnérable qui retient les contacts : achat d'un masque.",
+            )
+        neighbor = self.vulnerable_neighbor(resident) if "aider" in options else None
+        if neighbor and self.world.residents[neighbor].state == State.INFECTIOUS:
+            return "aider", "Voisin vulnérable malade : visite et provisions."
+        return action, reason
+
+    def extended_destination(self, resident: Resident, minute: int) -> str | None:
+        action = resident.action
+        if action == "rentrer":
+            return resident.home
+        if action == "tester":
+            if self.clock.tick - self.status(resident.id)[
+                "teste"
+            ] >= 24 and self.open_at("centre_depistage", minute):
+                return "centre_depistage"
+            return None
+        if action == "masque":
+            if not self.masked(resident.id) and self.open_at("pharmacie", minute):
+                return "pharmacie"
+            return None
+        if action == "aider":
+            neighbor = self.vulnerable_neighbor(resident)
+            if neighbor and 9 * 60 <= minute < 18 * 60:
+                return self.world.residents[neighbor].home
+            return resident.home
+        if action == "courses":
+            return "marche" if self.open_at("marche", minute) else resident.home
+        return None
+
+    def extended_effects(self, resident: Resident, tick: int) -> Iterator[Event]:
+        """Achat ou don de masque, test de dépistage, à l'arrivée sur le lieu."""
+        status = self.status(resident.id)
+        if not self.masked(resident.id):
+            source = None
+            if (
+                resident.action == "masque"
+                and resident.location == "pharmacie"
+                and self.mask_stock > 0
+            ):
+                self.mask_stock -= 1
+                source = "achat"
+            elif resident.location == "marche" and self.distribution_until > tick:
+                source = "distribution"
+            if source:
+                status["masque_jusqu"] = tick + int(self.ext.get("duree_masque", 72))
+                yield Event(
+                    tick,
+                    "masque",
+                    resident.id,
+                    {
+                        "location": resident.location,
+                        "stock_restant": self.mask_stock,
+                        "source": source,
+                    },
+                )
+        if (
+            resident.action == "tester"
+            and resident.location == "centre_depistage"
+            and tick - status["teste"] >= 24
+        ):
+            status["teste"] = tick
+            sensitivity = self.ext.get("sensibilite", {"I": 0.95, "E": 0.5})
+            chance = float(sensitivity.get(str(resident.state), 0.0))
+            positive = self.draw("depistage", tick, resident.id, "test") < chance
+            status["resultat"] = "positif" if positive else "negatif"
+            if positive:
+                status["positif"] = tick
+            yield Event(
+                tick,
+                "test",
+                resident.id,
+                {"result": status["resultat"], "location": resident.location},
+            )
+
+    def contact_factor(self, a: str, b: str) -> float:
+        masks = self.masked(a) + self.masked(b)
+        factor = (1.0, 0.6, 0.4)[masks]
+        residents = self.world.residents
+        if "distance" in (residents[a].action, residents[b].action):
+            factor *= 0.5
+        return round(factor, 3)
+
+    def distribute_masks(self) -> None:
+        """Intervention : masques gratuits au marché pendant 24 h."""
+        self.distribution_until = self.clock.tick + 24
+
+    def testing_campaign(self) -> None:
+        """Intervention : centre de dépistage ouvert jour et nuit pendant 24 h."""
+        self.campaign_until = self.clock.tick + 24
+
     def interactions(self) -> Iterator[Event]:
         tick = self.clock.tick
         start_states = {r.id: r.state for r in self.world.residents.values()}
@@ -283,7 +482,17 @@ class Baseline:
                 groups[resident.location].append(resident.id)
             for location, group in sorted(groups.items()):
                 for a, b in combinations(sorted(group), 2):
-                    contact = Contact(a, b, location, self.clock.tick_minutes)
+                    contact = (
+                        Contact(
+                            a,
+                            b,
+                            location,
+                            self.clock.tick_minutes,
+                            self.contact_factor(a, b),
+                        )
+                        if self.extended
+                        else Contact(a, b, location, self.clock.tick_minutes)
+                    )
                     yield Event(
                         tick,
                         "contact",
@@ -379,13 +588,17 @@ class Baseline:
             deciding = minute in {
                 hour * 60 for hour in self.data["clock"]["decision_hours"]
             }
+            if self.extended:
+                if minute == 0:
+                    self.mask_stock = int(self.ext.get("masques_par_jour", 0))
+                self.crowd = Counter(r.location for r in self.world.residents.values())
             for resident in self.world.residents.values():
                 # Hors heure de décision, seule une décision tardive d'un modèle
                 # (mode asynchrone) peut changer l'action d'un habitant.
                 if deciding or (overrides and resident.id in overrides):
                     reason = "Décision tardive refusée : action précédente conservée."
                     if deciding:
-                        resident.action, reason = decision_reason(resident)
+                        resident.action, reason = self.rule(resident)
                         if recall and resident.action == "maintenir":
                             recalled = recall(resident)
                             if recalled:
@@ -433,6 +646,8 @@ class Baseline:
                         resident.id,
                         {"route": route, "destination": target},
                     )
+                if self.extended:
+                    yield from self.extended_effects(resident, tick)
         self.clock.advance()
         # Les transitions sont datées à la fin du pas, à partir des états avant transition.
         yield from self.interactions()

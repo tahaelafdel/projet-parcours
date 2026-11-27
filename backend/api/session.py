@@ -72,6 +72,13 @@ class Live:
                 "decision": self.decisions.get(key),
                 "memories": self.memories.inspect(key, sim.clock.tick),
             }
+            if sim.extended:
+                status = sim.status(key)
+                residents[key]["etendu"] = {
+                    "masque": sim.masked(key),
+                    "test": status["resultat"],
+                    "positif_connu": sim.known_positive(key),
+                }
         point = sim.curve_point()
         point.update(
             self.indicators.point(
@@ -119,6 +126,18 @@ class Live:
             "activity": list(self.activity),
             "allowed": self.allowed,
         }
+        if sim.extended:
+            hour = sim.clock.tick % 24
+            frame["etendu"] = {
+                "stock_masques": sim.mask_stock,
+                "distribution": sim.distribution_until > sim.clock.tick,
+                "campagne": sim.campaign_until > sim.clock.tick,
+                "ouverts": sorted(
+                    place
+                    for place in sim.data["places"]
+                    if sim.open_at(place, hour * 60)
+                ),
+            }
         if self.recording:
             self.recording.write(json.dumps(frame, ensure_ascii=False) + "\n")
             self.recording.flush()
@@ -129,6 +148,17 @@ class Live:
         pulses = []
         if advance:
             for action in sorted(self.pending):
+                if action in ("distribuer_masques", "campagne_depistage"):
+                    if action == "distribuer_masques":
+                        sim.distribute_masks()
+                    else:
+                        sim.testing_campaign()
+                    self.activity.appendleft(
+                        {"kind": "command", "source": action, "tick": sim.clock.tick}
+                    )
+                    if self.journal:
+                        self.archive_events.append(self.activity[0].copy())
+                    continue
                 if action == "fermer_marche":
                     sim.market_closed = True
                     self.activity.appendleft(
@@ -215,6 +245,21 @@ class Live:
         if decision.get("reason"):
             text += " " + decision["reason"]
         return (text,)
+
+    def extended_facts(self, agent):
+        """Ce que l'habitant sait de son test et de son masque (scénario étendu)."""
+        sim = self.sim
+        if not sim.extended:
+            return ()
+        status = sim.status(agent)
+        facts = []
+        if status["resultat"]:
+            facts.append(
+                f"Mon dernier test ({status['teste']} h) est {status['resultat']}."
+            )
+        if sim.masked(agent):
+            facts.append(f"Je porte un masque jusqu'à {status['masque_jusqu']} h.")
+        return tuple(facts)
 
     def received_messages(self, agent, tick):
         """Messages en langage naturel reçus depuis 24 h, tels qu'ils ont été écrits."""
@@ -375,6 +420,32 @@ class Live:
                 # Les trames restent identiques aux archives antérieures.
                 shown = {k: v for k, v in item.items() if k != "decided_by"}
                 self.decisions[key] = shown | {"reason": reasons[key]}
+            elif event.kind in {"test", "masque"}:
+                pulses.append({"kind": event.kind, "agent": key})
+                if event.kind == "test":
+                    result = event.payload["result"]
+                    title = f"Mon test de dépistage ({event.tick % 24} h)"
+                    text = f"Mon test de dépistage est {result}."
+                else:
+                    title = "Mon masque"
+                    text = (
+                        "J'ai acheté un masque à la pharmacie."
+                        if event.payload["source"] == "achat"
+                        else "J'ai reçu un masque gratuit au marché."
+                    )
+                self.repo.add(
+                    owner=key,
+                    layer="episode",
+                    event=f"{event.kind}:{event.tick}:{key}",
+                    source="moi",
+                    created=event.tick,
+                    available=event.tick,
+                    received=event.tick,
+                    title=title,
+                    text=text,
+                    reliability=1.0,
+                )
+                self.activity.appendleft(item)
             elif event.kind in {"message", "belief", "exposure"}:
                 pulses.append({"kind": event.kind, "agent": key})
                 if event.kind == "message" and event.payload.get("claim") in CLAIMS:
@@ -413,7 +484,13 @@ class Live:
                 )
 
     def command(self, name: str, value: int | None):
-        if name in {"bulletin", "rumeur", "fermer_marche"}:
+        if name in {
+            "bulletin",
+            "rumeur",
+            "fermer_marche",
+            "distribuer_masques",
+            "campagne_depistage",
+        }:
             if name not in self.allowed or self.frame["finished"]:
                 raise ValueError("Action indisponible dans ce scénario")
             if name == "fermer_marche" and self.sim.market_closed:

@@ -144,15 +144,20 @@ def decision_context(session, agent, autonomy=False):
     sim = session.sim
     resident = sim.world.residents[agent]
     tick = sim.clock.tick
-    hits = session.repo.search(
-        agent, "bulletin rumeur contacts boutique", through_tick=tick, limit=3
-    )
+    query = "bulletin rumeur contacts boutique"
+    if sim.extended:
+        query += " test masque voisin"
+    hits = session.repo.search(agent, query, through_tick=tick, limit=3)
     context = world_context(
         sim,
         resident,
-        decision_reason(resident)[0],
+        sim.rule(resident)[0],
         facts=(
-            (*session.last_decision(agent), *session.received_messages(agent, tick))
+            (
+                *session.last_decision(agent),
+                *session.extended_facts(agent),
+                *session.received_messages(agent, tick),
+            )
             if autonomy
             else ()
         ),
@@ -276,7 +281,9 @@ def make_app(
                     from .kafka_bridge import KafkaBridge
 
                     folder = stack.enter_context(TemporaryDirectory(dir=Path.cwd()))
-                    bridge = KafkaBridge(kafka, Path(folder))
+                    bridge = KafkaBridge(
+                        kafka, Path(folder), schema_version=3 if sim.extended else 2
+                    )
                     stack.callback(bridge.close)
                     app.state.projection = bridge.projection
                 live = Live(sim, stream, database, journal)

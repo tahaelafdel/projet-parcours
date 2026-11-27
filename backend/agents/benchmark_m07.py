@@ -104,7 +104,9 @@ async def benchmark(model, gemma=False):
                 {
                     "provider": name,
                     "expected": case["expected"],
-                    "context": asdict(context),
+                    "context": {
+                        k: v for k, v in asdict(context).items() if k != "available"
+                    },
                     "allowed": [a for a in allowed if a in current_actions(context)],
                     "status": status,
                     "selected": proposal.action,
