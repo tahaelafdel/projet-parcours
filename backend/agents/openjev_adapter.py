@@ -14,7 +14,34 @@ LABELS = {
     Action.OPEN_SHOP: "Ouvrir la boutique",
     Action.CLOSE_SHOP: "Fermer la boutique",
     Action.NO_OP: "Conserver l'état",
+    Action.GO_HOME: "Rentrer chez soi maintenant",
+    Action.KEEP_DISTANCE: "Garder ses distances",
+    Action.GET_TESTED: "Se faire tester",
+    Action.BUY_MASK: "Acheter un masque",
+    Action.HELP_NEIGHBOR: "Aider un voisin vulnérable",
+    Action.GO_SHOPPING: "Faire des courses",
 }
+LIMIT = 4096
+
+
+def fit(body):
+    """Garde la requête sous la limite locale : souvenirs, puis messages reçus,
+    puis longueur des faits sont réduits en premier ; le raisonnement rédigé
+    (« Mon raisonnement », « Cause que je crois vraie ») est gardé."""
+
+    def size():
+        return len(json.dumps(body, ensure_ascii=False).encode())
+
+    state = body["state"]
+    while size() > LIMIT and state.get("memories"):
+        state["memories"] = list(state["memories"])[:-1]
+    facts = list(state.get("facts", ()))
+    while size() > LIMIT and any(f.startswith("Message de") for f in facts):
+        facts.remove(next(f for f in facts if f.startswith("Message de")))
+        state["facts"] = facts
+    if size() > LIMIT:
+        state["facts"] = [f[:160] for f in facts]
+    return json.dumps(body, ensure_ascii=False).encode()
 
 
 def decode(payload, allowed):
@@ -47,6 +74,7 @@ class OpenJEV:
     def __init__(self, model: str, port: int = 8791):
         self.model = model
         self.url = f"http://127.0.0.1:{port}/v1/systemone"
+        self.lock = None
 
     async def decide(self, context, allowed_actions):
         candidates = {action: LABELS[action] for action in allowed_actions}
@@ -72,8 +100,8 @@ class OpenJEV:
                 "criteria": {value: value.replace("_", " ") for value in values},
                 "instructions": prompts.get(name, name),
             }
-        raw = json.dumps(body, ensure_ascii=False).encode()
-        if len(raw) > 4096:
+        raw = fit(body)
+        if len(raw) > LIMIT:
             raise ValueError("Contexte OpenJEV hors limite locale")
 
         def run():
@@ -95,4 +123,8 @@ class OpenJEV:
             result.evidence["latency_ms"] = (perf_counter() - start) * 1000
             return result
 
-        return await asyncio.wait_for(asyncio.to_thread(run), 25)
+        # Un seul serveur OpenJEV sert tous les modèles du panel : un appel à la fois.
+        if self.lock is None:
+            self.lock = asyncio.Lock()
+        async with self.lock:
+            return await asyncio.wait_for(asyncio.to_thread(run), 25)

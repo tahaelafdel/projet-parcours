@@ -45,6 +45,32 @@ def openjev_agents(residents, count):
     return sorted(ordered[int(i * step)] for i in range(count))
 
 
+def panel_groups(residents, panel):
+    """Répartit les habitants entre les modèles du panel : groupes disjoints,
+    proportionnels aux parts, chacun réparti entre les profils."""
+    total = len(residents)
+    raw = [(name, share * total / 100) for name, share in panel]
+    counts = {name: int(value) for name, value in raw}
+    left = min(total, round(sum(value for _, value in raw))) - sum(counts.values())
+    for name, value in sorted(raw, key=lambda item: (-(item[1] % 1), item[0]))[:left]:
+        counts[name] += 1
+    chosen = openjev_agents(residents, sum(counts.values()))
+    # Distribution pondérée régulière : chaque modèle reçoit des habitants de
+    # tous les profils plutôt qu'un bloc contigu.
+    groups = {name: [] for name, _ in panel}
+    credit = dict.fromkeys(groups, 0.0)
+    for agent in chosen:
+        for name in groups:
+            credit[name] += counts[name]
+        name = max(
+            (n for n in groups if len(groups[n]) < counts[n]),
+            key=lambda n: (credit[n], -list(groups).index(n)),
+        )
+        credit[name] -= len(chosen)
+        groups[name].append(agent)
+    return {name: sorted(agents) for name, agents in groups.items() if agents}
+
+
 def decider(spec):
     """OpenJEV, un modèle génératif de configs/models/gpu.yaml, ou les deux :
     OpenJEV choisit l'action et le modèle local rédige le reste."""
@@ -108,11 +134,30 @@ async def openjev_step(session, scheduler, provider, agents, autonomy=None):
     return accepted
 
 
+def panel_providers(spec, residents):
+    """Un décideur par modèle du panel ; OpenJEV, s'il est demandé, est partagé
+    et décide l'action de tous les habitants confiés à un modèle."""
+    models = mapping(GPU_CONFIG)["models"]
+    scorer = OpenJEV(spec["model"], spec.get("openjev_port", 8791)) if spec.get("model") else None
+    groups = {}
+    for name, agents in panel_groups(residents, spec["panel"]).items():
+        writer = ChatDecision(name, models[name]["port"], models[name]["sha256"])
+        if scorer:
+            groups[f"openjev+{name}"] = (CombinedDecision(scorer, writer), agents)
+        else:
+            groups[name] = (writer, agents)
+    return groups
+
+
 async def clock(session, scheduler=None, openjev=None):
+    if openjev and openjev.get("panel"):
+        await panel_clock(session, scheduler.mode, openjev)
+        return
     if openjev:
         provider, label = decider(openjev)
         agents = openjev_agents(session.sim.world.residents, openjev.get("agents", 0))
         session.assigned = dict.fromkeys(agents, label)
+        session.evidence_path = Path("results/parties") / f"preuves-{session.id[:8]}.jsonl"
     if scheduler and not openjev:
         models = mapping(MODEL_CONFIG)
         profiles = mapping(PROFILE_CONFIG)
@@ -138,6 +183,42 @@ async def clock(session, scheduler=None, openjev=None):
                     inference=scheduler.journal[archived:],
                 )
                 archived = len(scheduler.journal)
+
+
+async def panel_clock(session, mode, spec):
+    """Boucle d'horloge avec plusieurs modèles à la fois (un ordonnanceur par modèle)."""
+    groups = panel_providers(spec, session.sim.world.residents)
+    session.assigned = {
+        agent: label for label, (_, agents) in groups.items() for agent in agents
+    }
+    session.evidence_path = Path("results/parties") / f"preuves-{session.id[:8]}.jsonl"
+    session.frame = session.capture([])
+    schedulers = {
+        label: Scheduler(mode, late="apply", serial=True) for label in groups
+    }
+    archived = dict.fromkeys(groups, 0)
+    try:
+        while True:
+            await asyncio.sleep(0.6 / session.speed)
+            if session.paused or session.frame["finished"]:
+                continue
+            proposals = {}
+            for label, (provider, agents) in groups.items():
+                proposals.update(
+                    await openjev_step(session, schedulers[label], provider, agents)
+                )
+                if session.paused:
+                    break
+            if session.paused:
+                continue
+            inference = []
+            for label, scheduler in schedulers.items():
+                inference.extend(scheduler.journal[archived[label]:])
+                archived[label] = len(scheduler.journal)
+            session.update(advance=True, overrides=proposals, inference=inference)
+    finally:
+        for scheduler in schedulers.values():
+            await scheduler.close()
 
 
 def decision_context(session, agent, autonomy=False):

@@ -28,6 +28,11 @@ def main():
         help="Modèle de configs/models/gpu.yaml ; avec --openjev, il rédige raison, croyance, message et lieu, et OpenJEV choisit l'action",
     )
     parser.add_argument(
+        "--panel",
+        help="Plusieurs modèles à la fois : « gemma3-1b:30,llama3.2-3b:20 » "
+        "(part de la population en %%) ; avec --openjev, OpenJEV choisit l'action",
+    )
+    parser.add_argument(
         "--openjev-agents",
         type=int,
         default=0,
@@ -63,7 +68,11 @@ def main():
             args.projection,
             args.journal,
             {"population": args.population, "seed": args.seed, "mode": args.mode},
-            {"model": args.openjev, "llm": args.llm, "agents": args.openjev_agents}
+            {"model": args.openjev, "panel": parse_panel(args.panel)}
+            if args.panel and args.openjev
+            else {"panel": parse_panel(args.panel)}
+            if args.panel
+            else {"model": args.openjev, "llm": args.llm, "agents": args.openjev_agents}
             if args.openjev
             else (
                 {"llm": args.llm, "agents": args.openjev_agents} if args.llm else None
@@ -75,6 +84,21 @@ def main():
         port=args.port,
         ws_max_size=4096,
     )
+
+
+def parse_panel(text):
+    """« gemma3-1b:30,llama3.2-3b:20 » → [("gemma3-1b", 30), ("llama3.2-3b", 20)]."""
+    panel = []
+    for item in text.split(","):
+        name, _, share = item.strip().partition(":")
+        if not name or not share.isdigit() or not 0 < int(share) <= 100:
+            raise SystemExit(f"--panel : élément invalide « {item} » (modèle:part)")
+        panel.append((name, int(share)))
+    if sum(share for _, share in panel) > 100 or len(panel) > 3:
+        raise SystemExit("--panel : trois modèles au plus, parts totales ≤ 100 %")
+    if len({name for name, _ in panel}) != len(panel):
+        raise SystemExit("--panel : chaque modèle une seule fois")
+    return panel
 
 
 if __name__ == "__main__":

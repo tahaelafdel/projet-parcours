@@ -10,7 +10,19 @@ signal pause_menu_toggled(open: bool)
 signal leave_requested
 
 const ChartView := preload("res://WorldView.gd")
-const CAPTIONS := {"bulletin": "Annoncer le bulletin", "rumeur": "Injecter la rumeur", "fermer_marche": "Fermer le marché"}
+const CAPTIONS := {"bulletin": "Annoncer le bulletin", "rumeur": "Injecter la rumeur", "fermer_marche": "Fermer le marché", "distribuer_masques": "Distribuer des masques", "campagne_depistage": "Campagne de dépistage"}
+## Noms affichés des actions moteur et des actions proposées aux modèles.
+const ACTION_NAMES := {
+	"maintenir": "suivre sa routine", "reduire": "réduire ses contacts", "isoler": "rester chez soi",
+	"dispensaire": "aller au dispensaire", "rentrer": "rentrer chez soi", "distance": "garder ses distances",
+	"tester": "se faire tester", "masque": "acheter un masque", "aider": "aider un voisin vulnérable",
+	"courses": "faire des courses",
+	"FOLLOW_ROUTINE": "suivre sa routine", "REDUCE_CONTACTS": "réduire ses contacts", "STAY_HOME": "rester chez soi",
+	"SEEK_CARE": "aller au dispensaire", "OPEN_SHOP": "ouvrir la boutique", "CLOSE_SHOP": "fermer la boutique",
+	"NO_OP": "conserver l'état", "GO_HOME": "rentrer chez soi", "KEEP_DISTANCE": "garder ses distances",
+	"GET_TESTED": "se faire tester", "BUY_MASK": "acheter un masque", "HELP_NEIGHBOR": "aider un voisin vulnérable",
+	"GO_SHOPPING": "faire des courses",
+}
 
 var top_clock: Label
 var top_stats: Label
@@ -344,6 +356,42 @@ func set_online(online: bool) -> void:
 	_refresh_buttons(online)
 
 
+## Dossier de preuve d'une décision de modèle : texte rédigé, souvenirs,
+## scores d'OpenJEV pour chaque action, verdict du validateur.
+func _evidence_text(proof: Dictionary) -> String:
+	if proof.is_empty():
+		return ""
+	var text := "\n[b]Preuves[/b]\n"
+	text += "Rédigé par %s · décidé par %s\n" % [Session.decider_label(str(proof.get("modele", "?"))), "OpenJEV 2B" if str(proof.get("decideur", "")) == "openjev" else Session.decider_label(str(proof.get("decideur", "?")))]
+	var written: Dictionary = proof.get("texte", {})
+	if written.has("raison"):
+		text += "« %s »\n" % str(written.raison)
+	if proof.get("action_proposee") != null:
+		var agree: bool = proof.get("accord", false)
+		text += "Le rédacteur proposait : %s %s\n" % [ACTION_NAMES.get(str(proof.action_proposee), str(proof.action_proposee)), "[color=#93c69e](suivi)[/color]" if agree else "[color=#f2d098](non suivi)[/color]"]
+	var scores: Dictionary = proof.get("scores", {})
+	if not scores.is_empty():
+		var keys := scores.keys()
+		keys.sort_custom(func(a, b): return float(scores[a]) > float(scores[b]))
+		text += "Scores d'OpenJEV :\n"
+		for key in keys:
+			var value := float(scores[key])
+			var bar := "█".repeat(int(round(value * 12))) + "░".repeat(12 - int(round(value * 12)))
+			var mark := "[color=#e0a23a]%s[/color]" if str(key) == str(proof.get("action", "")) else "%s"
+			text += (mark % ("%s %3d %% %s" % [bar, int(round(value * 100)), ACTION_NAMES.get(str(key), str(key))])) + "\n"
+	var memories: Array = proof.get("souvenirs", [])
+	if not memories.is_empty():
+		text += "Souvenirs consultés : %d\n" % memories.size()
+		for memory in memories.slice(0, 3):
+			text += "· %s\n" % str(memory).left(90)
+	var times: Dictionary = proof.get("latences", {})
+	var verdict := "accepté par le validateur" if str(proof.get("verdict", "")) == "accepte" else "[color=#f2d098]repli sur la règle[/color]"
+	text += "Verdict : %s" % verdict
+	if times.get("redaction_ms") != null and times.get("decision_ms") != null:
+		text += " · rédaction %.1f s, décision %.1f s" % [float(times.redaction_ms) / 1000.0, float(times.decision_ms) / 1000.0]
+	return text + "\n"
+
+
 func _refresh_buttons(online: bool) -> void:
 	var frame := Session.frame
 	var finished: bool = frame.get("finished", false)
@@ -351,6 +399,9 @@ func _refresh_buttons(online: bool) -> void:
 	speed.disabled = not online or finished
 	for action in commands:
 		commands[action].disabled = not online or finished or action not in frame.get("allowed", []) or (action == "fermer_marche" and frame.get("market_closed", false))
+		# Interventions du scénario étendu : absentes des autres scénarios.
+		if action in ["distribuer_masques", "campagne_depistage"]:
+			commands[action].visible = action in frame.get("allowed", []) and not commands[action].has_meta("cache")
 
 
 func update_frame(frame: Dictionary) -> void:
@@ -429,8 +480,17 @@ func _refresh_inspector(frame: Dictionary) -> void:
 	var text := "[b]%s[/b]\n%s · %s\n" % [str(selected).replace("_", " "), str(agent.profile).capitalize(), provider]
 	text += "[color=#%s]%s[/color] · %s\n\n" % [color.to_html(false), UiTheme.STATE_NAMES.get(state, state), str(agent.location).replace("_", " ")]
 	text += "Cause retenue : %s\nConfiance : %.0f %%\n" % [str(agent.beliefs.cause_presumee).replace("_", " "), float(agent.trust) * 100]
+	var extended: Dictionary = agent.get("etendu", {})
+	if not extended.is_empty():
+		var parts := PackedStringArray()
+		parts.append("Masque porté" if extended.get("masque", false) else "Sans masque")
+		if str(extended.get("test", "")) != "":
+			parts.append("dernier test %s" % str(extended.test))
+		if extended.get("positif_connu", false):
+			parts.append("[color=#f58273]se sait positif[/color]")
+		text += " · ".join(parts) + "\n"
 	if agent.decision is Dictionary:
-		text += "\n[b]Dernière décision[/b] : %s\n%s\n" % [agent.decision.action, agent.decision.reason]
+		text += "\n[b]Dernière décision[/b] : %s\n%s\n" % [ACTION_NAMES.get(str(agent.decision.action), str(agent.decision.action)), agent.decision.reason]
 		var choix: Dictionary = agent.decision.get("choix", {})
 		var lines := {
 			"croyance": "Croit désormais : %s",
@@ -451,6 +511,7 @@ func _refresh_inspector(frame: Dictionary) -> void:
 				if key == "souvenirs_consultes":
 					value = " / ".join(PackedStringArray(choix[key]))
 				text += lines[key] % (value if key in ["message", "message_refuse", "sortie_de_role", "souvenirs_consultes"] else value.replace("_", " ")) + "\n"
+		text += _evidence_text(agent.decision.get("preuve", {}))
 	else:
 		text += "\nPremière décision en attente.\n"
 	if not agent.memories.is_empty():

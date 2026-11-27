@@ -11,13 +11,16 @@ signal failed(message: String)
 
 const START_TIMEOUT := 90.0
 ## Modèles génératifs servis sur GPU (miroir de configs/models/gpu.yaml).
+## « vram » : mémoire vidéo nette mesurée (Mio, docs/modeles_gpu.md et panel réel).
 const MODELS := {
-	"gemma3-1b": {"nom": "Gemma 3 1B", "fichier": "gemma3-1b.gguf", "port": 18901},
-	"llama3.2-3b": {"nom": "Llama 3.2 3B", "fichier": "llama3.2-3b.gguf", "port": 18902},
-	"phi4-mini": {"nom": "Phi-4 mini", "fichier": "phi4-mini.gguf", "port": 18903},
-	"qwen3-4b": {"nom": "Qwen3 4B", "fichier": "qwen3-4b.gguf", "port": 18904},
-	"gemma3-4b": {"nom": "Gemma 3 4B", "fichier": "gemma3-4b.gguf", "port": 18905},
+	"gemma3-1b": {"nom": "Gemma 3 1B", "fichier": "gemma3-1b.gguf", "port": 18901, "vram": 920},
+	"llama3.2-3b": {"nom": "Llama 3.2 3B", "fichier": "llama3.2-3b.gguf", "port": 18902, "vram": 2500},
+	"phi4-mini": {"nom": "Phi-4 mini", "fichier": "phi4-mini.gguf", "port": 18903, "vram": 3050},
+	"qwen3-4b": {"nom": "Qwen3 4B", "fichier": "qwen3-4b.gguf", "port": 18904, "vram": 3300},
+	"gemma3-4b": {"nom": "Gemma 3 4B", "fichier": "gemma3-4b.gguf", "port": 18905, "vram": 3350},
 }
+const OPENJEV_VRAM := 4320
+const EMBED_VRAM := 600
 
 var options := {}
 var frame := {}
@@ -36,6 +39,8 @@ var log_lines: PackedStringArray = []
 var pipes: Array = []
 var openjev_pid := -1
 var model_pid := -1
+## Tous les serveurs de modèles lancés (panel de plusieurs modèles).
+var model_pids: Array = []
 ## Serveurs à démarrer avant la passerelle (OpenJEV, puis le modèle rédacteur).
 var services: Array = []
 const KAFKA_PORT := 19092
@@ -110,6 +115,16 @@ func _start_services() -> void:
 		var port := _free_port(int(Reglages.get_value("simulation/port")))
 		base = "http://127.0.0.1:%d" % port
 		var decider := str(options.get("decider", "rules"))
+		var panel: Array = options.get("panel", [])
+		if mode == "live" and decider == "panel" and not panel.is_empty():
+			# Panel : OpenJEV (s'il décide l'action), puis chaque modèle rédacteur.
+			gateway_port = port
+			services = ["openjev"] if options.get("openjev", true) else []
+			for entry in panel:
+				services.append(str(entry.model))
+			_launch_embeddings()
+			_next_service()
+			return
 		if mode == "live" and (decider == "openjev" or MODELS.has(decider)):
 			# Les modèles d'abord : la passerelle ne démarre qu'une fois chargés.
 			gateway_port = port
@@ -152,6 +167,14 @@ func _normalize_decider() -> void:
 			options.decider = old
 
 
+## Mémoire vidéo estimée d'un panel (Mio) : OpenJEV, BGE-M3 et rédacteurs.
+func panel_vram(panel: Array, with_openjev: bool) -> int:
+	var total := EMBED_VRAM + (OPENJEV_VRAM if with_openjev else 0)
+	for entry in panel:
+		total += int(MODELS.get(str(entry.model), {}).get("vram", 0))
+	return total
+
+
 func decider_label(name: String) -> String:
 	if name.begins_with("openjev+"):
 		return "OpenJEV 2B (action) + %s (rédaction)" % decider_label(name.trim_prefix("openjev+"))
@@ -181,11 +204,16 @@ func _launch_model(name: String) -> bool:
 		_fail("Modèle ou llama.cpp introuvable : %s · %s. Réglez les chemins dans Paramètres › Simulation." % [runner, file])
 		return false
 	var args := PackedStringArray(["-m", file, "-ngl", "99", "-c", "2048", "-np", "1", "--host", "127.0.0.1", "--port", str(int(MODELS[name].port))])
+	if str(options.get("decider", "")) == "panel":
+		# Plusieurs modèles : llama.cpp place sur le GPU ce qui tient encore,
+		# le reste sur le processeur (plus lent).
+		args = PackedStringArray(["-m", file, "--fit", "on", "-c", "2048", "-np", "1", "--host", "127.0.0.1", "--port", str(int(MODELS[name].port))])
 	var result := OS.execute_with_pipe(runner, args, false)
 	if result.is_empty() or int(result.get("pid", -1)) <= 0:
 		_fail("Impossible de lancer %s." % runner)
 		return false
 	model_pid = int(result.pid)
+	model_pids.append(model_pid)
 	pipes.append_array([result.get("stdio"), result.get("stderr")])
 	status_changed.emit("Chargement de %s sur le GPU…" % decider_label(name))
 	return true
@@ -248,8 +276,11 @@ func stop() -> void:
 	if openjev_pid > 0:
 		_kill(openjev_pid)
 	openjev_pid = -1
-	if model_pid > 0:
+	if model_pid > 0 and not model_pids.has(model_pid):
 		_kill(model_pid)
+	for process in model_pids:
+		_kill(int(process))
+	model_pids = []
 	model_pid = -1
 	services = []
 	if embed_pid > 0:
@@ -310,10 +341,19 @@ func _launch(port: int) -> bool:
 	else:
 		args.append_array(["--population", str(int(options.get("population", 60))), "--seed", str(int(options.get("seed", 4207))), "--mode", str(options.get("temporal", "sync"))])
 		var decider := str(options.get("decider", "rules"))
+		if options.get("scenario", "classique") == "etendu":
+			args.append_array(["--config", "configs/runs/etendu.yaml"])
 		var share := 0 if options.get("share", "part") == "all" else maxi(1, roundi(int(options.get("population", 60)) * 0.3))
 		if embed_pid > 0:
 			args.append_array(["--embeddings", "http://127.0.0.1:%d" % EMBED_PORT])
-		if decider == "gemma_pilot":
+		if decider == "panel":
+			var parts := PackedStringArray()
+			for entry in options.get("panel", []):
+				parts.append("%s:%d" % [str(entry.model), int(entry.share)])
+			args.append_array(["--panel", ",".join(parts)])
+			if options.get("openjev", true):
+				args.append_array(["--openjev", "open-jev"])
+		elif decider == "gemma_pilot":
 			args.append("--local-models")
 		elif decider == "openjev":
 			args.append_array(["--openjev", "open-jev", "--openjev-agents", str(share)])

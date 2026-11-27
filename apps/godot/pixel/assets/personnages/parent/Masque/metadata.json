@@ -1,0 +1,66 @@
+{
+  "state": {
+    "character": {
+      "id": "947193a0-13fc-40fb-a06c-c7f446ffba7f",
+      "name": "Masque",
+      "prompt": "parent, adult woman in a warm orange cardigan and long skirt, ponytail, white surgical face mask, small school bag on one shoulder",
+      "size": {
+        "width": 64,
+        "height": 64
+      },
+      "template_id": "mannequin",
+      "directions": 8,
+      "view": "low top-down",
+      "created_at": "2026-11-27T19:32:20.278964+00:00"
+    },
+    "folder": "Masque",
+    "frames": {
+      "rotations": {
+        "south": "Masque/rotations/south.png",
+        "south-east": "Masque/rotations/south-east.png",
+        "east": "Masque/rotations/east.png",
+        "north-east": "Masque/rotations/north-east.png",
+        "north": "Masque/rotations/north.png",
+        "north-west": "Masque/rotations/north-west.png",
+        "west": "Masque/rotations/west.png",
+        "south-west": "Masque/rotations/south-west.png"
+      },
+      "animations": {
+        "marche": {
+          "south": [
+            "Masque/animations/marche/south/frame_000.png",
+            "Masque/animations/marche/south/frame_001.png",
+            "Masque/animations/marche/south/frame_002.png",
+            "Masque/animations/marche/south/frame_003.png",
+            "Masque/animations/marche/south/frame_004.png",
+            "Masque/animations/marche/south/frame_005.png"
+          ],
+          "east": [
+            "Masque/animations/marche/east/frame_000.png",
+            "Masque/animations/marche/east/frame_001.png",
+            "Masque/animations/marche/east/frame_002.png",
+            "Masque/animations/marche/east/frame_003.png",
+            "Masque/animations/marche/east/frame_004.png",
+            "Masque/animations/marche/east/frame_005.png"
+          ],
+          "north": [
+            "Masque/animations/marche/north/frame_000.png",
+            "Masque/animations/marche/north/frame_001.png",
+            "Masque/animations/marche/north/frame_002.png",
+            "Masque/animations/marche/north/frame_003.png",
+            "Masque/animations/marche/north/frame_004.png",
+            "Masque/animations/marche/north/frame_005.png"
+          ],
+          "west": [
+            "Masque/animations/marche/west/frame_000.png",
+            "Masque/animations/marche/west/frame_001.png",
+            "Masque/animations/marche/west/frame_002.png",
+            "Masque/animations/marche/west/frame_003.png",
+            "Masque/animations/marche/west/frame_004.png",
+            "Masque/animations/marche/west/frame_005.png"
+          ]
+        }
+      }
+    }
+  }
+}

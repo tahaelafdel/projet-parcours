@@ -8,7 +8,7 @@
 | A2 | Socle | Vérifié | Messages rédigés en langage naturel, lus par le moteur et par les destinataires ; 2 à 6 changements de croyance par run après un message, dans 5 runs sur 5. [Résultats](resultats_conformite.md#a2--messages-en-langage-naturel-bras-l-contre-p-et-a) · `tests/test_langage.py`. Combinaison OpenJEV + rédacteur local mesurée sur 5 graines : [O/J](resultats_conformite.md#oj--openjev-pour-laction-modèle-local-pour-le-reste-avenant-du-18-novembre). |
 | A3 | Standard | Vérifié | Profils différents face au même message : seuils de confiance et décisions différentes ; [pilote M06](verification_m06.json) et inspecteur. |
 | A4 | Standard | Vérifié | Réponses absentes, invalides, hors rôle ou périmées tracées et comptées ; repli à règles ; taux de sortie de rôle mesuré (0 sur environ 3 600 textes). [Incidents](incidents_m13.md) · [Résultats](resultats_conformite.md). |
-| A5 | Standard | Vérifié | Gemma 3 4B et 1B attribués selon le rôle et l’expérience du profil (allocation du scénario) ; cinq modèles de tailles différentes sur GPU. [Hybride](experiment_hybrid_m12.md) · [Modèles](modeles_gpu.md). |
+| A5 | Standard | Vérifié | Gemma 3 4B et 1B attribués selon le rôle et l’expérience du profil (allocation du scénario) ; cinq modèles de tailles différentes sur GPU. [Hybride](experiment_hybrid_m12.md) · [Modèles](modeles_gpu.md). Panel de 2 à 3 modèles à la fois avec OpenJEV en décideur final (scénario étendu, partie réelle Gemma 3 1B + Llama 3.2 3B). [Actions étendues](actions_etendues.md). |
 | A6 | Standard | Vérifié | 42 agents à règles avec 18 agents LLM dans la même simulation ; répartition justifiée par profil et par budget. |
 | B1 | Socle | Vérifié | [Définition et seuils](kpis.md) préenregistrés. |
 | B2 | Socle | Vérifié | Consensus, exactitude, précautions et émergence calculés pendant le run et affichés dans Godot, relus depuis Kafka avec l’option Flux Kafka. |
@@ -23,8 +23,8 @@
 | C7 | Excellence | Vérifié | Décalage événement → indicateur sous charge : 42 ms à 40 habitants, 1,2 s à 120 (consommateur limitant). [Charge](charge_m13.md). |
 | C8 | Excellence | Prêt | Deux tailles de population lançables depuis le jeu ; à montrer en soutenance. |
 | D1 | Socle | Vérifié | Jeu 3D en direct : santé, déplacements, messages, croyances. [Jeu](jeu_3d.md). |
-| D2 | Socle | Vérifié | Inspecteur : mémoire, messages reçus, souvenirs consultés, raison de la dernière décision, règle appliquée pour un agent à règles. |
-| D3 | Socle | Vérifié | Bulletin, rumeur et fermeture du marché injectés en direct. |
+| D2 | Socle | Vérifié | Inspecteur : mémoire, messages reçus, souvenirs consultés, raison de la dernière décision, règle appliquée pour un agent à règles. Dossier de preuve par décision de modèle : texte rédigé, souvenirs, scores OpenJEV par action, verdict ; fiche de lieu au clic. [Actions étendues](actions_etendues.md). |
+| D3 | Socle | Vérifié | Bulletin, rumeur et fermeture du marché injectés en direct. Scénario étendu : distribution de masques et campagne de dépistage en cartes. |
 | E1 | Socle | Vérifié | Baseline à règles dans toutes les campagnes. [Rapport](rapport_technique.md). |
 | E2 | Socle | Vérifié | 5 runs par configuration, au moins 2 configurations par contraste, dispersion publiée (consensus non nul avec la diffusion aléatoire). |
 | E3 | Socle | Vérifié | Rejeu scellé sans modèle ; archive M10 reproduite à l’identique (337 trames). [Rejeu](rejeu_m10.md). |

@@ -109,18 +109,27 @@ func _load_preview() -> Dictionary:
 	return data if data is Dictionary else {}
 
 
-func _page(name: String, left := true) -> VBoxContainer:
+func _page(name: String, left := true, scroll := false) -> VBoxContainer:
 	var holder := MarginContainer.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE if left else Control.PRESET_CENTER)
 	if left:
 		holder.offset_right = 590
 	for side in ["left", "right", "top", "bottom"]:
-		holder.add_theme_constant_override("margin_" + side, 56)
+		holder.add_theme_constant_override("margin_" + side, 56 if not scroll else 40)
 	ui.add_child(holder)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	holder.add_child(column)
+	if scroll:
+		# Page longue (nouvelle simulation) : défilement vertical, largeur fixe.
+		var scroller := ScrollContainer.new()
+		scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		holder.add_child(scroller)
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.alignment = BoxContainer.ALIGNMENT_BEGIN
+		scroller.add_child(column)
+	else:
+		holder.add_child(column)
 	pages[name] = holder
 	return column
 
@@ -191,7 +200,8 @@ func _build_main() -> void:
 
 
 func _build_new_game() -> void:
-	var column := _page("new")
+	var column := _page("new", true, true)
+	column.add_theme_constant_override("separation", 8)
 	column.add_child(UiTheme.label("Nouvelle simulation", 34))
 	column.add_child(UiTheme.label("Population", 17, UiTheme.MUTED))
 	var population_row := HBoxContainer.new()
@@ -226,14 +236,22 @@ func _build_new_game() -> void:
 	temporal.add_item("Asynchrone : le monde avance sans attendre")
 	column.add_child(temporal)
 	fields.temporal = temporal
+	column.add_child(UiTheme.label("Scénario", 17, UiTheme.MUTED))
+	var scenario := OptionButton.new()
+	scenario.add_item("Corvale classique (4 actions)")
+	scenario.add_item("Corvale étendu : tests, masques, distance, aide…")
+	scenario.select(1)
+	column.add_child(scenario)
+	fields.scenario = scenario
 	column.add_child(UiTheme.label("Qui décide pour les habitants", 17, UiTheme.MUTED))
 	var decider_row := HBoxContainer.new()
 	decider_row.add_theme_constant_override("separation", 8)
 	column.add_child(decider_row)
 	var decider := OptionButton.new()
 	decider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var ids := ["rules", "openjev"]
+	var ids := ["rules", "panel", "openjev"]
 	decider.add_item("Règles du moteur")
+	decider.add_item("Panel : plusieurs modèles à la fois")
 	decider.add_item("OpenJEV 2B (GPU)")
 	for name in Session.MODELS:
 		decider.add_item("%s (GPU)" % Session.MODELS[name].nom)
@@ -267,13 +285,82 @@ func _build_new_game() -> void:
 	column.add_child(writer_row)
 	fields.writer = writer
 	fields.writer_ids = writer_ids
+	# Panel : jusqu'à trois modèles, chacun avec sa part de la population.
+	var panel_box := VBoxContainer.new()
+	panel_box.add_theme_constant_override("separation", 4)
+	column.add_child(panel_box)
+	fields.panel_rows = []
+	var model_ids: Array = [""]
+	for name in Session.MODELS:
+		model_ids.append(name)
+	fields.panel_model_ids = model_ids
+	var defaults := [["gemma3-1b", 30], ["llama3.2-3b", 20], ["", 10]]
+	var vram_label := UiTheme.label("", 14, UiTheme.MUTED)
+	vram_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var openjev_final := CheckButton.new()
+	openjev_final.text = "OpenJEV décide l’action finale"
+	openjev_final.tooltip_text = "OpenJEV lit le texte rédigé par le modèle et la mémoire de l’habitant, puis choisit l’action."
+	openjev_final.button_pressed = true
+	fields.openjev_final = openjev_final
+	var refresh_panel := func(_value = 0):
+		var total := 0
+		var chosen_panel := _panel_entries()
+		for entry in chosen_panel:
+			total += int(entry.share)
+		var vram: int = Session.panel_vram(chosen_panel, openjev_final.button_pressed)
+		var text := "Mémoire vidéo estimée : %.1f Go sur 8 Go." % (vram / 1024.0 + 1.9)
+		if vram / 1024.0 + 1.9 > 7.8:
+			text += " Ce qui dépasse tourne sur le processeur (plus lent) : préférez le mode asynchrone."
+		if total > 100:
+			text = "Parts totales : %d %% (100 %% au plus)." % total
+		elif chosen_panel.is_empty():
+			text = "Choisissez au moins un modèle."
+		vram_label.text = text
+		if fields.has("launch"):
+			fields.launch.disabled = ids[decider.selected] == "panel" and (total > 100 or chosen_panel.is_empty())
+	for row_index in 3:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var pick := OptionButton.new()
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pick.add_item("Aucun")
+		for name in Session.MODELS:
+			pick.add_item(str(Session.MODELS[name].nom))
+		pick.select(model_ids.find(defaults[row_index][0]))
+		var part := HSlider.new()
+		part.min_value = 5
+		part.max_value = 60
+		part.step = 5
+		part.value = defaults[row_index][1]
+		part.custom_minimum_size.x = 120
+		part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var part_label := UiTheme.label("%d %%" % int(part.value), 15)
+		part_label.custom_minimum_size.x = 52
+		part.value_changed.connect(func(v: float):
+			part_label.text = "%d %%" % int(v)
+			refresh_panel.call())
+		pick.item_selected.connect(refresh_panel)
+		row.add_child(pick)
+		row.add_child(part)
+		row.add_child(part_label)
+		panel_box.add_child(row)
+		fields.panel_rows.append({"pick": pick, "part": part})
+	openjev_final.toggled.connect(refresh_panel)
+	panel_box.add_child(openjev_final)
+	panel_box.add_child(vram_label)
 	var decisions_hint := UiTheme.label("", 14, UiTheme.MUTED)
 	decisions_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(decisions_hint)
 	var refresh_hint := func(_index := 0):
 		var chosen: String = ids[decider.selected]
-		share.disabled = chosen in ["rules", "gemma_pilot"]
+		share.disabled = chosen in ["rules", "gemma_pilot", "panel"]
+		share.visible = chosen != "panel"
 		writer_row.visible = chosen == "openjev"
+		panel_box.visible = chosen == "panel"
+		refresh_panel.call()
+		if chosen == "panel":
+			decisions_hint.text = "Chaque modèle rédige le raisonnement, la croyance et le message de ses habitants ; OpenJEV lit ce texte et la mémoire de l’habitant, puis choisit l’action. Les autres suivent les règles."
+			return
 		if chosen == "openjev" and writer.selected > 0:
 			decisions_hint.text = "OpenJEV choisit l’action ; le modèle local écrit la raison, la croyance, le message et le lieu. Environ 2 s par habitant."
 			return
@@ -312,6 +399,20 @@ func _build_new_game() -> void:
 	column.add_child(actions)
 	fields.launch = UiTheme.button(actions, "Lancer la simulation", _start_live, 48)
 	UiTheme.button(actions, "Retour", func(): show_page("main"), 48)
+	_fit_width(column)
+
+
+## Les listes et textes longs ne doivent pas élargir la colonne du menu.
+func _fit_width(node: Node) -> void:
+	for child in node.get_children():
+		if child is OptionButton:
+			child.clip_text = true
+			child.fit_to_longest_item = false
+		elif child is CheckButton:
+			child.clip_text = true
+		elif child is Label:
+			child.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_fit_width(child)
 
 
 func _build_connect() -> void:
@@ -373,11 +474,27 @@ func _start_live() -> void:
 		"seed": int(fields.seed.value),
 		"temporal": "sync" if fields.temporal.selected == 0 else "async",
 		"decider": fields.decider_ids[fields.decider.selected],
+		"scenario": "etendu" if fields.scenario.selected == 1 else "classique",
+		"panel": _panel_entries(),
+		"openjev": fields.openjev_final.button_pressed,
 		"share": "all" if fields.share.selected == 1 else "part",
 		"writer": fields.writer_ids[fields.writer.selected],
 		"kafka": fields.kafka.button_pressed,
 		"journal": fields.journal.button_pressed,
 	})
+
+
+## Lignes du panel où un modèle est choisi (un même modèle n'est compté qu'une fois).
+func _panel_entries() -> Array:
+	var entries := []
+	var seen := {}
+	for row in fields.get("panel_rows", []):
+		var name: String = fields.panel_model_ids[row.pick.selected]
+		if name == "" or seen.has(name):
+			continue
+		seen[name] = true
+		entries.append({"model": name, "share": int(row.part.value)})
+	return entries
 
 
 func _start_replay(path: String) -> void:

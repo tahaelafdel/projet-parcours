@@ -14,6 +14,10 @@ Affichage par défaut (case **Nouvelle simulation › Affichage pixel art**, à 
 - **Menu** : village animé en fond (caméra qui dérive, habitants qui flânent, lumière de fin de journée), titre pixel, les 7 profils en ligne, boutons qui apparaissent en fondu, police pixel `Corvale Pixel` (les lettres accentuées absentes retombent sur la police par défaut). ![Menu pixel](pixel_menu.png)
 - **Cartes d'intervention** : le bouton « Interventions » (touche I) déploie les 3 cartes en éventail avec une animation ; jouer une carte (clic ou touches 1, 2, 3) l'envoie puis replie la main. Rumeur du puits, bulletin du dispensaire, fermeture du marché. Elles envoient les mêmes commandes que les boutons, qui sont masqués dans ce mode ; une carte grisée correspond à une action indisponible ou déjà faite (marché fermé).
 
+## Scénario étendu
+
+Habitants masqués (état `Masque`), pharmacie, centre de dépistage, icônes d'action, deux cartes de plus, calques Santé / Croyances / Modèles, bulle au survol et fiche de lieu : voir [actions étendues](actions_etendues.md).
+
 ## Palette Corvale (23 couleurs)
 
 `#1b1f24 #2e3640 #4a5560 #6e7a82 #a4adb0 #d9dcd6` (gris), `#2f4a3a #476b4a #6f9a5a #9bc16c` (verts), `#4a3a2e #6e5640 #a07f58 #d2b184` (terres), `#b0413e` (infection), `#e0a23a` (ambre), `#3f7fb5 #8fc3d9` (eau), `#e8d8c0 #c79a76 #8a5a3c` (peaux), `#f2efe6` (blanc), `#7a4f8c` (violet).

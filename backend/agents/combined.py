@@ -9,6 +9,7 @@ raisonnement, et choisit seul l'action parmi celles qui sont permises.
 from dataclasses import replace
 
 from .decisions import Proposal
+from .openjev_adapter import LABELS
 
 
 class CombinedDecision:
@@ -31,6 +32,9 @@ class CombinedDecision:
             facts = (*facts, "Mon raisonnement : " + str(choix["raison"]))
         if choix.get("croyance"):
             facts = (*facts, "Cause que je crois vraie : " + str(choix["croyance"]))
+        if written and written.action in allowed_actions:
+            label = LABELS.get(written.action, str(written.action))
+            facts = (*facts, "Ce que j'envisage de faire : " + label)
         # OpenJEV ne répond qu'à la question de l'action (pas de choix annexes).
         decision = await self.openjev.decide(
             replace(context, facts=facts, choices=()), allowed_actions
@@ -40,7 +44,12 @@ class CombinedDecision:
             decideur="openjev",
             redacteur=self.writer.model,
             action_proposee_par_le_redacteur=str(written.action) if written else None,
+            accord_redacteur=bool(written) and written.action == decision.action,
             redaction=written.evidence if written else self.evidence.get("redaction"),
+            latences={
+                "redaction_ms": (written.evidence or {}).get("latency_ms") if written else None,
+                "decision_ms": decision.evidence.get("latency_ms"),
+            },
         )
         if choix:
             evidence["choix"] = choix

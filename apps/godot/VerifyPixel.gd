@@ -43,12 +43,25 @@ func verify() -> void:
 			if shot == null or shot.save_png(capture) != OK:
 				fail("Capture impossible")
 				return
-		print("PIXEL_MENU_OK agents=%d" % menu.town.agents.size())
+		# Page « Nouvelle simulation » avec le panel de modèles.
+		menu.show_page("new")
+		menu.fields.decider.select(menu.fields.decider_ids.find("panel"))
+		menu.fields.decider.item_selected.emit(menu.fields.decider.selected)
+		await create_timer(0.8).timeout
+		if menu.fields.launch.disabled or menu._panel_entries().size() != 2:
+			fail("Panel du menu invalide : %s" % str(menu._panel_entries()))
+			return
+		if capture != "":
+			var shot2: Image = menu.get_viewport().get_texture().get_image()
+			shot2.save_png(capture.replace(".png", "_panel.png"))
+		print("PIXEL_MENU_OK agents=%d panel=%s" % [menu.town.agents.size(), str(menu._panel_entries())])
 		quit()
 		return
 	var options := {"mode": "live", "population": 40, "seed": 7301, "temporal": "sync", "models": false, "journal": false}
 	if mode == "replay":
 		options = {"mode": "replay", "replay": reglages.default_archive()}
+	if mode == "etendu":
+		options["scenario"] = "etendu"
 	session.start(options)
 	var game = load("res://pixel/PixelGame.tscn").instantiate()
 	root.add_child(game)
@@ -66,7 +79,7 @@ func verify() -> void:
 	for child in game.town.get_children():
 		if child is Label:
 			places += 1
-	if places < 6:
+	if places < (8 if mode == "etendu" else 6):
 		fail("Lieux publics manquants : %d" % places)
 		return
 	var missing := []
@@ -93,7 +106,7 @@ func verify() -> void:
 		fail("Sélection au clic impossible")
 		return
 	if not session.is_replay():
-		if game.cards.cards.size() != 3:
+		if game.cards._visible().size() < 3:
 			fail("Cartes d'intervention absentes")
 			return
 		if game.cards.cards["rumeur"].get_meta("disabled", true):
@@ -120,6 +133,10 @@ func verify() -> void:
 	if moved < expected / 4:
 		fail("Habitants immobiles : %d sur %d ont bougé" % [moved, expected])
 		return
+	if mode == "etendu":
+		await verify_extended(session, game)
+		if failed:
+			return
 	game.cards.open_hand()
 	await create_timer(1.0).timeout
 	if not game.cards.is_open:
@@ -134,3 +151,49 @@ func verify() -> void:
 	print("PIXEL_OK mode=%s agents=%d lieux=%d bougé=%d tick=%d" % [mode, expected, places, moved, int(session.frame.tick)])
 	session.stop()
 	quit()
+
+
+## Scénario étendu : 5 cartes, tests et masques, icônes, calques, fiche de lieu.
+func verify_extended(session, game) -> void:
+	if game.cards._visible().size() != 5:
+		fail("Cartes du scénario étendu : %d au lieu de 5" % game.cards._visible().size())
+		return
+	session.command("speed", 4)
+	var seen := func():
+		var tested := false
+		var masked := false
+		for id in session.frame.agents:
+			var info: Dictionary = session.frame.agents[id].get("etendu", {})
+			tested = tested or str(info.get("test", "")) != ""
+			masked = masked or info.get("masque", false)
+		return tested and masked
+	if not await until(seen, 90.0):
+		fail("Aucun test ni masque après %d h" % int(session.frame.tick))
+		return
+	await process_frame
+	var badges := 0
+	var masked_sprites := 0
+	for id in game.town.agents:
+		badges += int(game.town.agents[id].badge.visible)
+		masked_sprites += int(game.town.agents[id].masked)
+	if badges == 0 or masked_sprites == 0:
+		fail("Icônes (%d) ou habitants masqués (%d) absents" % [badges, masked_sprites])
+		return
+	game.town.set_layer("croyances")
+	game.overlay.set_legend(game.town.legend())
+	if game.overlay.legend_box.get_child_count() == 0:
+		fail("Légende du calque Croyances vide")
+		return
+	var rect: Rect2 = game.town.place_rects.get("pharmacie", Rect2())
+	if rect.size == Vector2.ZERO:
+		fail("Pharmacie absente de la carte")
+		return
+	game.rig.reset_view(true)
+	await process_frame
+	var screen: Vector2 = game.get_viewport().get_canvas_transform() * rect.get_center()
+	game._on_click(screen)
+	if game.overlay.place_id != "pharmacie" or not "Masques en stock" in game.overlay.place_label.text:
+		fail("Fiche de la pharmacie non affichée (%s)" % game.overlay.place_id)
+		return
+	game.town.set_layer("sante")
+	print("ETENDU_OK tick=%d icones=%d masques=%d" % [int(session.frame.tick), badges, masked_sprites])

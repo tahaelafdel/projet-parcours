@@ -6,8 +6,12 @@ const UiTheme := preload("res://game/UiTheme.gd")
 const Assets := preload("res://pixel/PixelAssets.gd")
 
 const SCALE := 118.0
-const PLACES := {"marche": "Marché", "ecole": "École", "atelier": "Atelier", "dispensaire": "Dispensaire", "puits": "Puits", "conseil_municipal": "Conseil municipal"}
-const BUILDING := {"marche": "marche", "ecole": "ecole", "atelier": "atelier", "dispensaire": "dispensaire", "puits": "puits", "conseil_municipal": "conseil"}
+const PLACES := {"marche": "Marché", "ecole": "École", "atelier": "Atelier", "dispensaire": "Dispensaire", "puits": "Puits", "conseil_municipal": "Conseil municipal", "pharmacie": "Pharmacie", "centre_depistage": "Centre de dépistage"}
+const BUILDING := {"marche": "marche", "ecole": "ecole", "atelier": "atelier", "dispensaire": "dispensaire", "puits": "puits", "conseil_municipal": "conseil", "pharmacie": "pharmacie", "centre_depistage": "centre_depistage"}
+## Calques de la carte : couleur du halo sous chaque habitant.
+const BELIEF_COLORS := {"contact_rapproche": Color("93c69e"), "puits": Color("a77bc4"), "maladie_inventee": Color("f58273"), "inconnue": Color("a4adb0")}
+const BELIEF_NAMES := {"contact_rapproche": "Contacts rapprochés (vrai)", "puits": "Le puits (rumeur)", "maladie_inventee": "Maladie inventée", "inconnue": "Ne sait pas"}
+const MODEL_COLORS := [Color("e0a23a"), Color("3f7fb5"), Color("b0413e"), Color("9bc16c")]
 const ACTION_COLORS := {"reduire": Color("e9b761"), "isoler": Color("93c69e"), "dispensaire": Color("f4f1e8")}
 const FRAME_RATE := 8.0
 
@@ -28,6 +32,11 @@ var links: Node2D
 var tint: CanvasModulate
 var market_sprite: Sprite2D
 var link_pairs: Array = []
+## « sante », « croyances » ou « modeles » ; icônes d'action affichées ou non.
+var layer := "sante"
+var show_icons := true
+var place_rects := {}
+var model_order: Array = []
 
 
 ## Dessin d'un habitant : ombre colorée par l'état de santé, anneau d'action, repère.
@@ -148,6 +157,7 @@ func build(map: Dictionary) -> void:
 	locations = {}
 	graph = {}
 	market_sprite = null
+	place_rects = {}
 	for id in map.locations:
 		locations[id] = world(map.locations[id])
 		graph[id] = []
@@ -191,6 +201,9 @@ func build(map: Dictionary) -> void:
 			var sprite := _prop(Assets.building(BUILDING[id]), p + Vector2(0, 26 if id != "puits" else 10), 1.0)
 			if id == "marche":
 				market_sprite = sprite
+			if sprite.texture:
+				var size := sprite.texture.get_size()
+				place_rects[id] = Rect2(sprite.position + sprite.offset, size)
 			_label(PLACES[id], p + Vector2(0, 38))
 		elif str(id).begins_with("domicile"):
 			_prop(Assets.building("maison"), p + Vector2(0, 28), 0.72)
@@ -301,22 +314,27 @@ func _make_agent(id: String, data: Dictionary) -> Dictionary:
 	sprite.offset = Vector2(-32, -60)
 	sprite.scale = Vector2.ONE * 0.9
 	node.add_child(sprite)
+	var badge := Sprite2D.new()
+	badge.position = Vector2(0, -92)
+	badge.visible = false
+	node.add_child(badge)
 	var start: Vector2 = locations.get(str(data.get("location", "")), Vector2.ZERO)
 	node.position = start
 	props.add_child(node)
-	var agent := {"node": node, "sprite": sprite, "visual": visual, "profile": profile, "direction": "south", "path": [], "wander": Vector2.ZERO, "wander_time": randf() * 3.0, "target": start, "location": str(data.get("location", "")), "state": "S", "clock": randf() * 2.0}
+	var agent := {"node": node, "sprite": sprite, "badge": badge, "masked": false, "action": "maintenir", "info": data, "visual": visual, "profile": profile, "direction": "south", "path": [], "wander": Vector2.ZERO, "wander_time": randf() * 3.0, "target": start, "location": str(data.get("location", "")), "state": "S", "clock": randf() * 2.0}
 	_show(agent, false)
 	return agent
 
 
 func _show(agent: Dictionary, moving: bool) -> void:
 	var direction: String = agent.direction
-	var frames := Assets.walk(agent.profile, direction) if moving else []
+	var state := "Masque" if agent.masked else "Idle"
+	var frames := Assets.walk(agent.profile, direction, state) if moving else []
 	var texture: Texture2D = null
 	if not frames.is_empty():
 		texture = frames[int(agent.clock * FRAME_RATE) % frames.size()]
 	else:
-		texture = Assets.rotation(agent.profile, direction)
+		texture = Assets.rotation(agent.profile, direction, state)
 	if texture != null:
 		agent.sprite.texture = texture
 
@@ -348,9 +366,16 @@ func update_agents(data: Dictionary, pulses: Array) -> void:
 		var state := str(info.get("state", "S"))
 		if state != agent.state:
 			agent.state = state
-			agent.visual.state_color = UiTheme.STATES.get(state, Color.WHITE)
 			if state == "I":
 				pulse(id, "exposure")
+		agent.info = info
+		agent.visual.state_color = _halo_color(info)
+		agent.masked = bool(info.get("etendu", {}).get("masque", false))
+		var engine_action := str(info.get("action", "maintenir"))
+		agent.action = engine_action
+		var badge_texture := Assets.icon(engine_action)
+		agent.badge.texture = badge_texture
+		agent.badge.visible = show_icons and badge_texture != null and engine_action != "maintenir"
 		agent.visual.model_marker = str(info.get("provider", "rules")) != "rules"
 		var action := str(info.get("action", "maintenir"))
 		agent.visual.action_color = ACTION_COLORS.get(action, Color(0, 0, 0, 0))
@@ -361,6 +386,58 @@ func update_agents(data: Dictionary, pulses: Array) -> void:
 			pulse(str(pulse_data.get("agent", "")), kind)
 	_draw_links(pulses)
 	select(selected)
+
+
+func _halo_color(info: Dictionary) -> Color:
+	match layer:
+		"croyances":
+			return BELIEF_COLORS.get(str(info.get("beliefs", {}).get("cause_presumee", "inconnue")), Color("a4adb0"))
+		"modeles":
+			var provider := str(info.get("provider", "rules"))
+			if provider == "rules":
+				return Color("6e7a82")
+			if not model_order.has(provider):
+				model_order.append(provider)
+			return MODEL_COLORS[model_order.find(provider) % MODEL_COLORS.size()]
+	return UiTheme.STATES.get(str(info.get("state", "S")), Color.WHITE)
+
+
+## Légende du calque courant : [[couleur, libellé], …].
+func legend() -> Array:
+	match layer:
+		"croyances":
+			var rows := []
+			for key in BELIEF_COLORS:
+				rows.append([BELIEF_COLORS[key], BELIEF_NAMES[key]])
+			return rows
+		"modeles":
+			var rows := [[Color("6e7a82"), "Règles du moteur"]]
+			for provider in model_order:
+				rows.append([MODEL_COLORS[model_order.find(provider) % MODEL_COLORS.size()], provider])
+			return rows
+	return [[UiTheme.STATES.S, "Susceptible"], [UiTheme.STATES.E, "Exposé"], [UiTheme.STATES.I, "Infectieux"], [UiTheme.STATES.R, "Rétabli"]]
+
+
+func set_layer(name: String) -> void:
+	layer = name
+	for id in agents:
+		agents[id].visual.state_color = _halo_color(agents[id].info)
+
+
+func set_icons(visible_icons: bool) -> void:
+	show_icons = visible_icons
+	for id in agents:
+		var agent: Dictionary = agents[id]
+		agent.badge.visible = show_icons and agent.badge.texture != null and agent.action != "maintenir"
+
+
+## Lieu public sous un point de l'écran (bâtiment cliqué), ou "".
+func pick_place(screen_point: Vector2) -> String:
+	var world_point := get_viewport().get_canvas_transform().affine_inverse() * screen_point
+	for id in place_rects:
+		if (place_rects[id] as Rect2).has_point(world_point):
+			return id
+	return ""
 
 
 func _route(from: String, to: String) -> Array:

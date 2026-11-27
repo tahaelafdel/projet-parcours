@@ -10,7 +10,10 @@ import json
 from dataclasses import asdict
 from urllib.request import ProxyHandler, Request, build_opener
 
-from .decisions import Action, Proposal, observed_context
+from .decisions import EXTENDED, ROUTINE, Action, Proposal, observed_context
+from .openjev_adapter import LABELS
+
+EXTENDED_ACTIONS = {ROUTINE[name] for name in EXTENDED}
 from .providers.llamacpp import LlamaCpp
 
 INSTRUCTIONS = (
@@ -73,10 +76,11 @@ class ChatDecision:
                         "maxLength": 200,
                     }
                     schema["required"].append("message")
-        data = json.dumps(
-            {"contexte": observed_context(context), "actions": list(allowed_actions)},
-            ensure_ascii=False,
-        )
+        payload = {"contexte": observed_context(context), "actions": list(allowed_actions)}
+        if any(action in EXTENDED_ACTIONS for action in allowed_actions):
+            # Scénario étendu : le sens de chaque action, en français.
+            payload["actions"] = {str(a): LABELS.get(a, str(a)) for a in allowed_actions}
+        data = json.dumps(payload, ensure_ascii=False)
         messages = [
             {
                 "role": "system",

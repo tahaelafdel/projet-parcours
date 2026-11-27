@@ -25,6 +25,10 @@ flowchart LR
 
 Avec l’option `--kafka` (« Flux Kafka » dans le jeu), la partie en direct publie tous ses événements dans Kafka et la barre d’état de Godot affiche les indicateurs relus depuis la projection. L’état des habitants et la carte arrivent par le flux direct `/stream`. Après une coupure du broker, la publication reprend, le consommateur est recréé, et les événements publiés mais jamais projetés sont renvoyés depuis l’outbox ; la projection ignore les doublons. Sans l’option, la passerelle fonctionne sans Kafka. Le rejeu lit les snapshots et deltas enregistrés, vérifie leur hash et les transmet à Godot par le même protocole.
 
+## Scénario étendu et panel de modèles
+
+Le scénario « Corvale étendu » ajoute des actions (se faire tester, acheter un masque, garder ses distances, rentrer chez soi, aider un voisin, faire des courses), deux lieux et deux interventions ; plusieurs modèles génératifs y commandent chacun une part de la population, et OpenJEV, partagé, choisit l'action finale à partir du texte rédigé et de la mémoire. Détail et mesures : [actions étendues](actions_etendues.md).
+
 ## Données et provenance
 
 SQLite conserve les souvenirs par agent et leurs dates, les événements de graphe, les décisions et la projection. Le stockage événementiel utilise une outbox transactionnelle. Le consommateur déduplique les messages et place les entrées invalides en quarantaine. La recherche mémoire filtre les informations futures avant de construire le contexte. Les empreintes du code, de la configuration et du corpus figurent dans les journaux de campagne. Les modèles sont identifiés par leur nom et le SHA-256 de leurs poids.

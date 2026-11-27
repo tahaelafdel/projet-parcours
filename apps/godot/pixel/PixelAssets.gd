@@ -20,23 +20,33 @@ static func tex(path: String) -> Texture2D:
 	return texture
 
 
-static func rotation(profile: String, direction: String) -> Texture2D:
-	return tex("assets/personnages/%s/Idle/rotations/%s.png" % [profile, direction])
+## state : « Idle » (habituel) ou « Masque » (masque porté) ; repli sur Idle si absent.
+static func rotation(profile: String, direction: String, state := "Idle") -> Texture2D:
+	var texture := tex("assets/personnages/%s/%s/rotations/%s.png" % [profile, state, direction])
+	if texture == null and state != "Idle":
+		return rotation(profile, direction)
+	return texture
 
 
 ## Images de la marche d'un habitant dans une direction (vide si l'animation n'existe pas).
-static func walk(profile: String, direction: String) -> Array:
-	var key := "walk:%s:%s" % [profile, direction]
+static func walk(profile: String, direction: String, state := "Idle") -> Array:
+	var key := "walk:%s:%s:%s" % [profile, direction, state]
 	if cache.has(key):
 		return cache[key]
 	var frames := []
 	for index in 24:
-		var texture := tex("assets/personnages/%s/Idle/animations/marche/%s/frame_%03d.png" % [profile, direction, index])
+		var texture := tex("assets/personnages/%s/%s/animations/marche/%s/frame_%03d.png" % [profile, state, direction, index])
 		if texture == null:
 			break
 		frames.append(texture)
+	if frames.is_empty() and state != "Idle":
+		frames = walk(profile, direction)
 	cache[key] = frames
 	return frames
+
+
+static func icon(action: String) -> Texture2D:
+	return tex("assets/icones/%s.png" % action)
 
 
 static func building(name: String) -> Texture2D:

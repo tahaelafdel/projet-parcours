@@ -49,6 +49,8 @@ class Live:
         self.activity = deque(maxlen=12)
         self.curve = []
         self.pending = set()
+        # Dossiers de preuve des décisions de modèles (results/parties/…).
+        self.evidence_path = None
         self.map = {
             "locations": {k: [v.x, v.y] for k, v in sim.world.locations.items()},
             "links": [
@@ -246,6 +248,35 @@ class Live:
             text += " " + decision["reason"]
         return (text,)
 
+    def dossier(self, agent, proposal, context):
+        """Preuve d'une décision de modèle : texte rédigé, souvenirs, scores, verdict."""
+        evidence = proposal.evidence or {}
+        redaction = evidence.get("redaction") or {}
+        written = redaction.get("choix") if isinstance(redaction, dict) else None
+        return {
+            "modele": evidence.get("redacteur") or evidence.get("model"),
+            "decideur": evidence.get("decideur", evidence.get("model")),
+            "texte": written or evidence.get("choix") or {},
+            "action_proposee": evidence.get("action_proposee_par_le_redacteur"),
+            "accord": evidence.get("accord_redacteur"),
+            "souvenirs": list(context.memories),
+            "faits": list(context.facts),
+            "scores": evidence.get("scores") or {},
+            "action": str(proposal.action),
+            "verdict": "accepte" if agent in self.accepted else "repli",
+            "latences": evidence.get("latences") or {},
+        }
+
+    def write_evidence(self, agent, tick, dossier):
+        if self.evidence_path is None:
+            return
+        self.evidence_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.evidence_path.open("a", encoding="utf-8") as stream:
+            stream.write(
+                json.dumps({"tick": tick, "agent": agent} | dossier, ensure_ascii=False)
+                + "\n"
+            )
+
     def extended_facts(self, agent):
         """Ce que l'habitant sait de son test et de son masque (scénario étendu)."""
         sim = self.sim
@@ -385,7 +416,11 @@ class Live:
                 reliability=1.0,
             )
             if agent in self.decisions:
-                self.decisions[agent] = self.decisions[agent] | {"choix": applied}
+                self.decisions[agent] = self.decisions[agent] | {
+                    "choix": applied,
+                    "preuve": self.dossier(agent, proposal, context),
+                }
+                self.write_evidence(agent, tick, self.decisions[agent]["preuve"])
 
     def observe(self, events, pulses, reasons=None):
         for event in events:

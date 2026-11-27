@@ -11,10 +11,12 @@ const CARDS := [
 	{"action": "rumeur", "title": "Rumeur du puits", "text": "Un sceptique chuchote que l'eau du puits est la cause.", "art": "carte_rumeur", "tint": Color("7a4f8c")},
 	{"action": "bulletin", "title": "Bulletin du dispensaire", "text": "La soignante publie la cause établie : contacts rapprochés.", "art": "carte_bulletin", "tint": Color("3f7fb5")},
 	{"action": "fermer_marche", "title": "Fermer le marché", "text": "Plus de rassemblement au marché tant qu'il reste fermé.", "art": "carte_marche", "tint": Color("b0413e")},
+	{"action": "distribuer_masques", "title": "Distribuer des masques", "text": "Masques gratuits au marché pendant 24 h.", "art": "carte_masques", "tint": Color("6f9a5a")},
+	{"action": "campagne_depistage", "title": "Campagne de dépistage", "text": "Centre de dépistage ouvert jour et nuit pendant 24 h.", "art": "carte_depistage", "tint": Color("e0a23a")},
 ]
+const KEYS := {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_4: 3, KEY_5: 4}
 const SIZE := Vector2(158, 216)
 const HIDDEN_Y := 330.0
-const FAN := [-7.0, 0.0, 7.0]
 
 var cards := {}
 var row: HBoxContainer
@@ -29,7 +31,6 @@ func _ready() -> void:
 	row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.size = Vector2(3.0 * SIZE.x + 32.0, SIZE.y)
 	add_child(row)
 	var index := 1
 	for data in CARDS:
@@ -50,6 +51,8 @@ func _ready() -> void:
 ## Positions dans l'écran (le parent est une CanvasLayer, pas un conteneur).
 func _layout() -> void:
 	var view := get_viewport().get_visible_rect().size
+	var count := _visible().size()
+	row.size = Vector2(count * SIZE.x + (count - 1) * 16.0, SIZE.y)
 	row.position = Vector2((view.x - row.size.x) / 2.0, view.y - SIZE.y - 86.0)
 	deck.position = Vector2((view.x - deck.size.x) / 2.0, view.y - 74.0)
 
@@ -121,15 +124,17 @@ func _set_pose(open: bool, animate := true) -> void:
 		busy_tween.kill()
 	if animate:
 		busy_tween = create_tween().set_parallel(true)
+	var shown := _visible()
 	var index := 0
-	for action in cards:
+	for action in shown:
 		var panel: Control = cards[action].get_meta("panel")
 		var target_y := 0.0 if open else HIDDEN_Y
-		var target_rot: float = FAN[index] if open else 0.0
+		var spread := 0.0 if shown.size() < 2 else (float(index) / (shown.size() - 1) - 0.5) * 2.0
+		var target_rot: float = spread * (7.0 if shown.size() <= 3 else 10.0) if open else 0.0
 		var usable: bool = open and not cards[action].get_meta("disabled", false)
 		panel.mouse_filter = Control.MOUSE_FILTER_STOP if usable else Control.MOUSE_FILTER_IGNORE
 		if animate:
-			var delay: float = index * 0.09 if open else (2 - index) * 0.05
+			var delay: float = index * 0.09 if open else (shown.size() - 1 - index) * 0.05
 			var move := busy_tween.tween_property(panel, "position:y", target_y, 0.38 if open else 0.22)
 			move.set_trans(Tween.TRANS_BACK if open else Tween.TRANS_CUBIC)
 			move.set_ease(Tween.EASE_OUT if open else Tween.EASE_IN)
@@ -140,6 +145,16 @@ func _set_pose(open: bool, animate := true) -> void:
 			panel.position.y = target_y
 			panel.rotation_degrees = target_rot
 		index += 1
+
+
+## Cartes jouables dans ce scénario (rumeur, bulletin, marché, et en scénario
+## étendu masques et dépistage), dans l'ordre d'affichage.
+func _visible() -> Array:
+	var shown := []
+	for data in CARDS:
+		if cards.has(data.action) and cards[data.action].visible:
+			shown.append(data.action)
+	return shown
 
 
 func toggle() -> void:
@@ -171,6 +186,16 @@ func play(action: String) -> void:
 
 
 func update_frame(frame: Dictionary) -> void:
+	var allowed: Array = frame.get("allowed", [])
+	var changed := false
+	for action in cards:
+		var wanted: bool = action in allowed or action in ["rumeur", "bulletin", "fermer_marche"]
+		if cards[action].visible != wanted:
+			cards[action].visible = wanted
+			changed = true
+	if changed:
+		_layout()
+		_set_pose(is_open, false)
 	for action in cards:
 		var disabled: bool = frame.get("finished", false) or action not in frame.get("allowed", []) or (action == "fermer_marche" and frame.get("market_closed", false))
 		var holder: Control = cards[action]
@@ -185,9 +210,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_I:
 				toggle()
-			KEY_1:
-				play("rumeur")
-			KEY_2:
-				play("bulletin")
-			KEY_3:
-				play("fermer_marche")
+			_:
+				if KEYS.has(event.keycode):
+					var shown := _visible()
+					if KEYS[event.keycode] < shown.size():
+						play(shown[KEYS[event.keycode]])

@@ -4,6 +4,8 @@ const Rig := preload("res://pixel/PixelCamera.gd")
 const Hud := preload("res://game/Hud.gd")
 const PixelTheme := preload("res://pixel/PixelTheme.gd")
 const Cards := preload("res://pixel/PixelCards.gd")
+const Overlay := preload("res://pixel/PixelOverlay.gd")
+const ACTION_NAMES := preload("res://game/Hud.gd").ACTION_NAMES
 ## Partie en pixel art : même session, même interface que la partie 3D.
 
 const MENU_SCENE := "res://game/Menu.tscn"
@@ -12,6 +14,8 @@ var town: Town
 var rig: Rig
 var hud: Hud
 var cards: Cards
+var overlay: Overlay
+var hover_clock := 0.0
 var last_tick := -1
 var tick_clock := 0.0
 var tick_interval := 1.0
@@ -33,8 +37,16 @@ func _ready() -> void:
 	# Les interventions se jouent avec des cartes (touches 1, 2, 3) au lieu des boutons.
 	for button in hud.commands.values():
 		button.visible = false
+		button.set_meta("cache", true)
 	cards = Cards.new()
 	layer.add_child(cards)
+	overlay = Overlay.new()
+	layer.add_child(overlay)
+	overlay.layer_changed.connect(func(name: String):
+		town.set_layer(name)
+		overlay.set_legend(town.legend()))
+	overlay.icons_toggled.connect(town.set_icons)
+	overlay.set_legend(town.legend())
 	hud.resident_chosen.connect(select_agent)
 	hud.follow_requested.connect(follow_selected)
 	hud.leave_requested.connect(leave)
@@ -89,6 +101,9 @@ func _on_frame(frame: Dictionary) -> void:
 		last_tick = tick
 	hud.update_frame(frame)
 	cards.update_frame(frame)
+	overlay.refresh_place(frame)
+	if town.layer == "modeles":
+		overlay.set_legend(town.legend())
 	if frame.get("finished", false) and not end_shown:
 		end_shown = true
 		hud.show_end(frame)
@@ -101,6 +116,10 @@ func _process(delta: float) -> void:
 			hud.loading_log.text = log_text
 		return
 	tick_clock += delta
+	hover_clock += delta
+	if hover_clock > 0.1:
+		hover_clock = 0.0
+		_hover()
 	var paused: bool = Session.frame.get("paused", true) or Session.frame.get("finished", false)
 	var fraction := 0.0 if paused else clampf(tick_clock / tick_interval, 0.0, 0.98)
 	town.set_hour(float(int(Session.frame.tick) % 24) + fraction)
@@ -115,6 +134,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				follow_selected()
 			KEY_H:
 				hud.toggle_chrome()
+				overlay.visible = not overlay.visible
 				cards.visible = not cards.visible
 			KEY_SPACE:
 				if not hud.is_menu_open():
@@ -125,6 +145,28 @@ func _on_click(point: Vector2) -> void:
 	var id := town.pick(point)
 	if id != "":
 		select_agent(id)
+		return
+	var place := town.pick_place(point)
+	if place != "":
+		overlay.show_place(place, Session.frame)
+
+
+## Bulle au survol : nom, qui décide, action en cours.
+func _hover() -> void:
+	var mouse := get_viewport().get_mouse_position()
+	var id := town.pick(mouse)
+	if id == "" or not Session.frame.get("agents", {}).has(id):
+		overlay.show_tooltip("", mouse)
+		return
+	var info: Dictionary = Session.frame.agents[id]
+	var provider := str(info.get("provider", "rules"))
+	var who := "règles" if provider == "rules" else Session.decider_label(provider)
+	var action := str(info.get("action", "maintenir"))
+	var text := "%s
+%s · %s" % [id.replace("_", " "), ACTION_NAMES.get(action, action), who]
+	if info.get("etendu", {}).get("masque", false):
+		text += " · masqué"
+	overlay.show_tooltip(text, mouse)
 
 
 func select_agent(id: String) -> void:
