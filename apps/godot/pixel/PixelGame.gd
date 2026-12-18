@@ -6,7 +6,7 @@ const PixelTheme := preload("res://pixel/PixelTheme.gd")
 const Cards := preload("res://pixel/PixelCards.gd")
 const Overlay := preload("res://pixel/PixelOverlay.gd")
 const ACTION_NAMES := preload("res://game/Hud.gd").ACTION_NAMES
-## Partie en pixel art : même session, même interface que la partie 3D.
+## Partie en pixel art : la scène de jeu, branchée sur la session (Session.gd).
 
 const MENU_SCENE := "res://game/Menu.tscn"
 

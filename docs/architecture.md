@@ -6,7 +6,7 @@ Architecture complète du jeu (novembre 2026, scénario étendu et panel de mod�
 
 ```mermaid
 flowchart LR
-  G[Godot : jeu 3D] <-->|/stream : état et carte| API[Passerelle FastAPI]
+  G[Godot : jeu pixel art] <-->|/stream : état et carte| API[Passerelle FastAPI]
   G -->|commandes| API
   API --> SIM[Moteur de simulation]
   SIM --> MEM[Mémoire SQLite : FTS5, concepts, BGE-M3 optionnel]
@@ -139,4 +139,4 @@ flowchart TB
   python <-->|127.0.0.1:19092| docker
 ```
 
-Les indicateurs et leurs limites sont détaillés dans [KPI](kpis.md). Les événements et la reprise Kafka sont décrits dans [le guide M03](events_m03.md). La comparaison des coûts et les limites de CodeCarbon figurent dans [M11](sobriete_m11.md).
+Les indicateurs et leurs limites sont détaillés dans [KPI](kpis.md). Les événements et la reprise Kafka sont décrits dans [le guide M03](contrat_evenements.md). La comparaison des coûts et les limites de CodeCarbon figurent dans [M11](sobriete_m11.md).

@@ -9,7 +9,9 @@ signal follow_requested
 signal pause_menu_toggled(open: bool)
 signal leave_requested
 
-const ChartView := preload("res://WorldView.gd")
+const SECTION := "\n[color=#e0a23a][b]%s[/b][/color]\n"
+const ChartView := preload("res://game/CourbeSEIR.gd")
+const PixelAssets := preload("res://pixel/PixelAssets.gd")
 const CAPTIONS := {"bulletin": "Annoncer le bulletin", "rumeur": "Injecter la rumeur", "fermer_marche": "Fermer le marché", "distribuer_masques": "Distribuer des masques", "campagne_depistage": "Campagne de dépistage"}
 ## Noms affichés des actions moteur et des actions proposées aux modèles.
 const ACTION_NAMES := {
@@ -26,6 +28,9 @@ const ACTION_NAMES := {
 
 var top_clock: Label
 var top_stats: Label
+var top_run: Label
+var top_bar: HBoxContainer
+var kpi := {}
 var top_status: Label
 var play_button: Button
 var speed: OptionButton
@@ -91,13 +96,32 @@ func _build_top() -> void:
 	top_clock = UiTheme.label("Jour 1 · 00 h", 22, UiTheme.WARM)
 	line.add_child(top_clock)
 	top_stats = UiTheme.label("", 18)
-	top_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(top_stats)
+	# Indicateurs d'émergence, chacun avec son icône (pixel/assets/icones/ui_*.png).
+	for key in ["consensus", "exactitude", "precautions", "emergence"]:
+		kpi[key] = _chip(line, key, "")
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(gap)
 	top_status = UiTheme.label("Connexion…", 16, UiTheme.MUTED)
 	line.add_child(top_status)
+	# Paramètres du run : population, mode de temps, décideurs, systèmes.
+	var run_line := HBoxContainer.new()
+	run_line.add_theme_constant_override("separation", 10)
+	column.add_child(run_line)
+	var icons := HBoxContainer.new()
+	icons.add_theme_constant_override("separation", 2)
+	for name in ["habitants", "mode", "modele"]:
+		icons.add_child(_icon(name, 22))
+	run_line.add_child(icons)
+	top_run = UiTheme.label("", 15, Color("cfd8d6"))
+	top_run.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_run.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	run_line.add_child(top_run)
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
 	column.add_child(bar)
+	top_bar = bar
 	play_button = UiTheme.button(bar, "Démarrer", func(): Session.command("pause"), 36)
 	speed = OptionButton.new()
 	for multiplier in [1, 2, 4]:
@@ -117,11 +141,55 @@ func _build_top() -> void:
 	UiTheme.button(bar, "Menu (Échap)", func(): toggle_pause_menu(), 36)
 
 
+func _icon(name: String, side := 28) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = PixelAssets.tex("assets/icones/ui_%s.png" % name)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.custom_minimum_size = Vector2(side, side)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return icon
+
+
+func _chip(parent: Control, name: String, text: String) -> Label:
+	var chip := HBoxContainer.new()
+	chip.add_theme_constant_override("separation", 6)
+	chip.add_child(_icon(name))
+	var label := UiTheme.label(text, 18)
+	chip.add_child(label)
+	parent.add_child(chip)
+	return label
+
+
+## Ligne « paramètres du run » : ce que la vidéo et le jury doivent lire d'un coup d'œil.
+func _run_text(frame: Dictionary) -> String:
+	var counts := {}
+	for id in frame.agents:
+		var who := str(frame.agents[id].get("provider", "rules"))
+		counts[who] = int(counts.get(who, 0)) + 1
+	var deciders := PackedStringArray()
+	for who in counts:
+		deciders.append("%s %d" % ["règles" if who == "rules" else Session.decider_label(who), counts[who]])
+	var parts := PackedStringArray(["%d habitants" % frame.agents.size()])
+	if Session.is_replay():
+		parts.append("rejeu d'une archive scellée (aucun modèle appelé)")
+	else:
+		parts.append("asynchrone" if str(Session.options.get("temporal", "sync")) == "async" else "synchrone")
+		if Session.options.has("seed"):
+			parts.append("graine %d" % int(Session.options.seed))
+	parts.append("décideurs : " + ", ".join(deciders))
+	if frame.has("systems"):
+		var sy: Dictionary = frame.systems
+		parts.append("Kafka actif" if sy.get("kafka", false) else "Kafka inactif")
+		parts.append("mémoire %s" % ("BGE-M3" if str(sy.get("memoire", "")).begins_with("bge") else "lexicale"))
+	return "Paramètres du run : " + " · ".join(parts)
+
+
 func _build_side() -> void:
 	var panel := _panel(Control.PRESET_RIGHT_WIDE)
 	panel.offset_left = -360
 	panel.offset_right = -16
-	panel.offset_top = 132
+	panel.offset_top = 196
 	panel.offset_bottom = -16
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
@@ -157,26 +225,21 @@ func _build_bottom() -> void:
 	for key in UiTheme.STATES:
 		header.add_child(UiTheme.label(" %s " % key, 17, UiTheme.STATES[key]))
 	chart = ChartView.new()
-	chart.chart = true
 	chart.custom_minimum_size = Vector2(520, 180)
 	chart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(chart)
 
 
 func _build_help() -> void:
-	help = UiTheme.label("Clic : inspecter · Clic droit : tourner · Molette : zoom · ZQSD : déplacer · F : suivre · C : cinéma · H : interface · Échap : menu", 14, UiTheme.MUTED)
-	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	help.offset_top = -54
-	help.offset_bottom = -12
-	help.offset_left = 580
-	help.offset_right = -376
+	# Aide des touches dans l'espace libre de la barre de commandes.
+	help = UiTheme.label("Clic : inspecter · Glisser : déplacer · Molette : zoom · F : suivre · Espace : pause · H : interface · Échap : menu", 13, UiTheme.MUTED)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.add_theme_constant_override("outline_size", 6)
-	help.add_theme_color_override("font_outline_color", Color("0f1b20"))
-	help.add_theme_color_override("font_color", Color("dfe9e7"))
+	help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	help.visible = bool(Reglages.get_value("interface/aide"))
-	add_child(help)
+	top_bar.add_child(help)
+	top_bar.move_child(help, top_bar.get_child_count() - 3)
 
 
 func _build_toast() -> void:
@@ -412,27 +475,27 @@ func update_frame(frame: Dictionary) -> void:
 		# Les indicateurs affichés sont ceux que le consommateur Kafka a projetés.
 		point = Session.kafka_metric
 	top_clock.text = UiTheme.clock_text(tick)
-	var stats := "S %d   E %d   I %d   R %d    Consensus %.0f %%" % [point.S, point.E, point.I, point.R, float(point.consensus) * 100]
-	if point.has("accuracy"):
-		stats += "    Exactitude %.0f %%    Précautions %.0f %%" % [float(point.accuracy) * 100, float(point.precautions) * 100]
-	if frame.has("systems"):
-		var sy: Dictionary = frame.systems
-		var parts := PackedStringArray()
-		parts.append("Kafka actif" if sy.get("kafka", false) else "Kafka inactif")
-		parts.append("mémoire %s" % ("BGE-M3" if str(sy.get("memoire", "")).begins_with("bge") else "lexicale"))
-		var names := PackedStringArray(["règles"])
-		for d in sy.get("decideurs", []):
-			names.append(Session.decider_label(str(d)))
-		parts.append("décideurs : " + ", ".join(names))
-		stats += "\nSystèmes : " + " · ".join(parts)
-	elif Session.is_replay():
-		stats += "\nSystèmes : rejeu d'une archive scellée, sans modèle ni Kafka"
+	var stats := "S %d  E %d  I %d  R %d" % [point.S, point.E, point.I, point.R]
+	kpi.consensus.text = "Consensus %.0f %%" % (float(point.consensus) * 100)
+	kpi.exactitude.text = "Exactitude %.0f %%" % (float(point.get("accuracy", 0)) * 100)
+	kpi.precautions.text = "Précautions %.0f %%" % (float(point.get("precautions", 0)) * 100)
+	# Émergence : un même récit tenu par 70 % de la ville et 60 % de chaque quartier
+	# pendant trois jours, entre J3 et J7 (docs/kpis.md).
+	var emergence = point.get("emergence")
+	if emergence == null:
+		kpi.emergence.text = "Récit commun : en observation"
+	elif int(emergence) == 1:
+		kpi.emergence.text = "Récit commun : émergé à J%d" % int(point.emergence_day)
+	else:
+		kpi.emergence.text = "Récit commun : non émergé"
+	top_run.text = _run_text(frame)
 	if frame.has("kafka"):
 		var k: Dictionary = frame.kafka
 		stats += "\nKafka : %d événements publiés · %d projetés · décalage %s" % [int(k.published), int(k.projected), ("%d ms" % int(k.lag_ms)) if k.lag_ms != null else "…"]
 		if through_kafka:
 			stats += " · indicateurs du pas %d lus depuis Kafka" % int(point.tick)
-	top_stats.text = stats
+		top_run.text += "\n" + stats.get_slice("\n", 1)
+	top_stats.text = stats.get_slice("\n", 0)
 	play_button.text = "Démarrer" if frame.paused else "Pause"
 	var index := speed.get_item_index(int(frame.get("speed", 1)))
 	if index >= 0 and speed.selected != index:
@@ -479,6 +542,7 @@ func _refresh_inspector(frame: Dictionary) -> void:
 	var provider := "Agent à règles" if source == "rules" else "[color=#81d4db]Décidé par %s[/color]" % Session.decider_label(source)
 	var text := "[b]%s[/b]\n%s · %s\n" % [str(selected).replace("_", " "), str(agent.profile).capitalize(), provider]
 	text += "[color=#%s]%s[/color] · %s\n\n" % [color.to_html(false), UiTheme.STATE_NAMES.get(state, state), str(agent.location).replace("_", " ")]
+	text += SECTION % "Croyance"
 	text += "Cause retenue : %s\nConfiance : %.0f %%\n" % [str(agent.beliefs.cause_presumee).replace("_", " "), float(agent.trust) * 100]
 	var extended: Dictionary = agent.get("etendu", {})
 	if not extended.is_empty():
@@ -490,7 +554,8 @@ func _refresh_inspector(frame: Dictionary) -> void:
 			parts.append("[color=#f58273]se sait positif[/color]")
 		text += " · ".join(parts) + "\n"
 	if agent.decision is Dictionary:
-		text += "\n[b]Dernière décision[/b] : %s\n%s\n" % [ACTION_NAMES.get(str(agent.decision.action), str(agent.decision.action)), agent.decision.reason]
+		text += SECTION % "Décision et justification"
+		text += "[b]%s[/b]\n« %s »\n" % [ACTION_NAMES.get(str(agent.decision.action), str(agent.decision.action)), agent.decision.reason]
 		var choix: Dictionary = agent.decision.get("choix", {})
 		var lines := {
 			"croyance": "Croit désormais : %s",
@@ -513,12 +578,16 @@ func _refresh_inspector(frame: Dictionary) -> void:
 				text += lines[key] % (value if key in ["message", "message_refuse", "sortie_de_role", "souvenirs_consultes"] else value.replace("_", " ")) + "\n"
 		text += _evidence_text(agent.decision.get("preuve", {}))
 	else:
-		text += "\nPremière décision en attente.\n"
+		text += SECTION % "Décision et justification"
+		text += "Première décision en attente (8 h ou 16 h).\n"
 	if not agent.memories.is_empty():
-		text += "\n[b]Messages reçus[/b]\n"
+		text += SECTION % "Mémoire : messages reçus"
 		for memory in agent.memories:
 			text += "%d h · %s\n" % [int(memory.tick), memory.get("title", "Message reçu")]
 			if str(memory.get("text", "")) != str(memory.get("title", "")) and str(memory.get("text", "")) != "":
 				text += "« %s »\n" % str(memory.text)
 			text += "Source : %s\n" % str(memory.source).replace("_", " ")
+	else:
+		text += SECTION % "Mémoire : messages reçus"
+		text += "Aucun message reçu pour l'instant.\n"
 	inspector.text = text

@@ -47,7 +47,9 @@ class CombinedDecision:
             accord_redacteur=bool(written) and written.action == decision.action,
             redaction=written.evidence if written else self.evidence.get("redaction"),
             latences={
-                "redaction_ms": (written.evidence or {}).get("latency_ms") if written else None,
+                "redaction_ms": (written.evidence or {}).get("latency_ms")
+                if written
+                else None,
                 "decision_ms": decision.evidence.get("latency_ms"),
             },
         )

@@ -12,7 +12,7 @@ L’indicateur E ne lit pas le texte des réponses : il compte, pour chaque habi
 
 ## Q3 · Quelle conclusion tiendrait avec dix fois plus d’agents, et laquelle tomberait ?
 
-Mesuré jusqu’à 120 habitants ([charge](charge_m13.md)) : le décalage entre un événement et son indicateur reste de l’ordre de 0,3 à 0,6 s côté Kafka, mais le consommateur devient limitant (1,2 s au 95ᵉ percentile à 120 habitants contre 42 ms à 40). Tiendrait probablement : la séparation confiance/ville divisée par l’indicateur (mécanisme de diffusion local). Tomberait : les coûts (un appel par habitant et par heure de décision ; 1 680 appels par run avec 60 habitants tous confiés au grand modèle), la durée en mode série, et tout ce qui dépend des 18 habitants confiés aux modèles. Nous n’avons pas mesuré à 600 habitants : c’est une extrapolation.
+Mesuré jusqu’à 120 habitants ([charge](historique/charge_m13.md)) : le décalage entre un événement et son indicateur reste de l’ordre de 0,3 à 0,6 s côté Kafka, mais le consommateur devient limitant (1,2 s au 95ᵉ percentile à 120 habitants contre 42 ms à 40). Tiendrait probablement : la séparation confiance/ville divisée par l’indicateur (mécanisme de diffusion local). Tomberait : les coûts (un appel par habitant et par heure de décision ; 1 680 appels par run avec 60 habitants tous confiés au grand modèle), la durée en mode série, et tout ce qui dépend des 18 habitants confiés aux modèles. Nous n’avons pas mesuré à 600 habitants : c’est une extrapolation.
 
 ## Q4 · Avec un budget d’appels divisé par deux, que sacrifierait-on ?
 

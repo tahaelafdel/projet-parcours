@@ -1,6 +1,6 @@
 # Résultats des campagnes de conformité
 
-Campagnes du [plan du 16 novembre 2026](plan_conformite.md), dont les critères ont été fixés et committés avant toute collecte. Graines 4207, 7301, 16033, 26171 et 58757, 60 habitants, 14 jours. Tous les runs ont atteint 336 pas, et toutes les décisions des modèles ont été appliquées. Données : `results/conformite/summary.csv`, `paired.csv` ; textes des messages : `results/conformite/messages/`. Lanceur : `python -B -m experiments.conformite`.
+Campagnes du [plan du 16 novembre 2026](historique/plan_conformite.md), dont les critères ont été fixés et committés avant toute collecte. Graines 4207, 7301, 16033, 26171 et 58757, 60 habitants, 14 jours. Tous les runs ont atteint 336 pas, et toutes les décisions des modèles ont été appliquées. Données : `results/conformite/summary.csv`, `paired.csv` ; textes des messages : `results/conformite/messages/`. Lanceur : `python -B -m experiments.conformite`.
 
 ## B3 · L’indicateur distingue l’émergence de son absence
 
@@ -77,7 +77,7 @@ Lecture : le basculement vient d’abord du bulletin et de son relais dans le qu
 
 ## O/J · OpenJEV pour l’action, modèle local pour le reste (avenant du 18 novembre)
 
-Campagne du [plan](plan_conformite.md#avenant-du-18-novembre-2026--openjev-pour-laction-modèle-local-pour-le-reste), critères fixés avant collecte. Scénario `corvale_divisee`, 18 habitants confiés, mêmes graines. Bras O : OpenJEV 2B choisit l’action seul. Bras J : Gemma 3 1B rédige raison, croyance, message et lieu, puis OpenJEV choisit l’action. Dix runs, tous à 336 pas.
+Campagne du [plan](historique/plan_conformite.md#avenant-du-18-novembre-2026--openjev-pour-laction-modèle-local-pour-le-reste), critères fixés avant collecte. Scénario `corvale_divisee`, 18 habitants confiés, mêmes graines. Bras O : OpenJEV 2B choisit l’action seul. Bras J : Gemma 3 1B rédige raison, croyance, message et lieu, puis OpenJEV choisit l’action. Dix runs, tous à 336 pas.
 
 | Par graine (4207, 7301, 16033, 26171, 58757) | A (règles) | O | J |
 |---|---|---|---|

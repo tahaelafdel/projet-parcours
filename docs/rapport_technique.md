@@ -10,7 +10,7 @@ Sujet « Mondes vivants », monde n° 06 : *quand une contagion rencontre des ch
 
 ```mermaid
 flowchart LR
-  G[Godot : jeu 3D] <-->|/stream| API[Passerelle FastAPI]
+  G[Godot : jeu pixel art] <-->|/stream| API[Passerelle FastAPI]
   API --> SIM[Moteur Python]
   SIM --> MEM[Mémoire SQLite + RAG]
   MEM --> DEC[Règles · OpenJEV · modèles GPU]
@@ -25,7 +25,7 @@ flowchart LR
 - **Décideurs** (`backend/agents`). Trois sources pour l’action d’un habitant : des règles, OpenJEV 2B (modèle de décision qui note les options) et cinq modèles génératifs servis sur GPU par llama.cpp (Gemma 3 1B et 4B, Llama 3.2 3B, Phi-4 mini, Qwen3 4B). Un même contrat `decide(contexte, actions permises)` les sert tous. Dans la configuration retenue pour le jeu, OpenJEV décide de l’action et un modèle génératif local rédige la raison, la croyance, le message et le lieu ([détail](autonomie.md)).
 - **Validateur**. Chaque proposition est contrôlée : même habitant, même version du monde, aucune observation postérieure à la décision, action permise et réalisable. Un échec laisse la décision aux règles et est compté. Pour les habitants autonomes, il contrôle aussi la croyance (seulement une cause déjà reçue), le message (texte lu, sortie de rôle) et le lieu.
 - **Passerelle** (`backend/api`). Elle fait avancer l’horloge, applique les commandes de Godot, sert l’état par WebSocket et, avec `--kafka`, publie la partie dans Kafka.
-- **Visualisation** (`apps/godot`). Jeu 3D sans joueur : menu, paramètres, ville, habitants animés, inspecteur, courbe, injection d’événements, pause, bilan. La vue analytique 2D d’origine reste disponible. [Jeu](jeu_3d.md).
+- **Visualisation** (`apps/godot`). Jeu pixel art sans joueur : menu, paramètres, ville, habitants animés, inspecteur, courbe, cartes d’injection d’événements, pause, bilan. [Charte pixel](charte_pixel.md).
 
 ## 2. Architecture de données
 
@@ -37,7 +37,7 @@ flowchart LR
 | Historique des runs | SQLite (outbox, projection, journal) et fichiers JSON des campagnes | Requêtes reproductibles entre runs (`experiments/`). |
 | Rejeu | Journal JSONL scellé (snapshots, deltas, empreintes) | Relecture sans modèle ni Kafka. |
 
-Chaque type d’événement a un schéma JSON versionné (`schemas/event-v1.json` pour le moteur d’origine, `event-v2.json` pour la partie en direct, avec le texte des messages et les indicateurs d’émergence). Un événement non conforme est mis en quarantaine sans arrêter la simulation. L’outbox transactionnelle garantit qu’un événement n’est publié qu’après son écriture ; la projection ignore les doublons. Après une coupure du broker, les événements publiés mais jamais projetés sont renvoyés (6 004 sur 6 004 projetés après une coupure de 12 s). [Événements](events_m03.md) · [Architecture](architecture.md).
+Chaque type d’événement a un schéma JSON versionné (`schemas/event-v1.json` pour le moteur d’origine, `event-v2.json` pour la partie en direct, avec le texte des messages et les indicateurs d’émergence). Un événement non conforme est mis en quarantaine sans arrêter la simulation. L’outbox transactionnelle garantit qu’un événement n’est publié qu’après son écriture ; la projection ignore les doublons. Après une coupure du broker, les événements publiés mais jamais projetés sont renvoyés (6 004 sur 6 004 projetés après une coupure de 12 s). [Événements](contrat_evenements.md) · [Architecture](architecture.md).
 
 **RAG.** Le corpus fictif (`data/corpus/corvale.json`) contient le bulletin du dispensaire, les consignes d’hygiène, la décision du conseil, la rumeur du puits et le souvenir d’une ancienne épidémie. Chaque habitant a aussi sa mémoire propre : messages reçus avec leur texte, ses décisions et leurs raisons, résumés quotidiens. La recherche filtre d’abord par propriétaire et par date, puis combine plein texte, vecteur de concepts propre à Corvale et, en option, embeddings BGE-M3 sur GPU. [Mémoire](memoire_m05.md).
 
@@ -46,7 +46,7 @@ Chaque type d’événement a un schéma JSON versionné (`schemas/event-v1.json
 Une horloge simulée explicite avance d’une heure par pas. Chaque événement porte son moment simulé et son moment de traitement. Deux modes, choisis au lancement :
 
 - **Synchrone** : le monde attend toutes les décisions du pas.
-- **Asynchrone** : les demandes partent à l’heure de décision, le monde continue, et chaque réponse s’applique au pas où elle arrive, avec son retard mesuré. L’information utilisée reste celle du pas de la demande : aucune violation temporelle, l’habitant agit simplement en retard. [Temps](temps_m08.md).
+- **Asynchrone** : les demandes partent à l’heure de décision, le monde continue, et chaque réponse s’applique au pas où elle arrive, avec son retard mesuré. L’information utilisée reste celle du pas de la demande : aucune violation temporelle, l’habitant agit simplement en retard. [Temps](modele_temps.md).
 
 ## 4. Contraintes des modèles gratuits
 
@@ -54,7 +54,7 @@ Tous les modèles sont locaux, gratuits et utilisés tels quels. Sur la carte RT
 
 ## 5. Articulation simulation, Kafka et Godot
 
-Avec l’option **Flux Kafka**, chaque événement de la partie suit la chaîne simulation → outbox → Kafka → consommateur → projection → `/kpi` → Godot, et la barre d’état affiche les indicateurs relus depuis la projection avec le décalage mesuré. À 40 habitants, ce décalage médian vaut 42 ms ; à 120, le consommateur devient le facteur limitant (médiane 1,2 s, maximum 9 s). La carte et l’état des habitants passent par le flux direct `/stream`. [Charge](charge_m13.md).
+Avec l’option **Flux Kafka**, chaque événement de la partie suit la chaîne simulation → outbox → Kafka → consommateur → projection → `/kpi` → Godot, et la barre d’état affiche les indicateurs relus depuis la projection avec le décalage mesuré. À 40 habitants, ce décalage médian vaut 42 ms ; à 120, le consommateur devient le facteur limitant (médiane 1,2 s, maximum 9 s). La carte et l’état des habitants passent par le flux direct `/stream`. [Charge](historique/charge_m13.md).
 
 ---
 
@@ -70,7 +70,7 @@ Le contexte commun est le récit partagé (cause, gravité, geste). L’indicate
 
 ## Protocole
 
-Cinq graines (4207, 7301, 16033, 26171, 58757), 60 habitants, 14 jours. Comparaison à une baseline à règles soumise aux mêmes scénarios. Hypothèses, critères et seuils fixés et committés avant chaque collecte. Aucun test de significativité : un effet est dit observé s’il atteint son seuil dans la même direction pour au moins quatre graines sur cinq. Toutes les valeurs par graine sont publiées. [Protocole M00](scientific_protocol.md) · [Plan de conformité](plan_conformite.md).
+Cinq graines (4207, 7301, 16033, 26171, 58757), 60 habitants, 14 jours. Comparaison à une baseline à règles soumise aux mêmes scénarios. Hypothèses, critères et seuils fixés et committés avant chaque collecte. Aucun test de significativité : un effet est dit observé s’il atteint son seuil dans la même direction pour au moins quatre graines sur cinq. Toutes les valeurs par graine sont publiées. [Protocole M00](scientific_protocol.md) · [Plan de conformité](historique/plan_conformite.md).
 
 ## Résultats
 
@@ -84,6 +84,12 @@ Cinq graines (4207, 7301, 16033, 26171, 58757), 60 habitants, 14 jours. Comparai
 | Sobriété, hybride contre tout grand (E5) | Appels et tokens −70 %, durée −76 %, consensus identique, infections −20, 0, −5, 0, 0 | Consensus rempli ; infections non rempli |
 | Retrieval retiré (H4) | Aucun effet sur les retournements de récit ni la couverture | Non soutenue |
 | Bulletin précoce (H1) | Aucun effet dans la fenêtre étudiée | Non soutenue |
+
+![Infections selon les décideurs](figures/infections_decideurs.svg)
+
+![Coût selon le nombre et la taille des modèles](figures/cout_modeles.svg)
+
+Synthèse et tableaux complets : [valeur ajoutée des modèles](valeur_ajoutee.md).
 
 Dispersion : sous règles dans la ville divisée, consensus J1–J7 0,407 (écart-type 0,022) et infections 36 à 59. [Résultats de conformité](resultats_conformite.md) · [Autonomie](experiment_autonomie.md) · [M12](resultats_m12.md).
 

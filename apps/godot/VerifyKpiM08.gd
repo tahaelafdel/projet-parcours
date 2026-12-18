@@ -10,8 +10,7 @@ func verify() -> void:
 		quit(1)
 		return
 	var frames := []
-	var chart := preload("res://WorldView.gd").new()
-	chart.chart = true
+	var chart := preload("res://game/CourbeSEIR.gd").new()
 	root.add_child(chart)
 	chart.size = Vector2(560, 220)
 	var curve := []

@@ -1,4 +1,4 @@
-"""Campagnes de mise en conformité (plan : docs/plan_conformite.md).
+"""Campagnes de mise en conformité (plan : docs/historique/plan_conformite.md).
 
 Bras : A règles ; P Phi-4 mini action seule ; L Phi-4 mini autonome avec
 messages rédigés ; Pa comme P en asynchrone ; H hybride Gemma 4B/1B/règles ;

@@ -1,111 +1,131 @@
 # FIÈVRE GRISE
 
-FIÈVRE GRISE est une simulation fictive de diffusion d'informations et d'épidémie à Corvale. Le moteur Python simule des habitants et un modèle SEIR spatial. Godot affiche la ville et les indicateurs. Deux modèles Gemma locaux peuvent proposer des actions, qui passent par un validateur. SQLite conserve les traces et Kafka transporte les événements de la baseline instrumentée.
+**Vidéo du scénario (3 à 5 min) : _lien à ajouter_**
 
-Le projet reste en cours de qualification. Les comparaisons M12 synchrones sont disponibles sur cinq graines, ainsi que les mesures de charge M13. La comparaison asynchrone complète et une répétition interactive restent à mener. OpenJEV dispose d'un adaptateur expérimental et n'est pas activé dans le pilote.
+Corvale est une petite ville fictive. Une fièvre inconnue s'y propage, avec deux récits concurrents sur sa cause : le bulletin du dispensaire et une rumeur sur le puits. Chaque habitant est un agent. Il circule, rencontre ses voisins, reçoit des messages, se souvient, croit l'un des récits et choisit chaque matin et chaque soir sa conduite : continuer, réduire ses contacts, s'isoler ou consulter. Le moteur Python simule l'épidémie et les croyances. Godot affiche la ville en pixel art.
 
-Les mesures locales documentées ont été réalisées sous Windows 11 avec un Intel Core i5-13400F, environ 32 Go de RAM et une RTX 5060. Les modèles GGUF ont été exécutés sur CPU. Les temps varient avec le matériel et les autres activités.
+**Notre question.** Que change le fait de confier des habitants à des modèles de langage locaux plutôt qu'à des règles ? Et combien de modèles faut-il, de quelle taille, et dans quel mode de temps ? Les réponses mesurées sont dans [la valeur ajoutée des modèles](docs/valeur_ajoutee.md).
 
-## Jouer à Corvale en 3D
+## Ce que contient le dépôt
 
-`godot --path apps/godot` ouvre le jeu : une simulation en 3D sans joueur, avec menu principal, paramètres, partie, menu pause et bilan de fin. **Nouvelle simulation** règle la population (20 à 120), la graine, le mode synchrone ou asynchrone, les modèles Gemma locaux et l'enregistrement d'un journal, puis lance elle-même la passerelle Python. Le choix **Qui décide pour les habitants** confie 30 % ou la totalité de la population à OpenJEV 2B ou à l'un des cinq modèles génératifs servis sur le GPU (Gemma 3 1B et 4B, Llama 3.2 3B, Phi-4 mini, Qwen3 4B), que le jeu démarre lui-même. Comparaison des modèles : [modèles sur GPU](docs/modeles_gpu.md). Les habitants confiés à un modèle génératif expliquent leur décision, la mémorisent, peuvent changer de croyance, prévenir un proche et choisir un lieu, sous le contrôle du moteur : [autonomie](docs/autonomie.md). **Rejouer une archive** lit un journal scellé, par exemple `Corvale_M10.jsonl`, sans modèle ni Kafka.
-
-Le jeu cherche Python dans `.venv` à la racine du projet. Sinon, régler l'interpréteur et le dossier du projet dans **Paramètres › Simulation**, ou définir `FIEVRE_PYTHON` et `FIEVRE_PROJET`. En partie : clic gauche pour inspecter un habitant, clic droit pour tourner, molette pour zoomer, ZQSD ou flèches pour se déplacer, F pour suivre l'habitant choisi, C pour la caméra cinématique, H pour masquer l'interface, Espace pour la pause et Échap pour le menu. Détails et vérification : [le jeu 3D](docs/jeu_3d.md). Installation sur une autre machine, niveau par niveau : [installation](docs/installation.md) et `python scripts/verifier_installation.py`.
-
-## Utilisation et résultats
-
-- [Démarrer la visualisation Godot](docs/visualisation_m04.md) et [utiliser les modèles locaux](docs/modeles_m06.md).
-- [Rejouer une archive sans service d'inférence](docs/rejeu_m10.md).
-- [Réponses aux questions du jury](docs/questions_jury.md).
-- [Consulter le protocole et les KPI](docs/scientific_protocol.md), [la campagne hybride](docs/experiment_hybrid_m12.md) et [les coûts estimés](docs/sobriete_m11.md).
-- [Comprendre les composants et les flux](docs/architecture.md) et [suivre les tâches restantes](Fievre_Grise_Milestones_Roadmap.md).
-- [Lire le rapport technique et scientifique](docs/rapport_technique.md) et [la matrice des exigences](docs/tracabilite.md).
-- [Préparer une démonstration et son secours](docs/demo_soutenance.md).
-
-Pour changer la population de la baseline console, employer `--population` avec la commande ci-dessous. La passerelle lit `configs/runs/baseline.yaml`. Le mode `sync` ou `async` se règle dans ce fichier pour le pilote à modèles locaux. La campagne hybride complète possède son propre lanceur décrit dans le rapport M12.
-
-## Démarrage M01
-
-Le test de démarrage requiert Git et Python 3.11 ou 3.12. Le fichier `Fievre_Grise_M01_M02.bundle` contient le dépôt local à cloner.
-
-```powershell
-git clone -b main "C:\chemin\Fievre_Grise_M01_M02.bundle" fievre-grise
-cd fievre-grise
-python -m venv .venv
-$py = '.\.venv\Scripts\python.exe'
-& $py -m pip install -r requirements.lock
-& $py -m ruff check backend tests
-& $py -m ruff format --check backend tests
-& $py -B -m unittest discover -s tests -v
-& $py -B -m backend smoke --config configs/runs/smoke.yaml
-```
-
-Sous Linux/macOS, utiliser `.venv/bin/python` ou `make setup` et `make test`. Le test de démarrage charge et valide Corvale, avance l'horloge d'un pas et émet un objet JSON avec `status: ok`, `tick: 1`, `active_agents: 0` et `llm_calls: 0`. `make replay` et `make experiments` indiquent les jalons M10 et M12.
-
-Le projet Godot cible **4.4.1 stable** (`apps/godot/.godot-version`). Avec le binaire officiel sur le PATH, `godot --headless --path apps/godot --quit-after 120 -- --smoke` ouvre la scène et affiche `FIEVRE_GRISE_GODOT_OK`. [Version Godot](https://godotengine.org/download/archive/4.4.1-stable/).
-
-Pour le développement Kafka, démarrer Docker Desktop, puis lancer `make dev` ou `docker compose up -d --wait kafka`. Le port hôte par défaut est `127.0.0.1:19092`. `docker compose down` arrête le projet et conserve son volume. Le [guide Apache Kafka](https://kafka.apache.org/quickstart/) décrit le broker utilisé.
-
-Pour l'inférence locale, les noms `gemma3:1b` et `gemma3:4b`, l'adresse et le stockage sont définis dans `configs/models/ollama.yaml`. Copier les valeurs souhaitées de `.env.example` dans l'environnement du terminal. Définir `OLLAMA_MODELS` avant de démarrer Ollama. Avec un dossier de stockage neuf, extraire les deux archives fournies dans ce dossier pour retrouver leurs répertoires `blobs` et `manifests`, puis lancer `ollama serve`. Dans un deuxième terminal, `python -m backend models` avec l'environnement Python du projet vérifie les deux noms et les tailles annoncées par le serveur. [Configuration d'Ollama sous Windows](https://docs.ollama.com/windows) · [Inventaire des modèles](https://docs.ollama.com/api/tags).
-
-Les mesures sur les Gemma 3 locaux sont documentées dans [le relevé matériel](docs/mesures_m00/README.md). Le [suivi des tickets](docs/contributing.md) décrit les branches et conventions de contribution.
-
-## Baseline M02
-
-Depuis la racine et avec l'environnement Python ci-dessus, lancer la baseline à règles dans un nouveau dossier de sortie. `make run` lance la configuration SEIR par défaut.
-
-```powershell
-& $py -B -m backend baseline --population 60 --resident ouvrier_quartier_haut_01 --output results/seir-60
-& $py -B -m backend baseline --population 60 --model sir_constant --output results/sir-60
-```
-
-Chaque commande écrit `courbe.csv`, `trajectoire.csv`, `evenements.jsonl` et `resume.json`. `--config` permet de choisir un autre fichier YAML avec sa propre graine. La simulation à règles est autonome et utilise une horloge simulée d'une heure par pas. Les mesures de qualification et les limites de la baseline figurent dans [le rapport M01–M02](docs/verification_m01_m02.md).
-
-## Flux Kafka M03
-
-La baseline peut conserver ses événements dans SQLite avec `--database`. Un publieur séparé les envoie dans Kafka et un consommateur les valide avant de mettre à jour sa projection. Le guide décrit les commandes, les schémas et le test de coupure du broker. [Guide des événements et de la reprise](docs/events_m03.md).
-
-## Carte et visualisation M04
-
-La vue analytique 2D d'origine reste disponible : lancer `python -B -m backend.api` dans l'environnement du projet puis `godot --path apps/godot res://Main.tscn` dans un autre terminal. Le bouton **Démarrer** lance l'horloge. Les commandes, la lecture d'un enregistrement et le test de reconnexion sont décrits dans [le guide Godot de Corvale](docs/visualisation_m04.md).
-
-## Mémoire et recherche M05
-
-L'inspecteur affiche les réceptions et synthèses datées. Le serveur garde ces données dans `results/memory.sqlite3`. [Fonctionnement et évaluation de la mémoire](docs/memoire_m05.md).
-
-## Deux modèles locaux M06
-
-Le pilote en console déclenche un échange entre deux habitants équipés de Gemma 3 1B et 4B. [Commande, paramètres et limites du pilote](docs/modeles_m06.md).
-
-## Validation des actions M07
-
-Le moteur vérifie les propositions hybrides avant de les appliquer. OpenJEV reste désactivé dans le pilote. [Contrat, traces et état de qualification](docs/actions_m07.md).
-
-## Bilan M00
-
-**13 novembre 2026 — M00 : 14 tâches validées sur 14.** Les six hypothèses ont chacune une variation indépendante, une mesure, un témoin et une règle de comparaison. Un exemple et un contre-exemple d'émergence sont vérifiés sur des données artificielles. Le budget de temps initial est désormais fondé sur un pilote local avec deux tailles de Gemma 3.
-
-| Livrable | Contenu |
+| Demandé | Où |
 |---|---|
-| [Roadmap mise à jour](Fievre_Grise_Milestones_Roadmap.md) | Copie de la roadmap d'origine ; 14 cases M00 cochées. Toutes les autres sections conservent leur état. |
-| [Exigences](docs/requirements.md) | 32 exigences officielles A1–F6, niveaux et preuves attendues, à partir de la fiche lue. |
-| [Protocole scientifique v1.0.1](docs/scientific_protocol.md) | Contrôles et critères H1–H6 ; SIR mécanique et référence SEIR spatiale ; temps, graines et enveloppe. |
-| [KPI v1.0.0](docs/kpis.md) | Consensus, exactitude et comportements séparés ; seuils préétablis et cas contrastés. |
-| [Corvale](configs/scenarios/corvale.yaml) et [matrice M00](configs/scenarios/matrice_m00.yaml) | 60 habitants ; 5 seeds appariés pour 10 runs prévus sur A/B. Les fichiers YAML 1.2 utilisent la syntaxe JSON pour être lus sans dépendance. |
-| [Relevés et méthode](docs/mesures_m00/README.md) | Pilote sur le PC cible ; mesures brutes, versions, limites et commandes de vérification. |
+| Lancer sur une autre machine : prérequis, commande, agents, mode, modèles | Ce README ([Prérequis](#prérequis), [Lancer](#lancer)) et [installation](docs/installation.md) |
+| Schéma de l'architecture : composants, flux d'événements, stockage | [Architecture](docs/architecture.md), [schéma complet](docs/architecture_complete.svg), [flux d'une décision](docs/schemas/2_flux_decision.svg) |
+| Justification des choix techniques : options, décision, mesures | [Choix techniques](docs/architecture_decisions.md) |
+| Contrat d'événements : topics et schémas | [Contrat d'événements](docs/contrat_evenements.md) et `schemas/` (`event-v1`, `event-v2`, `event-v3`, `invalid-v1`) |
+| Corpus fictif du monde | [`data/corpus/`](data/corpus/README.md) |
+| Run enregistré, rejouable sans LLM | `data/replays/Corvale_modeles_4207.jsonl` et `Corvale_M10.jsonl`, `python -B -m backend replay` |
+| Rapport technique | [Rapport technique](docs/rapport_technique.md) |
 
-### Vérifications effectuées
+## Paramètres d'un run
 
-Cinq tests : couverture des 32 exigences sans doublon ; cohérence des effectifs, lieux et références ; intégrité des six contrastes et des plafonds d'appels/tokens ; calcul du plafond de temps depuis les relevés bruts ; exemples d'émergence et de non-émergence. Dans le cas artificiel, le récit partagé peut être faux et l'indicateur se déclenche à J5 ; il ne se déclenche pas quand la même convergence arrive trop tard, sans relais ou dans un seul quartier. Ce sont des contrôles du cadrage, avec un oracle réduit à un récit ; ils ne valident pas le futur moteur ni l'indicateur complet en direct.
+| Paramètre | Valeurs |
+|---|---|
+| Nombre d'agents | 20 à 120 habitants, 60 par défaut (7 profils, 2 quartiers) |
+| Mode de temps | **Synchrone** (le monde attend les décisions, par défaut) ou **asynchrone** (le monde avance, les réponses arrivent en retard) |
+| Horloge | 1 pas = 1 heure simulée ; décisions à 8 h et 16 h ; scénario de 14 jours (336 pas) |
+| Décideurs | Règles (par défaut) ou modèles locaux servis par llama.cpp sur GPU : Gemma 3 1B, Gemma 3 4B, Llama 3.2 3B, Phi-4 mini, Qwen3 4B. 30 % ou 100 % des habitants peuvent leur être confiés |
+| Mémoire | Recherche dans les souvenirs datés de l'habitant, avec embeddings BGE-M3 (version lexicale si le modèle est absent) |
+| Événements | Kafka (Docker), 4 topics, schémas JSON versionnés |
 
-Rejouer les vérifications à la racine de ce dossier avec Python 3.11 ou plus récent :
+## Prérequis
 
-```text
-python -B -m unittest discover -s tests -v
+- Python 3.11 ou 3.12.
+- Godot 4.4.1 (le projet s'ouvre aussi avec Godot 4.7).
+- Optionnel : Docker Desktop pour Kafka ; carte NVIDIA et llama.cpp pour les modèles. Sans eux, le jeu tourne avec les règles.
+
+## Lancer
+
+### Avec le jeu (recommandé)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.lock
+godot --path apps/godot
 ```
 
-### Budget et suite
+Sous Linux ou macOS, remplacer `.venv\Scripts\python` par `.venv/bin/python`. Dans le menu, **Nouvelle simulation** règle la population, la graine, le mode de temps et les décideurs, démarre les serveurs de modèles nécessaires, puis lance elle-même la passerelle Python.
 
-L'enveloppe par run hybride est de **504 tentatives**, **580 608 tokens** et **2 h 15 sur la configuration CPU mesurée**. Le pilote comprend 74 appels locaux Gemma 3 et trois mesures de temps à règles avec le moteur historique. Revalider la durée sur le moteur intégré avant la campagne : les frais réels de Kafka, Godot, RAG, NetworkX et CodeCarbon ne sont pas couverts par le pilote.
+En partie : clic pour inspecter un habitant (mémoire, croyance, raison de sa décision), glisser pour déplacer la vue, molette pour zoomer, F pour suivre, Espace pour la pause, Échap pour le menu. Les cartes en bas de l'écran injectent un événement en direct : rumeur, bulletin, fermeture du marché.
 
-Ce bilan décrit l'état au terme de M00. Les campagnes et qualifications ultérieures sont référencées au début de ce document.
+### En ligne de commande
+
+La passerelle accepte les mêmes réglages que le menu. Elle démarre en pause ; Godot s'y connecte sur le port 8765, ou on la démarre à la main.
+
+```powershell
+.venv\Scripts\python -B -m backend.api --population 60 --mode sync
+```
+
+| Réglage | Option | Exemple |
+|---|---|---|
+| Nombre d'agents | `--population N` (20 à 120) | `--population 120` |
+| Mode d'exécution | `--mode sync` ou `--mode async` | `--mode async` |
+| Graine | `--seed N` | `--seed 4207` |
+| Un modèle pour une part des habitants | `--llm MODELE --openjev-agents N` | `--llm phi4-mini --openjev-agents 18` |
+| Plusieurs modèles (part de la population en %) | `--panel` | `--panel gemma3-1b:30,llama3.2-3b:20` |
+| OpenJEV choisit l'action | `--openjev open-jev` (avec `--llm` ou `--panel`, le modèle rédige et OpenJEV décide) | `--llm gemma3-1b --openjev open-jev` |
+| Kafka | `--kafka 127.0.0.1:19092` (après `docker compose up -d --wait kafka`) | |
+| Enregistrer la partie | `--record results/partie.jsonl` | |
+
+Noms de modèles : `gemma3-1b`, `gemma3-4b`, `llama3.2-3b`, `phi4-mini`, `qwen3-4b` (`configs/models/gpu.yaml`, un serveur llama.cpp par modèle sur les ports 18901 à 18905). Sans option de modèle, les habitants suivent les règles. Pour démarrer une partie sans Godot :
+
+```powershell
+curl.exe -X POST -H "Content-Type: application/json" -d '{\"action\":\"pause\"}' http://127.0.0.1:8765/commands
+curl.exe http://127.0.0.1:8765/health
+```
+
+Run complet à règles sans passerelle (CSV et JSONL dans `results/baseline`) : `.venv\Scripts\python -B -m backend baseline --population 60`.
+
+### Rejouer un run enregistré, sans modèle
+
+Deux runs complets (14 jours, 60 habitants, graine 4207) sont livrés dans `data/replays/` :
+
+| Fichier | Décideurs |
+|---|---|
+| `Corvale_modeles_4207.jsonl` | 18 habitants confiés à Gemma 3 (6 × 4B, 12 × 1B), 42 aux règles ; 504 décisions de modèle avec leur prompt et leur réponse |
+| `Corvale_M10.jsonl` | 60 habitants à règles |
+
+```powershell
+.venv\Scripts\python -B -m backend replay
+.venv\Scripts\python -B -m backend replay --input data/replays/Corvale_M10.jsonl
+```
+
+La commande vérifie le hash de chaque état, l'ordre des événements et le sceau final, puis affiche le résumé du run, sans GPU, sans Kafka et sans réseau. Pour le voir à l'écran : menu **Rejouer une archive** dans le jeu (choisir le fichier dans `data/replays/`), ou `python -B -m backend.api --replay data/replays/Corvale_modeles_4207.jsonl` puis `godot --path apps/godot`.
+
+Installation complète niveau par niveau (Kafka, modèles, embeddings, OpenJEV) : [installation](docs/installation.md), puis `python scripts/verifier_installation.py`.
+
+## Architecture
+
+![Architecture](docs/architecture_complete.svg)
+
+| Document | Contenu |
+|---|---|
+| [Architecture](docs/architecture.md) | Composants, flux d'une décision jusqu'à l'écran, stockage |
+| [Choix techniques](docs/architecture_decisions.md) | Options envisagées, décision retenue, mesures, limite |
+| [Contrat d'événements](docs/contrat_evenements.md) | Topics Kafka, schémas (`schemas/`), ordre, reprise |
+| [Modèle de temps](docs/modele_temps.md) | Temps simulé, synchrone et asynchrone |
+| [Mémoire](docs/memoire_m05.md) | Conception de la recherche dans les souvenirs |
+| [Indicateurs](docs/kpis.md) et [protocole](docs/scientific_protocol.md) | Consensus, exactitude, émergence ; hypothèses et graines |
+| [Valeur ajoutée des modèles](docs/valeur_ajoutee.md) | Règles, hybride, tout grand ; synchrone et asynchrone |
+| [Rapport technique](docs/rapport_technique.md) | Rapport complet |
+| [Exigences](docs/tracabilite.md) | Chaque exigence du sujet et sa preuve |
+| [Schémas de soutenance](docs/schemas/) | Excalidraw : [blocs](docs/schemas/1_blocs.svg), [flux d'une décision](docs/schemas/2_flux_decision.svg), [maîtriser le projet à deux](docs/schemas/3_maitriser_le_sujet.svg) |
+
+Le corpus fictif est dans [`data/corpus/`](data/corpus/README.md) et le scénario dans `configs/scenarios/corvale.yaml`.
+
+## Contenu du dépôt
+
+| Dossier | Rôle |
+|---|---|
+| `backend/simulation` | Horloge, épidémie SEIR spatiale, croyances |
+| `backend/agents` | Habitants, règles, appels aux modèles, validation des actions |
+| `backend/memory` | Souvenirs et recherche |
+| `backend/events` | Contrat d'événements, SQLite, publication et lecture Kafka |
+| `backend/api` | Passerelle FastAPI : session, WebSocket vers Godot, pont Kafka |
+| `apps/godot` | Jeu Godot : menu, ville pixel art, interface |
+| `experiments` | Campagnes de mesure et analyses |
+| `tests` | Tests automatisés (`python -B -m unittest discover -s tests`) |
+| `docs/historique` | Notes et vérifications des jalons précédents |
+
+Tests Godot : `godot --headless --path apps/godot --script res://VerifyJeu.gd -- launch` et `--script res://VerifyPixel.gd -- launch`.

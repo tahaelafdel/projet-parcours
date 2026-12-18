@@ -18,7 +18,7 @@ from ..agents.chat_model import ChatDecision
 from ..agents.combined import CombinedDecision
 from ..agents.openjev_adapter import OpenJEV
 from ..agents.scheduler import Request, Scheduler
-from ..simulation.baseline import Baseline, decision_reason
+from ..simulation.baseline import Baseline
 from ..simulation.world import Scenario
 from ..replay import Journal
 from ..memory.repository import CORPUS, NeuralEmbedder, configure_embeddings
@@ -89,12 +89,18 @@ def decider(spec):
     return OpenJEV(spec.get("model", "open-jev"), spec.get("port", 8791)), "openjev"
 
 
-async def openjev_step(session, scheduler, provider, agents, autonomy=None):
+async def openjev_step(
+    session, scheduler, provider, agents, autonomy=None, progress=None
+):
     """Une vague de décisions d'un modèle.
 
     Synchrone : un habitant après l'autre, le monde attend. Asynchrone : les
     demandes partent à l'heure de décision, le monde continue, et chaque appel
-    rend ici les réponses arrivées depuis le pas précédent."""
+    rend ici les réponses arrivées depuis le pas précédent.
+
+    progress (synchrone, facultatif) : dictionnaire tenu par l'appelant qui garde
+    les décisions déjà rendues pour le pas en cours. Après une pause, la vague
+    reprend au premier habitant sans réponse au lieu de tout recommencer."""
     sim = session.sim
     deciding = sim.clock.tick % 24 in sim.data["clock"]["decision_hours"]
     free = (
@@ -126,19 +132,32 @@ async def openjev_step(session, scheduler, provider, agents, autonomy=None):
         return await scheduler.collect(requests, current)
     if not deciding:
         return {}
-    accepted = {}
+    if progress is None:
+        progress = {}
+    if progress.get("tick") != sim.clock.tick:
+        progress.clear()
+        progress.update(tick=sim.clock.tick, done=set(), accepted={})
     for agent in agents:
         if session.paused:
             break
-        accepted.update(await scheduler.collect([request_for(agent)], current))
-    return accepted
+        if agent in progress["done"]:
+            continue
+        progress["accepted"].update(
+            await scheduler.collect([request_for(agent)], current)
+        )
+        progress["done"].add(agent)
+    return dict(progress["accepted"])
 
 
 def panel_providers(spec, residents):
     """Un décideur par modèle du panel ; OpenJEV, s'il est demandé, est partagé
     et décide l'action de tous les habitants confiés à un modèle."""
     models = mapping(GPU_CONFIG)["models"]
-    scorer = OpenJEV(spec["model"], spec.get("openjev_port", 8791)) if spec.get("model") else None
+    scorer = (
+        OpenJEV(spec["model"], spec.get("openjev_port", 8791))
+        if spec.get("model")
+        else None
+    )
     groups = {}
     for name, agents in panel_groups(residents, spec["panel"]).items():
         writer = ChatDecision(name, models[name]["port"], models[name]["sha256"])
@@ -157,13 +176,16 @@ async def clock(session, scheduler=None, openjev=None):
         provider, label = decider(openjev)
         agents = openjev_agents(session.sim.world.residents, openjev.get("agents", 0))
         session.assigned = dict.fromkeys(agents, label)
-        session.evidence_path = Path("results/parties") / f"preuves-{session.id[:8]}.jsonl"
+        session.evidence_path = (
+            Path("results/parties") / f"preuves-{session.id[:8]}.jsonl"
+        )
     if scheduler and not openjev:
         models = mapping(MODEL_CONFIG)
         profiles = mapping(PROFILE_CONFIG)
     last_request = {}
     submitted = 0
     archived = 0
+    progress = {}
     while True:
         await asyncio.sleep(0.6 / session.speed)
         if not session.paused and not session.frame["finished"]:
@@ -171,7 +193,9 @@ async def clock(session, scheduler=None, openjev=None):
                 session.update(advance=True)
                 continue
             if openjev:
-                proposals = await openjev_step(session, scheduler, provider, agents)
+                proposals = await openjev_step(
+                    session, scheduler, provider, agents, progress=progress
+                )
             else:
                 proposals, submitted = await scheduled_step(
                     session, scheduler, models, profiles, last_request, submitted
@@ -193,10 +217,9 @@ async def panel_clock(session, mode, spec):
     }
     session.evidence_path = Path("results/parties") / f"preuves-{session.id[:8]}.jsonl"
     session.frame = session.capture([])
-    schedulers = {
-        label: Scheduler(mode, late="apply", serial=True) for label in groups
-    }
+    schedulers = {label: Scheduler(mode, late="apply", serial=True) for label in groups}
     archived = dict.fromkeys(groups, 0)
+    progress = {label: {} for label in groups}
     try:
         while True:
             await asyncio.sleep(0.6 / session.speed)
@@ -205,7 +228,13 @@ async def panel_clock(session, mode, spec):
             proposals = {}
             for label, (provider, agents) in groups.items():
                 proposals.update(
-                    await openjev_step(session, schedulers[label], provider, agents)
+                    await openjev_step(
+                        session,
+                        schedulers[label],
+                        provider,
+                        agents,
+                        progress=progress[label],
+                    )
                 )
                 if session.paused:
                     break
@@ -213,7 +242,7 @@ async def panel_clock(session, mode, spec):
                 continue
             inference = []
             for label, scheduler in schedulers.items():
-                inference.extend(scheduler.journal[archived[label]:])
+                inference.extend(scheduler.journal[archived[label] :])
                 archived[label] = len(scheduler.journal)
             session.update(advance=True, overrides=proposals, inference=inference)
     finally:

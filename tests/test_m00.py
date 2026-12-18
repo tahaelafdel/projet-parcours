@@ -142,7 +142,7 @@ class M00(unittest.TestCase):
         matrix = json.loads(
             (SCENARIOS / "matrice_m00.yaml").read_text(encoding="utf-8")
         )
-        evidence = ROOT / "docs" / "mesures_m00"
+        evidence = ROOT / "docs" / "historique" / "mesures_m00"
         bench = json.loads((evidence / "inference.json").read_text(encoding="utf-8"))
         overhead = json.loads(
             (evidence / "hors_inference.json").read_text(encoding="utf-8")

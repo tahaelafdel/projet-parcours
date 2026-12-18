@@ -44,7 +44,9 @@ class ActionsEtendues(unittest.TestCase):
         sim = simulation()
         self.assertIn("pharmacie", sim.world.locations)
         self.assertIn("centre_depistage", sim.world.locations)
-        self.assertEqual(sim.world.route("pharmacie", "centre_depistage")[0], "pharmacie")
+        self.assertEqual(
+            sim.world.route("pharmacie", "centre_depistage")[0], "pharmacie"
+        )
 
     def test_available_actions_follow_opening_hours_and_stock(self):
         sim = simulation()
@@ -126,16 +128,33 @@ class ActionsEtendues(unittest.TestCase):
             "processed_at": "2026-11-27T10:00:00Z",
             "agent_id": "voisin_quartier_bas_01",
         }
-        validate(base | {"type": "test", "payload": {"result": "positif", "location": "centre_depistage"}})
+        validate(
+            base
+            | {
+                "type": "test",
+                "payload": {"result": "positif", "location": "centre_depistage"},
+            }
+        )
         validate(
             base
             | {
                 "type": "masque",
-                "payload": {"location": "pharmacie", "stock_restant": 3, "source": "achat"},
+                "payload": {
+                    "location": "pharmacie",
+                    "stock_restant": 3,
+                    "source": "achat",
+                },
             }
         )
         with self.assertRaises(Exception):
-            validate(base | {"schema_version": 2, "type": "test", "payload": {"result": "positif", "location": "x"}})
+            validate(
+                base
+                | {
+                    "schema_version": 2,
+                    "type": "test",
+                    "payload": {"result": "positif", "location": "x"},
+                }
+            )
 
 
 if __name__ == "__main__":

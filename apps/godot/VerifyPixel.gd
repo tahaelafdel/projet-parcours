@@ -35,7 +35,7 @@ func verify() -> void:
 		var menu = load("res://game/Menu.tscn").instantiate()
 		root.add_child(menu)
 		await create_timer(2.2).timeout
-		if not menu.pixel or menu.town.agents.size() == 0:
+		if menu.town.agents.size() == 0:
 			fail("Menu pixel absent ou village vide")
 			return
 		if capture != "":

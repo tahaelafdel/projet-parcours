@@ -29,7 +29,7 @@ Le journal inclut le commit de référence si Git est disponible, les empreintes
 
 | Cas | Résultat vérifié | Trace |
 | --- | --- | --- |
-| Entrée invalide ou doublon Kafka | La qualification du broker a compté 50 doublons et 1 entrée invalide. Les tests vérifient aussi la quarantaine persistante. | [Preuve Kafka](verification_m03.json), [tests](../tests/test_m03.py) |
+| Entrée invalide ou doublon Kafka | La qualification du broker a compté 50 doublons et 1 entrée invalide. Les tests vérifient aussi la quarantaine persistante. | [Preuve Kafka](historique/verification_m03.json), [tests](../tests/test_m03.py) |
 | Arrêt forcé du backend après un pas | Le rejeu refuse le journal sans sceau final. | [Test de sous-processus](../tests/test_replay_m10.py) |
 | Modèle indisponible, timeout, action hors rôle et réponse non structurée | Quatre propositions rejetées sans application. Le prompt et la réponse brute disponible restent consultables. | [Tests d'inférence](../tests/test_replay_m10.py), [test du repli](../tests/test_m07.py) |
 | Run hybride complet | 3 propositions acceptées, 0 timeout, 0 décision rejetée. | Entrées `inference` du JSONL, avec `status`, `effective_at` et `evidence` |

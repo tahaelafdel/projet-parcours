@@ -12,9 +12,9 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 from .decisions import EXTENDED, ROUTINE, Action, Proposal, observed_context
 from .openjev_adapter import LABELS
+from .providers.llamacpp import LlamaCpp
 
 EXTENDED_ACTIONS = {ROUTINE[name] for name in EXTENDED}
-from .providers.llamacpp import LlamaCpp
 
 INSTRUCTIONS = (
     "Tu décides de l'action d'un habitant fictif de la ville de Corvale pendant "
@@ -76,10 +76,15 @@ class ChatDecision:
                         "maxLength": 200,
                     }
                     schema["required"].append("message")
-        payload = {"contexte": observed_context(context), "actions": list(allowed_actions)}
+        payload = {
+            "contexte": observed_context(context),
+            "actions": list(allowed_actions),
+        }
         if any(action in EXTENDED_ACTIONS for action in allowed_actions):
             # Scénario étendu : le sens de chaque action, en français.
-            payload["actions"] = {str(a): LABELS.get(a, str(a)) for a in allowed_actions}
+            payload["actions"] = {
+                str(a): LABELS.get(a, str(a)) for a in allowed_actions
+            }
         data = json.dumps(payload, ensure_ascii=False)
         messages = [
             {

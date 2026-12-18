@@ -3,6 +3,7 @@ extends RefCounted
 ## Palette Corvale (voir docs/charte_pixel.md).
 
 const UiTheme := preload("res://game/UiTheme.gd")
+const PixelAssets := preload("res://pixel/PixelAssets.gd")
 
 const BORDER := Color("1b1f24")
 const PANEL := Color("2e3640")
@@ -28,6 +29,19 @@ static func box(color: Color, border := BORDER, padding := 12, shadow := true) -
 	style.content_margin_right = padding
 	style.content_margin_top = padding * 0.6
 	style.content_margin_bottom = padding * 0.6
+	return style
+
+
+## Cadre de panneau dessiné avec Pixellab (assets/interface/panneau.png), étiré en
+## 9 tranches : coins et bordure dorée gardent leur taille, l'intérieur s'étire.
+static func frame(padding := 18) -> StyleBox:
+	var texture := PixelAssets.tex("assets/interface/panneau.png")
+	if texture == null:
+		return box(Color(PANEL, 0.96), BORDER, padding)
+	var style := StyleBoxTexture.new()
+	style.texture = texture
+	style.set_texture_margin_all(24)
+	style.set_content_margin_all(padding + 6)
 	return style
 
 
@@ -66,7 +80,7 @@ static func make() -> Theme:
 		theme.set_color("font_color", kind, TEXT)
 		theme.set_color("font_hover_color", kind, Color.WHITE)
 	theme.set_stylebox("panel", "Panel", box(Color(PANEL, 0.96), BORDER, 12))
-	theme.set_stylebox("panel", "PanelContainer", box(Color(PANEL, 0.96), BORDER, 16))
+	theme.set_stylebox("panel", "PanelContainer", frame())
 	theme.set_stylebox("panel", "TabContainer", box(PANEL_SOFT, BORDER, 16))
 	theme.set_stylebox("normal", "LineEdit", box(Color("1b1f24"), Color("6e7a82"), 10, false))
 	return theme

@@ -68,6 +68,36 @@ class OpenJEVGateway(unittest.TestCase):
                 "Maximum du score OpenJEV",
             )
 
+    def test_pause_keeps_decisions_already_made(self):
+        live = self.live
+        agents = openjev_agents(live.sim.world.residents, 4)
+
+        class PausingOpenJEV(FakeOpenJEV):
+            async def decide(self, context, allowed):
+                proposal = await super().decide(context, allowed)
+                if self.calls == 2:
+                    live.paused = True
+                return proposal
+
+        provider = PausingOpenJEV()
+        scheduler = Scheduler("sync")
+        progress = {}
+        live.sim.clock.tick = 8
+        live.paused = False
+        first = asyncio.run(
+            openjev_step(live, scheduler, provider, agents, progress=progress)
+        )
+        self.assertEqual(len(first), 2)
+        live.paused = False
+        accepted = asyncio.run(
+            openjev_step(live, scheduler, provider, agents, progress=progress)
+        )
+        self.assertEqual(provider.calls, 4)
+        self.assertEqual(set(accepted), set(agents))
+        live.sim.clock.tick = 16
+        asyncio.run(openjev_step(live, scheduler, provider, agents, progress=progress))
+        self.assertEqual(provider.calls, 8)
+
 
 class Deciders(unittest.TestCase):
     def test_decider_builds_openjev_or_gpu_model(self):

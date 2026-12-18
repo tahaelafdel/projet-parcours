@@ -1,7 +1,5 @@
-extends Node3D
+extends Node2D
 const UiTheme := preload("res://game/UiTheme.gd")
-const Town := preload("res://game/Town.gd")
-const CameraRig := preload("res://game/CameraRig.gd")
 const SettingsPanel := preload("res://game/SettingsPanel.gd")
 const PixelTown := preload("res://pixel/PixelTown.gd")
 const PixelCamera := preload("res://pixel/PixelCamera.gd")
@@ -10,12 +8,10 @@ const PixelAssets := preload("res://pixel/PixelAssets.gd")
 ## Menu principal : Corvale en fond, nouvelle partie, rejeu, connexion,
 ## paramètres, à propos et sortie.
 
-const GAME_SCENE := "res://game/Game.tscn"
 const PIXEL_SCENE := "res://pixel/PixelGame.tscn"
 
 var town
 var rig
-var pixel := false
 var drift := 0.0
 var ui: Control
 var pages := {}
@@ -28,63 +24,48 @@ func _ready() -> void:
 		print("FIEVRE_GRISE_GODOT_OK")
 		get_tree().quit()
 		return
-	pixel = bool(Reglages.get_value("graphismes/pixel"))
 	var preview := _load_preview()
-	if pixel:
-		town = PixelTown.new()
-		add_child(town)
-		if not preview.is_empty():
-			town.build(preview.map)
-			town.update_agents(preview.agents, [])
-		rig = PixelCamera.new()
-		rig.input_enabled = false
-		add_child(rig)
-		rig.frame_bounds(town.bounds)
-		# Plan serré sur le village, décalé à droite du menu.
-		rig.home.zoom = rig.home.zoom * 1.35
-		rig.home.position = town.bounds.get_center() + Vector2(-210.0, 40.0)
-		rig.reset_view(true)
-		town.set_hour(17.8)
-	else:
-		town = Town.new()
-		add_child(town)
-		if not preview.is_empty():
-			town.build(preview.map)
-			town.update_agents(preview.agents, [])
-		rig = CameraRig.new()
-		rig.input_enabled = false
-		add_child(rig)
-		rig.frame_bounds(town.bounds)
-		rig.cinematic = true
-		town.set_hour(17.5)
+	town = PixelTown.new()
+	add_child(town)
+	if not preview.is_empty():
+		town.build(preview.map)
+		town.update_agents(preview.agents, [])
+	rig = PixelCamera.new()
+	rig.input_enabled = false
+	add_child(rig)
+	rig.frame_bounds(town.bounds)
+	# Plan serré sur le village, décalé à droite du menu.
+	rig.home.zoom = rig.home.zoom * 1.35
+	rig.home.position = town.bounds.get_center() + Vector2(-210.0, 40.0)
+	rig.reset_view(true)
+	town.set_hour(17.8)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	ui = Control.new()
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ui.theme = PixelTheme.make() if pixel else UiTheme.make()
+	ui.theme = PixelTheme.make()
 	layer.add_child(ui)
 	var shade := ColorRect.new()
-	shade.color = Color(0.04, 0.08, 0.1, 0.84) if not pixel else Color("2e3640", 0.94)
+	shade.color = Color("2e3640", 0.94)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	shade.custom_minimum_size.x = 590
 	shade.offset_right = 590
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(shade)
-	if pixel:
-		var edge := ColorRect.new()
-		edge.color = Color("1b1f24")
-		edge.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-		edge.offset_left = 586
-		edge.offset_right = 598
-		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ui.add_child(edge)
-		var stripe := ColorRect.new()
-		stripe.color = Color("e0a23a")
-		stripe.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-		stripe.offset_left = 578
-		stripe.offset_right = 586
-		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ui.add_child(stripe)
+	var edge := ColorRect.new()
+	edge.color = Color("1b1f24")
+	edge.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	edge.offset_left = 586
+	edge.offset_right = 598
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(edge)
+	var stripe := ColorRect.new()
+	stripe.color = Color("e0a23a")
+	stripe.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	stripe.offset_left = 578
+	stripe.offset_right = 586
+	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(stripe)
 	_build_main()
 	_build_new_game()
 	_build_connect()
@@ -137,7 +118,7 @@ func _page(name: String, left := true, scroll := false) -> VBoxContainer:
 func show_page(name: String) -> void:
 	for key in pages:
 		pages[key].visible = key == name
-	if pixel and pages.has(name):
+	if pages.has(name):
 		var page: Control = pages[name]
 		page.modulate.a = 0.0
 		var tween := page.create_tween().set_parallel(true)
@@ -154,7 +135,7 @@ func show_page(name: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if not pixel or rig == null:
+	if rig == null:
 		return
 	# Lente dérive de la caméra sur le village.
 	drift += delta * 0.12
@@ -164,28 +145,26 @@ func _process(delta: float) -> void:
 func _build_main() -> void:
 	var column := _page("main")
 	var title := UiTheme.label("FIÈVRE GRISE", 52, UiTheme.TEXT)
-	if pixel:
-		title.add_theme_font_size_override("font_size", 64)
-		title.add_theme_color_override("font_color", Color("f2efe6"))
-		title.add_theme_color_override("font_outline_color", Color("1b1f24"))
-		title.add_theme_constant_override("outline_size", 12)
-		title.add_theme_color_override("font_shadow_color", Color("b0413e"))
-		title.add_theme_constant_override("shadow_offset_x", 4)
-		title.add_theme_constant_override("shadow_offset_y", 5)
+	title.add_theme_font_size_override("font_size", 64)
+	title.add_theme_color_override("font_color", Color("f2efe6"))
+	title.add_theme_color_override("font_outline_color", Color("1b1f24"))
+	title.add_theme_constant_override("outline_size", 12)
+	title.add_theme_color_override("font_shadow_color", Color("b0413e"))
+	title.add_theme_constant_override("shadow_offset_x", 4)
+	title.add_theme_constant_override("shadow_offset_y", 5)
 	column.add_child(title)
-	column.add_child(UiTheme.label("Corvale · une ville, une épidémie, des récits", 19, Color("e0a23a") if pixel else UiTheme.ACCENT))
-	if pixel:
-		var cast := HBoxContainer.new()
-		cast.add_theme_constant_override("separation", -8)
-		for profile in ["soignante", "commercant", "parent", "sceptique", "vulnerable", "ouvrier", "voisin"]:
-			var face := TextureRect.new()
-			face.texture = PixelAssets.rotation(profile, "south")
-			face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			face.custom_minimum_size = Vector2(64, 64)
-			face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			cast.add_child(face)
-		column.add_child(cast)
+	column.add_child(UiTheme.label("Corvale · une ville, une épidémie, des récits", 19, Color("e0a23a")))
+	var cast := HBoxContainer.new()
+	cast.add_theme_constant_override("separation", -8)
+	for profile in ["soignante", "commercant", "parent", "sceptique", "vulnerable", "ouvrier", "voisin"]:
+		var face := TextureRect.new()
+		face.texture = PixelAssets.rotation(profile, "south")
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		face.custom_minimum_size = Vector2(64, 64)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cast.add_child(face)
+	column.add_child(cast)
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 26
 	column.add_child(spacer)
@@ -382,14 +361,6 @@ func _build_new_game() -> void:
 	kafka.button_pressed = OS.execute("docker", PackedStringArray(["--version"])) == 0
 	column.add_child(kafka)
 	fields.kafka = kafka
-	var pixel := CheckButton.new()
-	pixel.text = "Affichage pixel art (au lieu de la 3D)"
-	pixel.tooltip_text = "Même simulation et même interface, rendue en vue de dessus pixel art."
-	pixel.button_pressed = bool(Reglages.get_value("graphismes/pixel"))
-	pixel.toggled.connect(func(on: bool):
-		Reglages.set_value("graphismes/pixel", on)
-		Reglages.save())
-	column.add_child(pixel)
 	var journal := CheckButton.new()
 	journal.text = "Enregistrer un journal rejouable"
 	column.add_child(journal)
@@ -503,4 +474,4 @@ func _start_replay(path: String) -> void:
 
 func start_game(options: Dictionary) -> void:
 	Session.start(options)
-	get_tree().change_scene_to_file(PIXEL_SCENE if bool(Reglages.get_value("graphismes/pixel")) else GAME_SCENE)
+	get_tree().change_scene_to_file(PIXEL_SCENE)

@@ -27,5 +27,5 @@
   "max_output_tokens_per_attempt": 128,
   "initial_authorized_experiment_calls": 0,
   "wall_clock_cap_seconds": 8100,
-  "budget_evidence": "../../docs/mesures_m00/README.md"
+  "budget_evidence": "../../docs/historique/mesures_m00/README.md"
 }

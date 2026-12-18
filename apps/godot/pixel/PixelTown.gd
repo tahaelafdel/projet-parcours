@@ -1,9 +1,10 @@
 extends Node2D
-## Ville de Corvale en pixel art (vue de dessus 3/4). Même interface que la ville 3D
-## (game/Town.gd) : le moteur Python reste la seule source de vérité.
+## Ville de Corvale en pixel art (vue de dessus 3/4). Elle affiche seulement l'état
+## reçu de la passerelle : le moteur Python reste la seule source de vérité.
 
 const UiTheme := preload("res://game/UiTheme.gd")
 const Assets := preload("res://pixel/PixelAssets.gd")
+const PixelTheme := preload("res://pixel/PixelTheme.gd")
 
 const SCALE := 118.0
 const PLACES := {"marche": "Marché", "ecole": "École", "atelier": "Atelier", "dispensaire": "Dispensaire", "puits": "Puits", "conseil_municipal": "Conseil municipal", "pharmacie": "Pharmacie", "centre_depistage": "Centre de dépistage"}
@@ -228,12 +229,15 @@ func _prop(texture: Texture2D, base: Vector2, scale_factor: float) -> Sprite2D:
 func _label(text: String, at: Vector2) -> void:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 15)
+	label.add_theme_font_size_override("font_size", 24)
+	var font := PixelTheme.font()
+	if font != null:
+		label.add_theme_font_override("font", font)
 	label.add_theme_color_override("font_color", Color("f4f1e8"))
 	label.add_theme_color_override("font_outline_color", Color("1b1f24"))
 	label.add_theme_constant_override("outline_size", 5)
-	label.position = at + Vector2(-60, 0)
-	label.size = Vector2(120, 22)
+	label.position = at + Vector2(-110, 0)
+	label.size = Vector2(220, 30)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.z_index = 60
 	label.visible = bool(Reglages.get_value("interface/etiquettes"))

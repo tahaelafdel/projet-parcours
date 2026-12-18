@@ -169,7 +169,9 @@ def world_context(sim, resident, intention, facts=(), memories=()):
         intention,
         tuple(facts),
         tuple(memories)[:5],
-        available=sim.available_actions(resident) if getattr(sim, "extended", False) else (),
+        available=sim.available_actions(resident)
+        if getattr(sim, "extended", False)
+        else (),
     )
 
 

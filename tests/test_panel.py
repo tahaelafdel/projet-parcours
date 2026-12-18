@@ -64,7 +64,8 @@ class Panel(unittest.TestCase):
     def test_groups_are_disjoint_proportional_and_mixed(self):
         sim = simulation()
         groups = panel_groups(
-            sim.world.residents, [("gemma3-1b", 30), ("llama3.2-3b", 20), ("phi4-mini", 10)]
+            sim.world.residents,
+            [("gemma3-1b", 30), ("llama3.2-3b", 20), ("phi4-mini", 10)],
         )
         sizes = {name: len(agents) for name, agents in groups.items()}
         self.assertEqual(sizes, {"gemma3-1b": 18, "llama3.2-3b": 12, "phi4-mini": 6})
@@ -74,7 +75,10 @@ class Panel(unittest.TestCase):
         self.assertGreaterEqual(len(profiles), 4)
 
     def test_panel_argument_is_checked(self):
-        self.assertEqual(parse_panel("gemma3-1b:30,llama3.2-3b:20"), [("gemma3-1b", 30), ("llama3.2-3b", 20)])
+        self.assertEqual(
+            parse_panel("gemma3-1b:30,llama3.2-3b:20"),
+            [("gemma3-1b", 30), ("llama3.2-3b", 20)],
+        )
         for bad in ("gemma3-1b", "a:60,b:50", "a:10,a:10", "a:1,b:1,c:1,d:1"):
             with self.assertRaises(SystemExit):
                 parse_panel(bad)
@@ -113,7 +117,9 @@ class Panel(unittest.TestCase):
                 live.update(advance=True)
             try:
                 accepted = asyncio.run(
-                    openjev_step(live, Scheduler("sync"), provider, [agent], autonomy=True)
+                    openjev_step(
+                        live, Scheduler("sync"), provider, [agent], autonomy=True
+                    )
                 )
                 live.update(advance=True, overrides=accepted)
                 decision = live.frame["agents"][agent]["decision"]

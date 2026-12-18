@@ -5,12 +5,8 @@ signal changed
 
 const PATH := "user://reglages.cfg"
 const DEFAULTS := {
-	"graphismes/pixel": true,
 	"graphismes/plein_ecran": false,
 	"graphismes/vsync": true,
-	"graphismes/anticrenelage": 2,
-	"graphismes/ombres": true,
-	"graphismes/echelle_rendu": 1.0,
 	"graphismes/fps_max": 0,
 	"interface/echelle": 1.0,
 	"interface/etiquettes": true,
@@ -18,7 +14,6 @@ const DEFAULTS := {
 	"interface/aide": true,
 	"camera/sensibilite": 1.0,
 	"camera/zoom_inverse": false,
-	"camera/cinematique": false,
 	"simulation/python": "",
 	"simulation/projet": "",
 	"simulation/port": 8765,
@@ -73,9 +68,6 @@ func apply() -> void:
 		if DisplayServer.window_get_mode() != mode:
 			DisplayServer.window_set_mode(mode)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if get_value("graphismes/vsync") else DisplayServer.VSYNC_DISABLED)
-	var msaa: int = get_value("graphismes/anticrenelage")
-	root.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X][clampi(int(log(maxf(msaa, 1)) / log(2)), 0, 3)] if msaa > 1 else Viewport.MSAA_DISABLED
-	root.scaling_3d_scale = clampf(float(get_value("graphismes/echelle_rendu")), 0.5, 1.0)
 	Engine.max_fps = int(get_value("graphismes/fps_max"))
 	root.content_scale_factor = clampf(float(get_value("interface/echelle")), 0.75, 1.5)
 	changed.emit()

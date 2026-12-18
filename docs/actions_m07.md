@@ -21,7 +21,7 @@ Le premier essai de sonde n'avait pas reçu de réponse, faute de chargeur et de
 
 Les deux tâches de mesure réelle, le test du checkpoint léger et le benchmark comparatif à trois branches, restent ouvertes. Les tests du moteur couvrent l'observation future, une version périmée, une permission absente et l'ouverture d'un marché fermé. Les actions rejetées ne changent pas la décision à règles.
 
-Le pilote a consommé 1 869 tokens. Les latences des trois appels sont de 4,19 s, 15,45 s et 3,90 s. Les trois décisions à règles ont chacune pris moins de 1 ms, hors inférence. [Trace Gemma](verification_m07_gemma.json) · [Relevé règles](verification_m07_regles.json).
+Le pilote a consommé 1 869 tokens. Les latences des trois appels sont de 4,19 s, 15,45 s et 3,90 s. Les trois décisions à règles ont chacune pris moins de 1 ms, hors inférence. [Trace Gemma](historique/verification_m07_gemma.json) · [Relevé règles](historique/verification_m07_regles.json).
 
 ## Comparaison sur des entrées identiques
 
@@ -33,7 +33,7 @@ Le pilote a consommé 1 869 tokens. Les latences des trois appels sont de 4,19 s
 | Gemma structuré | 3/3 | 2/3 | 1,32 à 2,72 s | 536 |
 | OpenJEV 2B (GPU) | 3/3 | 2/3 | 0,88 à 0,89 s | non rapportés |
 
-Les deux politiques mesurées s'écartent de l'annotation sur des cas différents. L'échantillon de trois décisions ne permet pas d'établir une différence générale. [Trace appariée](verification_m07_apparie.json).
+Les deux politiques mesurées s'écartent de l'annotation sur des cas différents. L'échantillon de trois décisions ne permet pas d'établir une différence générale. [Trace appariée](historique/verification_m07_apparie.json).
 
 Les fichiers du checkpoint Open-Jev 2B ont été récupérés à la révision `0c7aa498b1627be8da4acf34c863ff0ee0a92785`. Ses métadonnées déclarent un contexte de 4 096 tokens et la base Qwen3.5-2B à la révision `15852e8c16360a2fea060d615a32b45270f8a8fc`. Le fichier principal de cette base pèse 4,55 Go. Une lecture partielle a réussi. Le chargement du modèle complet et les mesures sur Corvale restent à effectuer. [Checkpoint](https://huggingface.co/ZefanCai/Open-Jev-2B/tree/0c7aa498b1627be8da4acf34c863ff0ee0a92785) · [Base épinglée](https://huggingface.co/Qwen/Qwen3.5-2B/tree/15852e8c16360a2fea060d615a32b45270f8a8fc).
 
@@ -50,6 +50,6 @@ Il écoute sur le port 8791 et répond à l'alias `open-jev`. Passer cet identif
 
 ## Résultat sur les trois cas annotés
 
-Les trois politiques produisent chacune trois actions valides et deux accords avec l'annotation. Les règles et OpenJEV se trompent sur le même cas (commerçant, annotation « réduire les contacts », score 0,72 pour suivre la routine). Gemma se trompe sur un autre cas (commerçant, annotation « suivre la routine »). La latence d'OpenJEV a été mesurée sur le GPU RTX 5060 et celle des Gemma sur CPU : les durées ne sont pas comparables comme performances de modèles. Trois cas ne permettent pas de classer les politiques. [Trace complète](verification_m07_openjev.json).
+Les trois politiques produisent chacune trois actions valides et deux accords avec l'annotation. Les règles et OpenJEV se trompent sur le même cas (commerçant, annotation « réduire les contacts », score 0,72 pour suivre la routine). Gemma se trompe sur un autre cas (commerçant, annotation « suivre la routine »). La latence d'OpenJEV a été mesurée sur le GPU RTX 5060 et celle des Gemma sur CPU : les durées ne sont pas comparables comme performances de modèles. Trois cas ne permettent pas de classer les politiques. [Trace complète](historique/verification_m07_openjev.json).
 
 Décision de déploiement : OpenJEV reste optionnel et désactivé par défaut. Il fonctionne, mais il est limité aux actions du contrat de choix et ne figure dans aucune campagne M12. L'ablation OpenJEV reste donc à faire.
